@@ -201,16 +201,36 @@ func _hands(sk: Skeleton3D, dt: float) -> void:
 		if player.state == Player.St.VAULT and player.move_kind != &"vault_onto" and (a.side > 0.0 or player.move_kind == &"vault_kong"):
 			var k := player._move_time / player._move_dur
 			want = 1.0 if k > 0.14 and k < 0.52 else 0.0
-		a.w = move_toward(a.w, want, dt * 9.0)
+		var on_bar := player.state == Player.St.SWING
+		if on_bar:
+			want = 1.0
+		a.w = move_toward(a.w, want, dt * (20.0 if on_bar else 9.0))
 		if a.w <= 0.001:
 			continue
 		var hand := sk.get_bone_global_pose(a.foot)
 		var left := Vector3.UP.cross(player.heading)
 		var target := player.vault_plant + left * (0.24 * float(a.side)) + Vector3(0, 0.055, 0)
+		var grip := hand.basis
+		if on_bar:
+			# the closed hand is modelled around a grip: lay that grip onto the bar, palms forward, thumbs inwards
+			var side := float(a.side)
+			var bar := inv * (player.bar_point + left * (0.22 * side))
+			var k_w := (inv.basis * left * -side).normalized()
+			var d_w := bar - sk.get_bone_global_pose(a.up).origin
+			d_w = (d_w - k_w * d_w.dot(k_w)).normalized()
+			var n_w := d_w.cross(k_w) * side
+			var d_r := Vector3(side, 0, 0)
+			var n_r := Vector3(0, -1, 0)
+			var turn := Basis(d_w, n_w, k_w) * Basis(d_r, n_r, Vector3(0, 0, 1)).inverse()
+			grip = hand.basis.orthonormalized().slerp((turn * sk.get_bone_global_rest(a.foot).basis).orthonormalized(), smoothstep(0.0, 1.0, a.w))
+			target = xf * (bar - d_w * 0.055 - n_w * 0.015)
+		elif a.get("bar", false):
+			target = xf * hand.origin      # let go: no pull back to an old obstacle
 		var goal := inv * target
 		# never further than the arm reaches, so the shoulder is not torn
 		var w: float = smoothstep(0.0, 1.0, a.w)
-		_two_bone(sk, a, hand.origin.lerp(goal, w), hand.basis)
+		a.bar = on_bar or (bool(a.get("bar", false)) and player.state != Player.St.VAULT)
+		_two_bone(sk, a, hand.origin.lerp(goal, w), grip)
 
 
 ## The scabbard hangs loosely: it swings with the body's acceleration and lifts before its tip touches the ground.

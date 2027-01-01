@@ -8,6 +8,7 @@ var n := 0
 var sheet: Image
 var out := "/tmp/shots.png"
 var sc := {}
+const DROP_AT := [0.65,0.75,0.85,0.9,0.95,1.0,1.05,1.1,1.15,1.2,1.25,1.3,1.4,1.5,1.65,1.9]
 var all := {
 	"run": {"ev":[[0.0,"move_forward",1],[0.0,"sprint",1]], "at":[0.3,0.6,1.0,1.4,1.5,1.6,1.7,1.8,1.9,2.0,2.1,2.2]},
 	"flip": {"ev":[[0.0,"move_forward",1],[0.0,"sprint",1],[1.2,"flip",1],[1.68,"flip",0]], "at":[1.17,1.24,1.3,1.37,1.44,1.5,1.57,1.64,1.7,1.77,1.84,1.95]},
@@ -16,6 +17,10 @@ var all := {
 	"fight": {"ev":[[0.2,"blade",1],[0.25,"blade",0],[0.65,"blade",1],[0.7,"blade",0],[1.1,"blade",1],[1.2,"blade",0],[2.0,"kick",1],[2.1,"kick",0]], "at":[0.15,0.3,0.4,0.5,0.7,0.85,0.95,1.15,1.35,1.5,2.15,2.25]},
 	"moves": {"ev":[[0.0,"move_forward",1],[0.0,"sprint",1],[1.0,"slide",1],[1.7,"slide",0],[2.0,"jump",1],[2.1,"jump",0],[2.1,"kick",1],[2.2,"kick",0],[2.6,"slide",1],[2.9,"slide",0]], "at":[1.1,1.3,1.5,1.8,2.1,2.25,2.4,2.55,2.75,2.9,3.05,3.3]},
 	"wallrun": {"ev":[[0.0,"move_forward",1],[0.0,"sprint",1],[1.2,"jump",1],[1.3,"jump",0],[1.3,"hands",1],[2.1,"jump",1],[2.2,"jump",0]], "at":[1.3,1.4,1.5,1.6,1.7,1.8,1.9,2.0,2.1,2.15,2.25,2.4], "box":[Vector3(-1.1,2.5,-16), Vector3(1,5,30)]},
+	"bar": {"node":"res://scenes/swing_bar.tscn", "npos":Vector3(0,0,-7), "side":true, "bot":"bar", "ev":[[0.0,"move_forward",1],[1.45,"jump",1],[1.55,"jump",0],[1.5,"hands",1]], "at":[1.55,1.7,1.8,1.9,2.05,2.2,2.35,2.5,2.7,2.9,3.1,3.3,3.5,3.7,3.9,4.1]},
+	"stab": {"node":"res://scenes/dummy.tscn", "npos":Vector3(0,0,-4.2), "up":3.0, "side":true, "bot":"blade", "box":[Vector3(0,1.5,0), Vector3(3,3,3)], "ev":[[0.0,"move_forward",1]], "at":DROP_AT},
+	"stomp": {"node":"res://scenes/dummy.tscn", "npos":Vector3(0,0,-4.2), "up":3.0, "side":true, "bot":"kick", "box":[Vector3(0,1.5,0), Vector3(3,3,3)], "ev":[[0.0,"move_forward",1]], "at":DROP_AT},
+	"heel": {"node":"res://scenes/dummy.tscn", "npos":Vector3(0,0,-5.2), "up":3.0, "side":true, "bot":"heel", "box":[Vector3(0,1.5,0), Vector3(3,3,3)], "ev":[[0.0,"move_forward",1],[0.55,"flip",1],[0.75,"flip",0]], "at":DROP_AT},
 	"phone": {"ev":[], "at":[0.1,0.3,0.5,0.6,0.7,0.8,0.9,1.0,1.5,1.7,1.9,2.2], "phone":true},
 }
 func _initialize() -> void:
@@ -28,9 +33,12 @@ func _initialize() -> void:
 	var l := DirectionalLight3D.new(); l.rotation_degrees = Vector3(-50, 40, 0); l.shadow_enabled = true; w.add_child(l)
 	var e := WorldEnvironment.new(); var en := Environment.new(); en.background_mode = Environment.BG_COLOR; en.background_color = Color(0.72,0.8,0.9); en.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; en.ambient_light_color = Color.WHITE; en.ambient_light_energy = 0.35; e.environment = en; w.add_child(e)
 	player = (load("res://scenes/player.tscn") as PackedScene).instantiate(); w.add_child(player)
+	if sc.has("up"): player.position.y = sc.up
+	if sc.has("node"):
+		var nd := (load(sc.node) as PackedScene).instantiate() as Node3D; nd.position = sc.npos; w.add_child(nd)
 	cam = Camera3D.new(); cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; cam.fov = 40; w.add_child(cam); cam.current = true
 	root.msaa_3d = Viewport.MSAA_DISABLED
-	sheet = Image.create_empty(480 * 4, 420 * 3, false, Image.FORMAT_RGB8)
+	sheet = Image.create_empty(480 * 4, 420 * 4, false, Image.FORMAT_RGB8)
 func _process(dt: float) -> bool:
 	t += dt
 	RenderingServer.render_loop_enabled = n > 0 and t < sc.at[n - 1] + 0.1 or n < sc.at.size() and t > sc.at[n] - 0.1
@@ -38,6 +46,14 @@ func _process(dt: float) -> bool:
 		if sc.ev[i][2] > 0: Input.action_press(sc.ev[i][1])
 		else: Input.action_release(sc.ev[i][1])
 		i += 1
+	if sc.has("bot"):
+		if player.state == Player.St.SWING:
+			Input.action_release("move_back"); Input.action_release("move_forward")
+			Input.action_press("move_forward" if player.swing_vel > 0.0 else "move_back")
+			if t > 3.0 and player.swing_vel > 3.0 and player.swing_angle > 0.75: Input.action_press("flip")
+		elif player.drop_target != null and player.drop_move == &"" and (sc.bot != "heel" or player.flip_angle > 2.2):
+			Input.action_press("blade" if sc.bot == "blade" else "kick")
+		if sc.bot != "bar" and player.state == Player.St.FINISH: Input.action_release("move_forward")
 	if sc.has("phone"):
 		if t > 0.0 and t < 0.05: player.set_phone(true)
 		if t > 1.4 and player.phone_state == Player.Ph.HOLD: player.set_phone(false)

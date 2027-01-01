@@ -20,6 +20,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 Settings="*res://scripts/core/settings.gd"
 Sfx="*res://scripts/core/sfx.gd"
 SurfaceDepth="*res://scripts/world/surface_depth.gd"
+Graphics="*res://scripts/core/graphics.gd"
 
 [display]
 

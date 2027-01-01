@@ -275,11 +275,32 @@ def build_beam():
     return finish("beam", mb, [col_box("beam_col", (-L / 2, -W / 2, 0), (L / 2, W / 2, H))])
 
 
+def build_swing_bar():
+    """Scaffold bar, 2.7 m high, 3 m wide. Only the posts collide; the game handles the bar itself (swing_bar.gd)."""
+    H = 2.7; X = 1.5
+    mb = MB("swing_bar")
+    bar = T(-X - 0.16, 0, H) @ R('y', 90)
+    mb.cyl(0.024, 0.024, 2 * X + 0.32, "steel", n=20, M=bar, name="bar", smooth=True)
+    for sx in (-1, 1):
+        x = sx * X
+        mb.box((x - 0.30, -0.45, 0.0), (x + 0.30, 0.45, 0.05), "proto_dark", bevel=0.012, name="foot_plate")
+        mb.box((x - 0.07, -0.07, 0.05), (x + 0.07, 0.07, H - 0.06), "proto_trim", bevel=0.012, name="post")
+        mb.box((x - 0.085, -0.085, H - 0.06), (x + 0.085, 0.085, H + 0.06), "iron_dark", bevel=0.012, name="clamp")
+        mb.box((x - 0.074, -0.074, H - 0.30), (x + 0.074, 0.074, H - 0.18), "stripe_300", bevel=0.004, name="band")
+        for sy in (-1, 1):
+            mb.rod((x, sy * 0.40, 0.05), (x, sy * 0.055, 0.85), 0.022, "iron_dark", n=10, name="brace")
+            for bx in (-0.22, 0.22):
+                mb.cyl(0.018, 0.018, 0.016, "steel", n=6, M=T(x + bx, sy * 0.38, 0.05), name="bolt")
+        mb.cyl(0.034, 0.034, 0.03, "iron_dark", n=16, M=T(x + (0.16 if sx > 0 else -0.19), 0, H) @ R('y', 90), name="end_cap", smooth=True)
+    cols = [col_box(f"post_{i}", (sx * X - 0.085, -0.085, 0.0), (sx * X + 0.085, 0.085, H + 0.06)) for i, sx in enumerate((-1, 1))]
+    return finish("swing_bar", mb, cols)
+
+
 WALLS = [("wall_050", 0.5), ("wall_100", 1.0), ("wall_150", 1.5), ("wall_200", 2.0),
          ("wall_250", 2.5), ("wall_300", 3.0), ("wall_400", 4.0), ("wall_600", 6.0)]
 
 BUILDERS = {"floor_tile": build_floor_tile, "wallrun_wall": build_wallrun_wall, "pillar": build_pillar,
-            "ramp": build_ramp, "beam": build_beam}
+            "ramp": build_ramp, "beam": build_beam, "swing_bar": build_swing_bar}
 for _n, _h in WALLS:
     BUILDERS[_n] = (lambda n=_n, h=_h: build_wall(n, 6.0, 1.0, h))
 for _i in (1, 2, 3, 4):
@@ -287,7 +308,7 @@ for _i in (1, 2, 3, 4):
 
 # camera distance / target per piece for previews
 VIEW = {"floor_tile": ((0, 0, 0), 26), "wallrun_wall": ((0, 0, 3), 17), "pillar": ((0, 0, 4), 11),
-        "ramp": ((0, 0, 1), 11), "beam": ((0, 0, 0.2), 7)}
+        "ramp": ((0, 0, 1), 11), "beam": ((0, 0, 0.2), 7), "swing_bar": ((0, 0, 1.4), 6)}
 for _n, _h in WALLS:
     VIEW[_n] = ((0, 0, _h / 2), 6.5 + _h * 1.1)
 for _i in (1, 2, 3, 4):

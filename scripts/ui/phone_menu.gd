@@ -343,15 +343,16 @@ func _input(event: InputEvent) -> void:
 			nav = &"ui_accept"
 			pressed = jb.pressed
 		if nav == &"":
+			# A stick pushed right also counts as "left released" (same axis), so releases only
+			# matter for directions that are down and must not hide the press.
+			for action: StringName in NAV_ACTIONS:
+				if bool(_nav_down.get(action, false)) and event.is_action_released(action):
+					_push_nav(action, false)
 			for action: StringName in NAV_ACTIONS:
 				if event.is_action_pressed(action, true):
 					nav = action
 					pressed = true
 					echo = event.is_echo()
-					break
-				if event.is_action_released(action):
-					nav = action
-					pressed = false
 					break
 		if nav == &"":
 			return
@@ -360,14 +361,18 @@ func _input(event: InputEvent) -> void:
 			return  # analog stick still held past the deadzone
 		if not pressed and not was_down:
 			return
-		_nav_down[nav] = pressed
 		if echo and nav == &"ui_accept":
 			return
-		var a := InputEventAction.new()
-		a.action = nav
-		a.pressed = pressed
-		a.strength = 1.0 if pressed else 0.0
-		_viewport.push_input(a, true)
+		_push_nav(nav, pressed)
+
+
+func _push_nav(action: StringName, pressed: bool) -> void:
+	_nav_down[action] = pressed
+	var a := InputEventAction.new()
+	a.action = action
+	a.pressed = pressed
+	a.strength = 1.0 if pressed else 0.0
+	_viewport.push_input(a, true)
 
 
 func _forward_mouse(event: InputEventMouse) -> void:
@@ -937,9 +942,10 @@ func _build_settings() -> void:
 		value_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		h.add_child(value_l)
 		var bar: ProgressBar = null
-		if String(m["kind"]) == "float":
+		if String(m["kind"]) != "bool":
 			bar = ProgressBar.new()
-			bar.min_value = float(m["min"])
+			# levels fill the bar in equal parts, so the lowest one is not an empty bar
+			bar.min_value = float(m["min"]) - (1.0 if String(m["kind"]) == "enum" else 0.0)
 			bar.max_value = float(m["max"])
 			bar.step = 0.0
 			bar.show_percentage = false
@@ -974,6 +980,9 @@ func _on_setting_input(event: InputEvent, key: StringName, row: Control) -> void
 					# click along the row sets the value directly, like dragging a slider
 					var frac: float = clampf((mb.position.x - 26.0) / maxf(row.size.x - 52.0, 1.0), 0.0, 1.0)
 					var target: float = lerpf(float(m["min"]), float(m["max"]), frac)
+					if String(m["kind"]) == "enum":
+						var count: int = (m["options"] as Array).size()
+						target = float(mini(int(frac * count), count - 1))
 					_set_setting(key, snappedf(target, float(m["step"])))
 					_viewport.set_input_as_handled()
 					return
@@ -988,6 +997,9 @@ func _on_setting_input(event: InputEvent, key: StringName, row: Control) -> void
 func _adjust_focused_setting(dir: int) -> void:
 	var f: Control = _viewport.gui_get_focus_owner()
 	if f != null and f.has_meta(&"setting"):
+		var entry: Dictionary = _setting_rows.get(f.get_meta(&"setting"), {})
+		if not entry.is_empty() and String((entry["meta"] as Dictionary)["kind"]) == "enum":
+			return  # levels change once per push, they do not run through while held
 		_adjust_setting(f.get_meta(&"setting") as StringName, dir)
 
 
@@ -1040,7 +1052,9 @@ func _sync_setting(key: StringName) -> void:
 		label.text = "ON" if bool(v) else "OFF"
 		return
 	var f: float = float(v)
-	match String(m.get("fmt", "2")):
+	match "enum" if String(m["kind"]) == "enum" else String(m.get("fmt", "2")):
+		"enum":
+			label.text = String((m["options"] as Array)[roundi(f)])
 		"x":
 			label.text = "%.2fx" % f
 		"deg":

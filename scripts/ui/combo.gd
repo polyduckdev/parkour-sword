@@ -6,9 +6,10 @@ extends CanvasLayer
 const WINDOW := 3.2
 const MAX_NAMES := 5
 const WORTH := {
-	"Speed vault": 100, "Kong vault": 180, "Vault up": 80, "Step vault": 40, "Pop-up": 90, "Cat grab": 60, "Wall step": 90,
+	"Speed vault": 100, "Kong vault": 180, "Vault up": 80, "Step vault": 40, "Pop-up": 90, "Cat grab": 60, "Bar catch": 60, "Flip to bar": 500, "Lache": 180, "Giant": 250, "Bar kick": 260, "Wall step": 90,
 	"Tic-tac": 120, "Wall run": 150, "Wall kick-off": 140, "Roll": 80, "Precision": 120, "Slide sweep": 200, "Kick": 80,
 	"Running kick": 120, "Slide kick": 180, "Dive kick": 220, "Flip kick": 400, "Flip slash": 420, "Air slash": 180,
+	"Death from above": 600, "Silent drop": 650, "Heel drop": 550, "Head stomp": 350, "Stomp chain": 500,
 	"Wall-run slash": 320, "Slide slash": 200,
 }
 var points := 0
@@ -118,7 +119,7 @@ func _process(dt: float) -> void:
 		_player.respawned.connect(func() -> void: _finish(false))
 	if _left > 0.0:
 		# the clock runs only on the ground: nobody loses a line in mid-air
-		if _player.state == Player.St.GROUND or _player.state == Player.St.HANG:
+		if _player.state in [Player.St.GROUND, Player.St.HANG, Player.St.SWING]:
 			_left -= dt
 		if _left <= 0.0:
 			_finish(true)

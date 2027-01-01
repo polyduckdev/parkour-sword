@@ -22,6 +22,7 @@
 [ext_resource type="PackedScene" path="res://assets/models/wall_600.glb" id="m_wall_600"]
 [ext_resource type="PackedScene" path="res://assets/models/wallrun_wall.glb" id="m_wallrun_wall"]
 [ext_resource type="PackedScene" path="res://scenes/dummy.tscn" id="s_dummy"]
+[ext_resource type="PackedScene" path="res://scenes/swing_bar.tscn" id="s_swing_bar"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="s_player"]
 [ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="s_camera_rig"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="s_hud"]
@@ -507,6 +508,68 @@ visibility_range_fade_mode = 1
 modulate = Color(1, 1, 1, 0.85)
 outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
 text = "RAMP + BALANCE BEAM  2 m"
+font_size = 64
+outline_size = 14
+
+[node name="SwingLine" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 24)
+
+[node name="Bar_1" parent="SwingLine" instance=ExtResource("s_swing_bar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Bar_2" parent="SwingLine" instance=ExtResource("s_swing_bar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.8)
+
+[node name="Bar_3" parent="SwingLine" instance=ExtResource("s_swing_bar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 7.8)
+
+[node name="Landing" parent="SwingLine" instance=ExtResource("m_block_1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 13)
+
+[node name="Sign" type="Label3D" parent="SwingLine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4, 0)
+pixel_size = 0.007
+billboard = 1
+visibility_range_end = 45.0
+visibility_range_end_margin = 8.0
+visibility_range_fade_mode = 1
+modulate = Color(1, 1, 1, 0.85)
+outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
+text = "SWING BARS  2.7 m"
+font_size = 64
+outline_size = 14
+
+[node name="DropYard" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -30)
+
+[node name="Up_1" parent="DropYard" instance=ExtResource("m_block_1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 0)
+
+[node name="Up_2" parent="DropYard" instance=ExtResource("m_block_2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 0)
+
+[node name="Up_3" parent="DropYard" instance=ExtResource("m_block_3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Dummy_1" parent="DropYard" instance=ExtResource("s_dummy")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.6, 0, 0)
+
+[node name="Dummy_2" parent="DropYard" instance=ExtResource("s_dummy")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 7.8, 0, 0)
+
+[node name="Dummy_3" parent="DropYard" instance=ExtResource("s_dummy")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 11, 0, 0)
+
+[node name="Sign" type="Label3D" parent="DropYard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0)
+pixel_size = 0.007
+billboard = 1
+visibility_range_end = 45.0
+visibility_range_end_margin = 8.0
+visibility_range_fade_mode = 1
+modulate = Color(1, 1, 1, 0.85)
+outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
+text = "DROP ATTACKS"
 font_size = 64
 outline_size = 14
 

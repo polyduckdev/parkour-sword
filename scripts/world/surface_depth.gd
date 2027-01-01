@@ -6,7 +6,12 @@ extends Node
 const LIST := "res://assets/textures/height_maps.json"
 ## Brightness of the grey test pieces, so sunlit floors are not blown out.
 const TINT := {"proto_floor": 0.72, "proto_grid": 0.85}
+const MIN_LAYERS := 8
+const MAX_LAYERS := 28
 var _info := {}
+var _enabled := true
+var _min_layers := MIN_LAYERS
+var _max_layers := MAX_LAYERS
 var _shared := {}
 
 
@@ -16,6 +21,23 @@ func _enter_tree() -> void:
 		if j is Dictionary:
 			_info = j
 	get_tree().node_added.connect(_on_node)
+
+
+## Called by Graphics; also changes the materials that are already in the scene.
+func set_quality(enabled: bool, min_layers: int, max_layers: int) -> void:
+	_enabled = enabled
+	_min_layers = min_layers
+	_max_layers = max_layers
+	for m: StandardMaterial3D in _shared.values():
+		_apply_quality(m)
+
+
+func _apply_quality(m: StandardMaterial3D) -> void:
+	if m.heightmap_texture == null:
+		return
+	m.heightmap_enabled = _enabled
+	m.heightmap_min_layers = _min_layers
+	m.heightmap_max_layers = _max_layers
 
 
 func _on_node(n: Node) -> void:
@@ -44,11 +66,9 @@ func _deepen(src: StandardMaterial3D, info: Dictionary) -> StandardMaterial3D:
 		m.albedo_color = Color(src.albedo_color.r * t, src.albedo_color.g * t, src.albedo_color.b * t)
 	if not ResourceLoader.exists(path):
 		return m
-	m.heightmap_enabled = true
 	m.heightmap_texture = load(path)
 	# Godot: scale 1.0 = 1 % of a UV unit
 	m.heightmap_scale = clampf(100.0 * float(info.get("depth_m", 0.01)) / maxf(float(info.get("uv_metres", 1.0)), 0.01), 0.1, 6.0)
 	m.heightmap_deep_parallax = true
-	m.heightmap_min_layers = 8
-	m.heightmap_max_layers = 28
+	_apply_quality(m)
 	return m

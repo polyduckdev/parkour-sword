@@ -169,6 +169,7 @@ BASE = dict(
     lhand=(0.27, 0.04, 0.95), lhand_sp=(1,), lelbow=(0.5, -1, -0.3), lhand_rot=(0, 0, 0),
     rhand=(-0.27, 0.04, 0.95), rhand_sp=(1,), relbow=(-0.5, -1, -0.3), rhand_rot=(0, 0, 0),
     rblade=(-0.1, 0.87, -0.48), redge=(0, 0, 1), redge_w=(0,),
+    rflip=(0,),      # degrees the sword is spun in the right fist (tip passes in front of the fingers); 180 = reverse grip, blade = -rblade
     lpalm=(0, -1, 0), lthumb=(0, 0, 1), labs=(0,),
     lhab=(0,), lfing=(0, 1, 0), lhn=(0, 0, -1), rhab=(0,), rfing=(0, 1, 0), rhn=(0, 0, -1),
     lfoot=(0.10, 0, 0), lfoot_sp=(0,), lfoot_rot=(0, 0, 0), lknee=(0.12, 1, 0.15), ltoe=(0,),
@@ -392,7 +393,9 @@ def solve(Pp, st=None):
                 Rh, dg, wr = _sword_hand(Rl, d2, b, edge, ew)
                 W = tgt - Rh @ GRIP_OFF
             Ru = qcols(-d1, s.cross(-d1), s)
-            D["Weapon.R"] = rz(-dg)
+            fl_ = Pp["rflip"][0]
+            D["Weapon.R"] = rz(-dg - fl_)
+            if fl_: b = Rh @ rz(-dg - fl_) @ Vector((0, -1, 0))
             grip = Wc + Rh @ GRIP_OFF
             pts["grip"] = grip; pts["blade"] = b; pts["tip_s"] = grip + b * BLADE_LEN
             diag["wrist"] = wr; diag["tilt"] = dg
@@ -1240,6 +1243,25 @@ def _ledge_hang():
     return fn
 
 
+@_clip("bar_swing", 30, False, ground=False, note="NOT played: the game seeks it by swing phase. 0 = back end (arched), 15 = bottom, 30 = front end (piked). Hands 0.44 m apart, 1.97 m up, on the body axis")
+def _bar_swing():
+    def pose(hip, sp, lf, rot, kn, hd):
+        return air(P(hips=(0, 0, 0), hips_rot=(hip, 0, 0), spine=(sp, 0, 0), chest=(sp * 0.7, 0, 0), neck=(hd, 0, 0), head=(hd, 0, 0),
+                     lfoot=(0.085, lf[0], lf[1]), lfoot_rot=(rot, 3, 0), rfoot=(-0.085, lf[0] - 0.05, lf[1] + 0.02), rfoot_rot=(rot + 5, -3, 0),
+                     lknee=(0.08, 1, kn), rknee=(-0.08, 1, kn),
+                     lhand=(0.22, 0.0, 1.93), lhand_sp=0, rhand=(-0.22, 0.0, 1.93), rhand_sp=0,
+                     lelbow=(1, -0.3, 0), relbow=(-1, -0.3, 0), lhand_rot=(0, 55, 0), rhand_rot=(0, 55, 0)))
+    K = [pose(10, -9, (-0.40, 0.16), 55, 0.1, -4),      # back: hips forward, legs trail
+         pose(4, -4, (-0.10, 0.05), 45, 0.1, -2),       # bottom: long hollow body
+         pose(-14, 9, (0.46, 0.26), 20, 0.4, 7)]        # front: legs whip up
+    def fn(f):
+        x = f / 15.0
+        a, b = (K[0], K[1]) if x <= 1 else (K[1], K[2])
+        t = smooth(x if x <= 1 else x - 1)
+        return {k: (tuple(u + (v - u) * t for u, v in zip(a[k], b[k])) if isinstance(a[k], tuple) else a[k]) for k in a}
+    return fn
+
+
 def mantle_root(k):
     """(forward, up) root offset of player.gd's climb at clip fraction k (rise 1.95 m, hang 0.36 m from the wall face)."""
     e = k * k * (3 - 2 * k)
@@ -1740,6 +1762,182 @@ def _dodge_back():
     k.key(9, hips=(0, -0.03, -0.16), hips_rot=(12, -16, 0), spine=(5, 6, 0), chest=(4, 6, 0), neck=(-6, 2, 0), head=(-6, 3, 0),
           lfoot=(0.15, 0.16, 0), lfoot_rot=(0, 8, 0), rfoot=(-0.17, -0.18, 0), rfoot_rot=(0, -38, 0), tan=0.5)
     k.key(14, CI0)
+    return k
+
+
+# ====================================================================================================================
+# DROP ATTACKS (falling onto an enemy).  <name> = falling loop, <name>_hit = impact; frame 0 of the hit = frame 0 of the loop
+# ====================================================================================================================
+GRIP_L = Vector((-GRIP_OFF.x, GRIP_OFF.y, GRIP_OFF.z))         # wrist -> centre of the LEFT fist
+
+
+def two_hands(Pp, w=1.0, back=0.088):
+    """Left fist on the sword handle, `back` m behind the right fist (pommel side). Both thumbs point to the pommel in the
+    reverse grip. w fades the left hand between its keyed pose (0) and the handle (1)."""
+    if w <= 0: return Pp
+    Q = dict(Pp); T = None; lh0 = Pp["lhand"]
+    for _ in range(4):
+        s = solve(Q); p = s["pts"]; b = p["blade"]; up = b if Pp["rflip"][0] < 90 else -b
+        c = p["grip"] - b * back
+        f = p["lwri"] - p["lelb"] if T is not None else c - p["lsho"]
+        f = (f - up * f.dot(up)).normalized()
+        n = f.cross(up)                                         # palm direction
+        R = qcols(f, -up, -n)
+        T = c - R @ GRIP_L
+        Q["lhand"] = lh0
+        plant(Q, "lhand", Vi(T), w)
+        if "nofloor" not in Pp: del Q["nofloor"]                # the feet keep their floor contact
+        Q["lfing"] = Vi(f); Q["lhn"] = Vi(n); Q["lhab"] = (w,)
+    return Q
+
+
+DROP_STAB = air(P(sword=1, rflip=180, hips=(0, -0.04, 0.02), hips_rot=(10, 0, 0), spine=(9, 0, 0), chest=(5, 0, 0), neck=(10, 0, 0), head=(16, 0, 0),
+                  rhand=(-0.005, 0.47, 1.70), rhand_sp=0, rblade=(0, -0.05, 1), relbow=(-1, -0.15, -0.35),
+                  lhand=(0.03, 0.45, 1.78), lhand_sp=0, lelbow=(1, -0.15, -0.35),
+                  lfoot=(0.18, 0.02, 0.50), lfoot_rot=(36, 8, 0), lknee=(0.50, 1, 0.3),
+                  rfoot=(-0.18, -0.15, 0.43), rfoot_rot=(46, -8, 0), rknee=(-0.55, 1, 0.2)))
+
+
+def _drop_stab_pose(f):
+    w = 2 * math.pi * f / 20.0; a = math.sin(w); c = math.cos(w); b = math.sin(2 * w + 0.7)
+    p = alive(DROP_STAB, f / 20.0, 0.5)
+    p["rhand"] = (-0.005 + 0.005 * c, 0.47 + 0.008 * a, 1.70 + 0.014 * a)
+    p["rblade"] = (0.012 * math.sin(w - 0.8), -0.05 + 0.015 * math.sin(w - 1.2), 1)
+    p["lfoot"] = (0.18, 0.02 + 0.018 * math.sin(w + 0.6), 0.50 + 0.014 * b)
+    p["rfoot"] = (-0.18, -0.15 - 0.018 * math.sin(w + 0.6), 0.43 - 0.014 * b)
+    p["hips_rot"] = (10 + 0.9 * math.sin(w - 0.5), 1.2 * a, 0); p["spine"] = (9 - 0.8 * a, -0.6 * a, 0)
+    return p
+
+
+@_clip("drop_stab", 20, True, sword=True, ground=False, note="falling, reverse grip with both hands, blade straight down between the knees")
+def _drop_stab():
+    return lambda f: two_hands(_drop_stab_pose(f))
+
+
+@_clip("drop_stab_hit", 26, False, sword=True, impact=(0.115, 0.35), views=("side", "front", "top"),
+       note="impact f3; kneels on the target f5-f9, twists, pulls out, flips the sword back to the normal grip; ends in combat_idle[0]")
+def _drop_stab_hit():
+    k = KeyClip(26, ends=(1.0, 0.0))
+    k.key(0, _drop_stab_pose(0))
+    k.key(1.4, rhand=(-0.005, 0.54, 1.56), rhand_sp=0, hips_rot=(12, 0, 0))
+    KN = dict(lfoot=(0.17, 0.26, 0), lfoot_sp=0, lfoot_rot=(0, 10, 0), lknee=(0.30, 1, 0.3),
+              rfoot=(-0.16, -0.36, 0), rfoot_sp=0, rfoot_rot=(58, -8, 0), rknee=(-0.25, 1, -0.3))
+    k.key(3, hips=(0, -0.05, -0.28), hips_rot=(11, 0, 0), spine=(9, 0, 0), chest=(7, 0, 0), neck=(10, 0, 0), head=(12, 0, 0),
+          rhand=(-0.005, 0.55, 1.17), rhand_sp=0, rblade=(0, -0.26, 1), relbow=(-1, -0.4, -0.25), lhand=(0.03, 0.50, 1.25), lhand_sp=0, lelbow=(1, -0.4, -0.25), **KN)
+    k.key(5, hips=(0, -0.05, -0.43), hips_rot=(11, 0, 0), spine=(13, 0, 0), chest=(10, 0, 0), neck=(10, 0, 0), head=(12, 0, 0),
+          rhand=(-0.005, 0.55, 1.04), rhand_sp=0, rblade=(0, -0.30, 1), **dict(KN, rfoot_rot=(66, -8, 0)), tan=0.0)
+    k.key(9, hips=(0, -0.05, -0.425), hips_rot=(10, 0, 0), spine=(12, 0, 0), chest=(9, 0, 0), neck=(11, 0, 0), head=(13, 0, 0),
+          rhand=(-0.005, 0.55, 1.045), rhand_sp=0, rblade=(0, -0.29, 1), relbow=(-1, -0.4, -0.25), tan=0.0)
+    # twist: the torso wrings, the pommel leads to the right
+    k.key(11.5, hips=(-0.01, -0.06, -0.40), hips_rot=(10, -10, 0), spine=(9, -9, 0), chest=(6, -9, 0), neck=(9, 8, 0), head=(11, 10, 0),
+          rhand=(-0.07, 0.54, 1.11), rhand_sp=0, rblade=(-0.18, -0.26, 1), **dict(KN, rfoot_rot=(64, -8, 0)))
+    # rip it out up and to the right, legs start to push
+    k.key(15, hips=(-0.01, -0.06, -0.24), hips_rot=(12, -18, 0), spine=(3, -6, 0), chest=(0, -6, 0), neck=(0, 9, 0), head=(4, 11, 0),
+          rhand=(-0.24, 0.48, 1.40), rhand_sp=0, rblade=(-0.22, -0.34, 1), relbow=(-1, -0.4, -0.5), lhand=(0.10, 0.40, 1.42), lhand_sp=0, lelbow=(0.8, -0.5, -0.5),
+          lfoot=(0.165, 0.22, 0), rfoot=(-0.165, -0.33, 0.02), rfoot_rot=(46, -18, 0), rflip=180)
+    k.key(17.5, rflip=150, rhand=(-0.28, 0.44, 1.34), rhand_sp=0, rblade=(-0.15, 0.10, 1))
+    # the sword swings forward around the fist into the normal grip
+    k.key(20, hips=(0, -0.02, -0.12), hips_rot=(5, -18, 0), spine=(1, 5, 0), chest=(0, 5, 0), neck=(-2, 3, 0), head=(0, 5, 0),
+          rflip=50, rhand=(-0.28, 0.34, 1.20), rhand_sp=0, rblade=(0.02, 0.45, 0.88), lhand=(0.22, 0.30, 1.24), lhand_sp=0,
+          lfoot=(0.155, 0.17, 0), rfoot=(-0.17, -0.22, 0.045), rfoot_rot=(20, -34, 0))
+    k.key(22, rflip=0, rhand=(-0.26, 0.27, 1.06), rhand_sp=0, rblade=(0.12, 0.74, 0.62))
+    k.key(26, CI0)
+    k.key(26, rflip=0)
+    k.post = lambda f, p: two_hands(p, 1 - smooth((f - 14.0) / 3.5))
+    return k
+
+
+DROP_STOMP = air(P(hips=(0, -0.03, -0.07), hips_rot=(4, 0, 0), spine=(7, 0, 0), chest=(4, 0, 0), neck=(4, 0, 0), head=(10, 0, 0),
+                   lfoot=(0.085, 0.13, 0.11), lfoot_rot=(-6, 4, 0), rfoot=(-0.085, 0.13, 0.11), rfoot_rot=(-6, -4, 0),
+                   lknee=(0.10, 1, 0.3), rknee=(-0.10, 1, 0.3),
+                   lhand=(0.52, 0.06, 1.74), rhand=(-0.52, 0.02, 1.70), lelbow=(0.5, -0.6, -1), relbow=(-0.5, -0.6, -1),
+                   lhand_rot=(0, 8, 0), rhand_rot=(0, 8, 0)))
+
+
+def _drop_stomp_pose(f):
+    w = 2 * math.pi * f / 20.0; a = math.sin(w); c = math.cos(w); b = math.sin(2 * w + 0.8)
+    p = alive(DROP_STOMP, f / 20.0, 0.5)
+    p["lhand"] = (0.52 + 0.015 * c, 0.06 + 0.025 * a, 1.74 + 0.035 * a + 0.01 * b)
+    p["rhand"] = (-0.52 - 0.015 * c, 0.02 - 0.025 * a, 1.70 - 0.035 * a + 0.01 * b)
+    p["lfoot"] = (0.085, 0.13 + 0.008 * a, 0.11 + 0.010 * b); p["rfoot"] = (-0.085, 0.13 - 0.008 * a, 0.11 - 0.010 * b)
+    p["hips_rot"] = (4 + 0.8 * b, -1.5 * a, 0); p["chest"] = (4, 1.5 * a, 0)
+    return p
+
+
+@_clip("drop_stomp", 20, True, ground=False, note="falling with both feet together, soles first, arms up and out")
+def _drop_stomp():
+    return _drop_stomp_pose
+
+
+@_clip("drop_stomp_hit", 14, False, ground=False, impact=(0.0, 0.3), note="soles on the target (root height) f1-f6, deepest f3, push-off f5-f7; ends in the last pose of jump")
+def _drop_stomp_hit():
+    k = KeyClip(14, ends=(1.0, 0.0))
+    k.key(0, _drop_stomp_pose(0))
+    S = dict(lfoot_sp=0, rfoot_sp=0)
+    k.key(1, lfoot=(0.09, 0.08, 0), rfoot=(-0.09, 0.08, 0), lfoot_rot=(0, 5, 0), rfoot_rot=(0, -5, 0), hips=(0, -0.05, -0.17), **S)
+    k.key(2, lhand=(0.58, 0.0, 1.42), rhand=(-0.58, -0.03, 1.40), lelbow=(0.3, -0.8, -0.3), relbow=(-0.3, -0.8, -0.3),
+          lhand_rot=(0, 14, 0), rhand_rot=(0, 14, 0))
+    k.key(3, hips=(0, -0.13, -0.42), hips_rot=(30, 0, 0), spine=(14, 0, 0), chest=(9, 0, 0), neck=(-12, 0, 0), head=(-10, 0, 0),
+          lfoot=(0.09, 0.06, 0), rfoot=(-0.09, 0.06, 0), lknee=(0.2, 1, 0.15), rknee=(-0.2, 1, 0.15), tan=0.3, **S)
+    # the arms arrive late at the bottom, then lead the spring
+    k.key(4.3, lhand=arm_fk(1, -22, 30, 25), rhand=arm_fk(-1, -22, 30, 25), lelbow=arm_pole(1, -22, 30, 25), relbow=arm_pole(-1, -22, 30, 25),
+          lhand_rot=(0, 0, 0), rhand_rot=(0, 0, 0), tan=0.5)
+    k.key(6.3, hips=(0, 0.0, 0.035), hips_rot=(4, 0, 0), spine=(-1, 0, 0), chest=(-4, 0, 0), neck=(0, 0, 0), head=(-2, 0, 0),
+          lfoot=(0.09, 0.05, 0.0), rfoot=(-0.09, 0.05, 0.0), lfoot_rot=(54, 5, 0), rfoot_rot=(54, -5, 0), lknee=(0.1, 1, 0.15), rknee=(-0.1, 1, 0.15), **S)
+    k.key(6.7, lhand=(0.34, 0.40, 1.40), rhand=(-0.34, 0.40, 1.40), lelbow=(0.8, -0.5, -0.6), relbow=(-0.8, -0.5, -0.6))
+    k.key(8.5, hips=(0, 0.01, 0.06), hips_rot=(-3, 0, 0), spine=(-6, 0, 0), chest=(-7, 0, 0), neck=(3, 0, 0), head=(0, 0, 0),
+          lfoot=(0.09, -0.05, 0.01), rfoot=(-0.09, -0.08, 0.01), lfoot_rot=(64, 5, 0), rfoot_rot=(66, -5, 0), lfoot_sp=1, rfoot_sp=1)
+    k.key(9.3, lhand=(0.28, 0.30, 1.89), rhand=(-0.31, 0.26, 1.85), lelbow=(1, -0.2, -0.3), relbow=(-1, -0.2, -0.3))
+    k.key(14, RISE)
+    return k
+
+
+DROP_AXE = air(P(hips=(0, 0.02, 0.0), hips_rot=(-16, 8, 0), spine=(3, -4, 0), chest=(5, -5, 0), neck=(8, -1, 0), head=(12, -1, 0),
+                 rfoot=(-0.07, 0.73, 1.22), rfoot_rot=(-112, -3, 0), rknee=(-0.25, -0.3, 1),
+                 lfoot=(0.11, -0.22, 0.13), lfoot_rot=(34, 6, 0), lknee=(0.2, 1, 0.2),
+                 lhand=(0.50, 0.24, 1.52), rhand=(-0.56, -0.22, 1.30), lelbow=(0.5, -0.5, -1), relbow=(-0.5, -0.8, -0.8)))
+
+
+def _drop_axe_pose(f):
+    w = 2 * math.pi * f / 20.0; a = math.sin(w); c = math.cos(w); b = math.sin(2 * w + 0.8)
+    p = alive(DROP_AXE, f / 20.0, 0.5)
+    p["lhand"] = (0.50 + 0.015 * c, 0.24 + 0.02 * a, 1.52 + 0.03 * a); p["rhand"] = (-0.56 - 0.015 * c, -0.22 - 0.02 * a, 1.30 - 0.03 * a)
+    p["rfoot_rot"] = (-112 + 2 * b, -3, 0); p["rfoot"] = (-0.07, 0.73, 1.22 + 0.014 * a)
+    p["lfoot"] = (0.11, -0.22 + 0.02 * math.sin(w + 0.6), 0.13 + 0.012 * b)
+    p["hips_rot"] = (-16 + 0.8 * b, 8 - 1.2 * a, 0)
+    return p
+
+
+@_clip("drop_axe", 20, True, ground=False, note="falling with the right leg raised high in front (heel leading), left leg trailing")
+def _drop_axe():
+    return _drop_axe_pose
+
+
+@_clip("drop_axe_hit", 22, False, impact=(0.05, 0.19), note="right heel whips down (through hip height f2, floor f4), low wide crouch f6-f8, ends in idle")
+def _drop_axe_hit():
+    k = KeyClip(22, ends=(1.0, 0.0))
+    k.key(0, _drop_axe_pose(0))
+    k.key(2, hips=(0, 0.02, -0.06), hips_rot=(0, 4, 0), spine=(10, -4, 0), chest=(8, -4, 0), neck=(0, 0, 0), head=(4, 0, 0),
+          rfoot=ank(-0.09, 0.83, 0.74, (-84, -4, 0)), rfoot_sp=0, rfoot_rot=(-84, -4, 0), rknee=(-0.25, 0.3, 1),
+          lfoot=(0.16, -0.24, 0.08), lfoot_sp=0, lfoot_rot=(40, 16, 0), lknee=(0.4, 1, 0.2),
+          lhand=(0.52, 0.14, 1.60), rhand=(-0.54, -0.10, 1.46))
+    k.key(3, rfoot=ank(-0.11, 0.73, 0.35, (-50, -6, 0)), rfoot_sp=0, rfoot_rot=(-50, -6, 0), hips=(0, 0.05, -0.14))
+    k.key(4, hips=(0, 0.08, -0.24), hips_rot=(17, 0, 0), spine=(15, -4, 0), chest=(11, -4, 0), neck=(-10, 2, 0), head=(-9, 2, 0),
+          rfoot=(-0.14, 0.54, 0), rfoot_sp=0, rfoot_rot=(-18, -10, 0), rknee=(-0.25, 1, 0.3),
+          lfoot=(0.20, -0.27, 0), lfoot_sp=0, lfoot_rot=(32, 30, 0), lknee=(0.5, 1, 0.1),
+          lhand=(0.52, 0.04, 1.38), rhand=(-0.52, 0.10, 1.38), tan=0.6)
+    k.key(5, rfoot_rot=(0, -12, 0), rfoot=(-0.145, 0.54, 0), rfoot_sp=0)
+    k.key(6.5, hips=(0, 0.13, -0.43), hips_rot=(29, 0, 0), spine=(16, -3, 0), chest=(12, -3, 0), neck=(-17, 2, 0), head=(-18, 2, 0),
+          rfoot=(-0.145, 0.54, 0), rfoot_rot=(0, -12, 0), lfoot=(0.20, -0.27, 0), lfoot_rot=(40, 30, 0),
+          lhand=(0.50, -0.10, 1.08), rhand=(-0.44, 0.26, 1.10), lelbow=(0.6, -0.8, -0.5), relbow=(-0.7, -0.7, -0.4), tan=0.0)
+    k.key(9, hips=(0, 0.12, -0.41), hips_rot=(27, 0, 0), rfoot=(-0.145, 0.54, 0), rfoot_rot=(0, -12, 0), lfoot=(0.20, -0.27, 0), lfoot_rot=(39, 30, 0), tan=0.6)
+    # the front foot pushes back, then the rear foot steps in
+    k.key(13, hips=(0.03, 0.01, -0.20), hips_rot=(15, 1, 0), spine=(8, -1, 0), chest=(5, -1, 0), neck=(-10, 0, 0), head=(-9, 0, 0),
+          rfoot=(-0.13, 0.26, 0.05), rfoot_rot=(-5, -11, 0), lfoot=(0.20, -0.27, 0), lfoot_rot=(26, 20, 0),
+          lhand=(0.38, 0.02, 1.02), rhand=(-0.36, 0.14, 1.03))
+    k.key(16.5, rfoot=IDLE["rfoot"], rfoot_rot=IDLE["rfoot_rot"], hips=(-0.015, -0.005, -0.09), hips_rot=(7, 0, 0), lfoot=(0.14, -0.14, 0.05), lfoot_rot=(20, 12, 0))
+    k.key(19.5, lfoot=IDLE["lfoot"], lfoot_rot=IDLE["lfoot_rot"])
+    k.key(22, IDLE)
     return k
 
 

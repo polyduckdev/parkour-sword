@@ -19,7 +19,8 @@ const STICK_YAW_SPEED: float = 3.3
 const STICK_PITCH_SPEED: float = 2.1
 
 ## Display order + metadata for the settings page.
-## kind: "float" (slider) or "bool" (toggle). fmt: how the value label is written.
+## kind: "float" (slider), "bool" (toggle) or "enum" (index into "options").
+## fmt: how the value label of a float is written.
 const META: Array[Dictionary] = [
 	{"section": "Controls"},
 	{"key": &"mouse_sensitivity", "label": "Mouse sensitivity", "kind": "float", "min": 0.1, "max": 3.0, "step": 0.05, "fmt": "x", "default": 1.0},
@@ -36,6 +37,9 @@ const META: Array[Dictionary] = [
 	{"section": "Video"},
 	{"key": &"fullscreen", "label": "Fullscreen", "kind": "bool", "default": false},
 	{"key": &"vsync", "label": "V-Sync", "kind": "bool", "default": true},
+	{"key": &"graphics_quality", "label": "Graphics quality", "kind": "enum", "options": ["Low", "Medium", "High", "Ultra"], "min": 0, "max": 3, "step": 1, "default": 2},
+	{"key": &"render_scale", "label": "Render scale", "kind": "float", "min": 0.5, "max": 1.0, "step": 0.05, "fmt": "%", "default": 1.0},
+	{"key": &"show_fps", "label": "Show FPS", "kind": "bool", "default": false},
 	{"section": "HUD"},
 	{"key": &"show_speedometer", "label": "Speedometer", "kind": "bool", "default": true},
 	{"key": &"show_trick_log", "label": "Trick log", "kind": "bool", "default": true},
@@ -127,6 +131,27 @@ var vsync: bool = true:
 			_apply_vsync()
 			_touch(&"vsync")
 
+## 0 Low, 1 Medium, 2 High, 3 Ultra; applied by scripts/core/graphics.gd
+var graphics_quality: int = 2:
+	set(v):
+		v = clampi(v, 0, 3)
+		if v != graphics_quality:
+			graphics_quality = v
+			_touch(&"graphics_quality")
+
+var render_scale: float = 1.0:
+	set(v):
+		v = clampf(v, 0.5, 1.0)
+		if not is_equal_approx(v, render_scale):
+			render_scale = v
+			_touch(&"render_scale")
+
+var show_fps: bool = false:
+	set(v):
+		if v != show_fps:
+			show_fps = v
+			_touch(&"show_fps")
+
 var show_speedometer: bool = true:
 	set(v):
 		if v != show_speedometer:
@@ -195,9 +220,16 @@ func set_value(key: StringName, value: Variant) -> void:
 	if String(m["kind"]) == "bool":
 		set(key, bool(value))
 	else:
-		var f: float = float(value)
-		if is_finite(f):
-			set(key, f)
+		_set_number(m, float(value))
+
+
+func _set_number(m: Dictionary, f: float) -> void:
+	if not is_finite(f):
+		return
+	if String(m["kind"]) == "enum":
+		set(m["key"], roundi(clampf(f, m["min"], m["max"])))
+	else:
+		set(m["key"], f)
 
 
 func get_default(key: StringName) -> Variant:
@@ -238,8 +270,7 @@ func load_settings(path: String = PATH) -> void:
 			if t == TYPE_BOOL or t == TYPE_INT or t == TYPE_FLOAT:
 				set(key, bool(v))
 		elif t == TYPE_FLOAT or t == TYPE_INT:
-			if is_finite(float(v)):
-				set(key, float(v))
+			_set_number(m, float(v))
 	_loading = false
 	_dirty = false
 

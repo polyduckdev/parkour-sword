@@ -257,6 +257,12 @@ func _process_modification_with_delta(delta: float) -> void:
 				_pos[i] = _pos[u] + link.normalized() * most
 	_build_pairs()
 	_collide(1.0)
+	for i in _n:
+		var u := _up[i]
+		if u >= 0 and _pinned[i] == 0:
+			var link := _pos[i] - _pos[u]
+			if link.length() > _link[i] * 1.45:
+				_pos[i] = _pos[u] + link.normalized() * _link[i] * 1.45
 	for c in _cap_bones.size():
 		_cap_a0[c] = _cap_a1[c]
 		_cap_b0[c] = _cap_b1[c]
@@ -341,6 +347,14 @@ func _collide(f: float) -> void:
 		if l2 >= rad * rad or l2 < 0.0000001:
 			continue
 		var n := d / sqrt(l2)
+		# an overstretched link means the neighbours left the limb on opposite sides: bring them back to the same one
+		var u := _up[i]
+		if u >= 0 and _pos[i].distance_to(_pos[u]) > _link[i] * 1.22:
+			var qu := a + ab * clampf((_pos[u] - a).dot(ab) * inv, 0.0, 1.0)
+			var nu := _pos[u] - qu
+			nu = (nu - ab * (nu.dot(ab) * inv)).normalized()
+			if n.dot(nu) < 0.0:
+				n = (n + nu * 1.6).normalized()
 		_pos[i] = q + n * rad
 		# friction: lose part of the sliding motion along the body
 		var mv := _pos[i] - _prev[i]

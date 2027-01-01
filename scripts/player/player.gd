@@ -19,8 +19,8 @@ signal marker_changed(pos: Vector3)
 signal phone_opened()
 signal phone_closed()
 
-enum St { GROUND, AIR, SLIDE, ROLL, WALLRUN, HANG, CLIMB, VAULT, BAIL, GETUP }
-const STATE_NAMES: Array[StringName] = [&"ground", &"air", &"slide", &"roll", &"wallrun", &"hang", &"climb", &"vault", &"bail", &"getup"]
+enum St { GROUND, AIR, SLIDE, ROLL, WALLRUN, HANG, CLIMB, VAULT, BAIL, GETUP, SWING, FINISH }
+const STATE_NAMES: Array[StringName] = [&"ground", &"air", &"slide", &"roll", &"wallrun", &"hang", &"climb", &"vault", &"bail", &"getup", &"swing", &"finish"]
 const Q_INFO := 0
 const Q_CLEAN := 1
 const Q_SKETCHY := 2
@@ -251,10 +251,15 @@ func _physics_process(dt: float) -> void:
 		St.CLIMB, St.VAULT: _st_scripted(dt)
 		St.BAIL: _st_bail(dt)
 		St.GETUP: _st_getup(dt)
+		St.SWING: _st_swing(dt)
+		St.FINISH: _st_finish(dt)
+	if is_on_floor() and state != St.AIR:
+		_floor_y = global_position.y
 	_update_capsule(dt)
 	_update_combat(dt)
+	_update_drop_target()
 	hspeed = Vector2(velocity.x, velocity.z).length()
-	airborne = state == St.AIR or state == St.WALLRUN
+	airborne = state == St.AIR or state == St.WALLRUN or state == St.SWING
 	flip_window = clampf(1.0 - (_since_takeoff - 0.12) / 0.4, 0.0, 1.0) if (state == St.AIR and not flip_active) else 0.0
 	# exertion: rises with sprinting and hard moves, recovers slowly (drives breathing sounds)
 	var load := clampf((hspeed - 5.0) / 4.0, 0.0, 1.0)
@@ -346,7 +351,9 @@ func _update_phone(dt: float) -> void:
 	match phone_state:
 		Ph.WAIT:
 			# finish what the body is doing first (landing, hanging, getting up)
-			if state == St.HANG:
+			if state == St.SWING:
+				_bar_release(false)
+			elif state == St.HANG:
 				_start_climb(_ledge, false)
 			elif state == St.GROUND and speed < 0.4:
 				weapon_drawn = false
@@ -373,6 +380,11 @@ func get_phone_screen_transform() -> Transform3D:
 func _set_state(s: St) -> void:
 	if s == state:
 		return
+	if s == St.AIR:
+		# height he came from; a vault counts from the ground before it
+		support_y = _floor_y if state == St.VAULT else global_position.y
+	elif s != St.VAULT:
+		drop_move = &""
 	state = s
 	state_time = 0.0
 	state_name = STATE_NAMES[s]
@@ -525,6 +537,9 @@ func _try_step_up() -> bool:
 func _st_air(dt: float) -> void:
 	_air_time += dt
 	_since_takeoff += dt
+	if drop_move != &"":
+		_st_drop(dt)
+		return
 	velocity.y -= gravity * dt
 	if wish_mag > 0.0 and air_steer > 0.0:
 		var hv := Vector3(velocity.x, 0.0, velocity.z)
@@ -571,7 +586,9 @@ func _st_air(dt: float) -> void:
 		twist_vel = move_toward(twist_vel, 0.0, 14.0 * dt)
 	twist_angle += twist_vel * dt
 
-	# --- walls, ledges ---
+	# --- bars, walls, ledges ---
+	if _try_bar():
+		return
 	if _check_air_contacts():
 		return
 
@@ -597,6 +614,8 @@ func _flip_pressed() -> void:
 			if not flip_active:
 				var p := lerpf(1.0, 0.5, clampf((_since_takeoff - 0.12) / 0.4, 0.0, 1.0))
 				_start_flip(p)
+		St.SWING:
+			_bar_release(true)
 		St.WALLRUN:
 			_wall_jump_off(true)
 			_start_flip(1.0)
@@ -766,6 +785,128 @@ func _wall_kick(n: Vector3) -> void:
 			visual.call(&"on_event", &"wall_jump")
 		_sfx(&"wall_step")
 	_sfx(&"effort_jump")
+
+
+# --------------------------------------------------------------------------------------------------
+# SWING: a pendulum. The body hangs BAR_L below the bar; speed comes in as angular velocity and goes out again.
+# --------------------------------------------------------------------------------------------------
+const BAR_L := 1.04        # bar to centre of mass, arms stretched
+## How hard the legs can pump (rad/s^2). Only pumping in rhythm builds up a big swing.
+@export var swing_pump := 2.8
+## Grip limit: faster than this the hands would be torn off, so the catch brakes you down to it (rad/s).
+@export var swing_max := 6.0
+var bar_point := Vector3.ZERO
+var swing_angle := 0.0     # 0 = hanging straight down, + = feet in front
+var swing_vel := 0.0
+var _bar_len := BAR_L
+var _swing_turns := 0.0
+
+
+func _try_bar() -> bool:
+	if not hands_held or _grab_lock > 0.0:
+		return false
+	# after a flip the bar can be caught again once the body is nearly upright
+	var turns := flip_angle / TAU
+	if flip_active and (turns < 0.6 or absf(turns - roundf(turns)) > 0.17):
+		return false
+	var com := get_com_position()
+	for b: Node in get_tree().get_nodes_in_group(&"swing_bar"):
+		var bar := b as SwingBar
+		if bar == null or bar.global_position.distance_squared_to(global_position) > 25.0:
+			continue
+		var pt := bar.closest(com)
+		var off := com - pt
+		if off.y > -0.45 or off.y < -1.5:
+			continue
+		var ax := bar.axis()
+		var flat := off - ax * off.dot(ax)
+		if absf(off.dot(ax)) > 0.35 or flat.length() > 1.42:
+			continue
+		var hv := Vector3(velocity.x, 0.0, velocity.z)
+		var dir := ax.cross(Vector3.UP).normalized()
+		if dir.dot(hv if hv.length() > 0.6 else heading) < 0.0:
+			dir = -dir
+		# reach a little ahead, but do not grab a bar that is already behind
+		if flat.dot(dir) > 0.55:
+			continue
+		var regrab := flip_active
+		heading = dir
+		bar_point = pt
+		_bar_len = flat.length()
+		swing_angle = atan2(flat.dot(dir), -flat.y)
+		var tangent := dir * cos(swing_angle) + Vector3.UP * sin(swing_angle)
+		swing_vel = clampf(velocity.dot(tangent) / BAR_L, -swing_max, swing_max)
+		_swing_turns = 0.0
+		flip_active = false
+		flip_angle = 0.0
+		twist_angle = 0.0
+		twist_vel = 0.0
+		tuck = 0.0
+		spin_speed = 0.0
+		speed = 0.0
+		weapon_drawn = false
+		_last_wall_normal = Vector3.ZERO
+		_set_state(St.SWING)
+		trick_event.emit("Flip to bar" if regrab else "Bar catch", Q_CLEAN if regrab else Q_INFO)
+		_sfx(&"grab")
+		return true
+	return false
+
+
+func _st_swing(dt: float) -> void:
+	var along := wish_dir.dot(heading) * wish_mag
+	swing_vel += (-gravity / BAR_L * sin(swing_angle) + along * swing_pump - swing_vel * (0.10 if wish_mag > 0.1 else 0.3)) * dt
+	swing_vel = clampf(swing_vel, -7.5, 7.5)
+	_bar_len = move_toward(_bar_len, BAR_L, 2.5 * dt)
+	var next := swing_angle + swing_vel * dt
+	var com := bar_point + (heading * sin(next) - Vector3.UP * cos(next)) * _bar_len
+	var hit := move_and_collide(com - Vector3.UP - global_position)
+	var tangent := heading * cos(next) + Vector3.UP * sin(next)
+	velocity = tangent * swing_vel * BAR_L
+	if hit != null:
+		swing_vel *= -0.25
+		if global_position.distance_to(com - Vector3.UP) > 0.45:
+			_bar_release(false)
+			return
+	else:
+		swing_angle = next
+		_swing_turns += swing_vel * dt
+		if absf(_swing_turns) > TAU:
+			_swing_turns = 0.0
+			trick_event.emit("Giant", Q_CLEAN)
+	if _jump_buf > 0.0:
+		_jump_buf = 0.0
+		_bar_release(false)
+	elif _slide_buf > 0.0:
+		_slide_buf = 0.0
+		_bar_release(false)
+		velocity *= 0.5
+
+
+func _bar_release(with_flip: bool) -> void:
+	var ang := wrapf(swing_angle, -PI, PI)
+	if swing_vel < 0.0:
+		# letting go on the way back: half turn, so he always flies forwards
+		heading = -heading
+		ang = -ang
+		swing_vel = -swing_vel
+	var tangent := heading * cos(ang) + Vector3.UP * sin(ang)
+	velocity = tangent * swing_vel * BAR_L * 1.05 + Vector3(0, 0.5, 0)
+	var power := clampf(0.55 + swing_vel * 0.09, 0.6, 1.1)
+	_grab_lock = 0.32
+	_enter_air(false)
+	_air_time = 0.1
+	release_angle = ang
+	if with_flip:
+		# the swing already turns the body backwards: the flip starts at that angle
+		_start_flip(power, &"back")
+		flip_angle = ang
+		trick_event.emit("Flyaway", Q_INFO)
+	elif swing_vel > 2.5:
+		trick_event.emit("Lache", Q_CLEAN)
+	_sfx(&"whoosh_light")
+
+var release_angle := 0.0
 
 
 # --------------------------------------------------------------------------------------------------
@@ -1362,6 +1503,7 @@ func _update_capsule(dt: float) -> void:
 	var y := 0.9
 	match state:
 		St.SLIDE: h = 0.9; y = 0.45
+		St.SWING: h = 1.0; y = 1.0
 		St.ROLL: h = 1.0; y = 0.5
 		St.BAIL: h = 0.9; y = 0.45
 		St.AIR:
@@ -1392,6 +1534,8 @@ func _update_capsule(dt: float) -> void:
 # COMBAT overlays: they never change the movement state
 # --------------------------------------------------------------------------------------------------
 func _start_blade() -> void:
+	if state == St.FINISH or drop_move != &"" or _start_drop(&"stab"):
+		return
 	if state == St.HANG or state == St.CLIMB or state == St.BAIL or state == St.GETUP:
 		return
 	if blade_time >= 0.0 and blade_time < blade_dur * 0.5:
@@ -1413,6 +1557,8 @@ func _start_blade() -> void:
 
 
 func _start_kick() -> void:
+	if state == St.FINISH or drop_move != &"" or _start_drop(&"axe" if flip_active else &"stomp"):
+		return
 	if state == St.HANG or state == St.CLIMB or state == St.VAULT or state == St.BAIL or state == St.GETUP or state == St.ROLL:
 		return
 	if kick_time >= 0.0 and kick_time < kick_dur * 0.7:
@@ -1426,6 +1572,9 @@ func _start_kick() -> void:
 		else:
 			dive_kick = 0.7
 			kick_dur = 0.7
+	elif state == St.SWING:
+		kick_time = 0.0
+		kick_dur = 0.5
 	elif state == St.SLIDE:
 		kick_time = 0.0
 		kick_dur = 0.35
@@ -1494,6 +1643,11 @@ func _update_combat(dt: float) -> void:
 			foot = get_com_position() + vdir * 0.85 + Vector3(0, -0.35, 0)
 			dmg_k = 10.0 + relv * 2.5
 			label = "Dive kick"
+		elif state == St.SWING:
+			active = true
+			foot = bar_point + (get_com_position() - bar_point).normalized() * 1.9
+			dmg_k = 12.0 + absf(swing_vel) * 6.0
+			label = "Bar kick"
 		elif state == St.SLIDE:
 			active = kk < 0.8
 			foot = global_position + heading * 0.9 + Vector3(0, 0.35, 0)
@@ -1522,6 +1676,209 @@ func _update_combat(dt: float) -> void:
 					_since_takeoff = 0.0
 		if kk >= 1.0:
 			kick_time = -1.0
+
+
+# --------------------------------------------------------------------------------------------------
+# DROP ATTACKS: only from above. What counts is the height he jumped or fell from, not how high he jumps:
+# a jump from the ground next to an enemy never qualifies, however well it is timed.
+# --------------------------------------------------------------------------------------------------
+const DROP_MIN := 0.9        # support must be this much above the enemy's feet (m)
+const ENEMY_H := 1.8
+## The enemy that Blade / Kick would hit from above right now (null = none); the marker shows it.
+var drop_target: Node3D = null
+var drop_move: StringName = &""      # stab, stomp, axe
+var drop_done := false
+var support_y := 0.0
+var stomp_chain := 0
+var _floor_y := 0.0
+var _drop_time := 0.0
+var _drop_hit_in := -1.0
+var _spring_in := -1.0
+var _finish_dur := 0.6
+
+
+func _fall_time(h: float) -> float:
+	# time until the feet are h metres lower
+	var disc := velocity.y * velocity.y + 2.0 * gravity * h
+	return -1.0 if disc < 0.0 else (velocity.y + sqrt(disc)) / gravity
+
+
+func _update_drop_target() -> void:
+	if drop_move != &"":
+		return
+	drop_target = null
+	if state != St.AIR:
+		if state != St.VAULT:
+			stomp_chain = 0
+		return
+	var best := 1.7
+	for n: Node in get_tree().get_nodes_in_group(&"enemy"):
+		var e := n as Node3D
+		if e == null or e.get(&"broken") == true:
+			continue
+		var base := e.global_position.y
+		if support_y < base + DROP_MIN or global_position.y < base + 1.1:
+			continue
+		var t := _fall_time(global_position.y - base - 1.0)
+		if t < 0.06 or t > 1.6:
+			continue
+		var land := global_position + Vector3(velocity.x, 0, velocity.z) * t
+		var off := Vector2(e.global_position.x - land.x, e.global_position.z - land.z).length()
+		# the correction in flight stays small: about 3 m/s at most
+		var see := _ray(get_com_position(), e.global_position + Vector3(0, 1.6, 0))
+		if off > minf(best, 0.5 + 3.0 * t) or (not see.is_empty() and _enemy_of(see.collider) != e):
+			continue
+		best = off
+		drop_target = e
+
+
+func _start_drop(kind: StringName) -> bool:
+	if state != St.AIR:
+		return false
+	_update_drop_target()
+	if drop_target == null:
+		return false
+	drop_move = kind
+	drop_done = false
+	_drop_time = 0.0
+	_drop_hit_in = -1.0
+	_spring_in = -1.0
+	dive_kick = 0.0
+	kick_out = 0.0
+	kick_time = -1.0
+	blade_time = -1.0
+	tuck = 0.0
+	if kind == &"stab":
+		weapon_drawn = true
+		_sheath_timer = 2.6
+	_sfx(&"whoosh_heavy")
+	return true
+
+
+func _st_drop(dt: float) -> void:
+	_drop_time += dt
+	if _spring_in >= 0.0:
+		_spring_in -= dt
+		if _spring_in < 0.0:
+			_stomp_launch()
+		return
+	velocity.y -= gravity * dt
+	# whatever is left of a flip or twist is turned on to upright
+	if flip_active:
+		var goal := ceilf(flip_angle / TAU - 0.12) * TAU
+		flip_angle = move_toward(flip_angle, goal, maxf(absf(spin_speed), 11.0) * dt)
+		if is_equal_approx(flip_angle, goal):
+			flip_active = false
+			flip_angle = 0.0
+			spin_speed = 0.0
+	twist_vel = 0.0
+	twist_angle = lerp_angle(twist_angle, 0.0, 1.0 - exp(-12.0 * dt))
+	if absf(twist_angle) < 0.02:
+		twist_angle = 0.0
+	if not drop_done and (drop_target == null or not is_instance_valid(drop_target)):
+		drop_move = &""
+		return
+	var hit_h := ENEMY_H + 0.08 if drop_move == &"stomp" else (1.35 if drop_move == &"stab" else 1.15)
+	if not drop_done:
+		var base := drop_target.global_position.y
+		var to := drop_target.global_position - global_position
+		to.y = 0.0
+		var dir := to.normalized() if to.length() > 0.25 else heading
+		heading = heading.slerp(dir, 1.0 - exp(-14.0 * dt)).normalized() if heading.dot(dir) > -0.95 else dir
+		var spot := to if drop_move == &"stomp" else to - dir * 0.82
+		var t := maxf(_fall_time(global_position.y - base - hit_h), 0.05)
+		var want := (spot / t).limit_length(7.5)
+		var hv := Vector3(velocity.x, 0, velocity.z).move_toward(want, 38.0 * dt)
+		velocity.x = hv.x
+		velocity.z = hv.z
+		if velocity.y < 0.0 and global_position.y <= base + hit_h:
+			if to.length() < (0.75 if drop_move == &"stomp" else 1.5):
+				drop_done = true
+				_drop_hit_in = 0.0 if drop_move == &"stomp" else (0.1 if drop_move == &"stab" else 0.07)
+				if visual != null:
+					visual.call(&"on_event", StringName("drop_%s_hit" % drop_move))
+			else:
+				drop_move = &""        # missed: an ordinary fall again
+				return
+	elif _drop_hit_in < 0.0:
+		velocity.x = move_toward(velocity.x, 0.0, 30.0 * dt)
+		velocity.z = move_toward(velocity.z, 0.0, 30.0 * dt)
+	if _drop_hit_in >= 0.0:
+		_drop_hit_in -= dt
+		if _drop_hit_in <= 0.0:
+			_drop_hit_in = -1.0
+			_drop_impact()
+			if _spring_in >= 0.0:
+				return
+	var pre_vy := velocity.y
+	var pre_h := Vector3(velocity.x, 0.0, velocity.z)
+	move_and_slide()
+	if is_on_floor():
+		if drop_done:
+			flip_active = false
+			flip_angle = 0.0
+			twist_angle = 0.0
+			speed = 0.0
+			velocity = Vector3.ZERO
+			_finish_dur = 0.62 if drop_move == &"stab" else 0.5
+			_sfx(&"land_heavy")
+			_set_state(St.FINISH)
+		else:
+			drop_move = &""
+			_land(-pre_vy, pre_h)
+
+
+func _drop_impact() -> void:
+	if drop_target == null or not is_instance_valid(drop_target):
+		return
+	var fall := maxf(-velocity.y, 0.0)
+	var e := drop_target
+	var at := e.global_position + Vector3(0, ENEMY_H if drop_move == &"stomp" else 1.25, 0)
+	match drop_move:
+		&"stab":
+			_deal_hit(e, 45.0 + fall * 9.0, heading, &"blade", at)
+			trick_event.emit("Silent drop" if weapon_name == &"knife" else "Death from above", Q_CLEAN)
+			velocity.y *= 0.5
+		&"axe":
+			_deal_hit(e, 35.0 + fall * 7.0, heading, &"kick", at)
+			trick_event.emit("Heel drop", Q_CLEAN)
+			velocity.y *= 0.6
+		&"stomp":
+			stomp_chain += 1
+			_deal_hit(e, 20.0 + fall * 4.0, heading, &"kick", at)
+			trick_event.emit("Head stomp" if stomp_chain == 1 else "Stomp chain", Q_CLEAN)
+			# the legs give first, then push: the jump follows in _stomp_launch
+			velocity = Vector3.ZERO
+			global_position.y = e.global_position.y + ENEMY_H + 0.02
+			flip_active = false
+			flip_angle = 0.0
+			twist_angle = 0.0
+			_spring_in = 0.15
+
+
+func _stomp_launch() -> void:
+	# spring off: height from the legs (more with Jump), direction from the stick
+	var out := wish_dir * 3.6 * wish_mag if wish_mag > 0.1 else heading * 1.6
+	velocity = out + Vector3(0, 6.3 if _jump_buf > 0.0 else 5.0, 0)
+	_jump_buf = 0.0
+	if wish_mag > 0.1:
+		heading = wish_dir
+	support_y = global_position.y
+	_air_time = 0.0
+	_since_takeoff = 0.0
+	_fresh_tuck = false
+	_land_lock = 0.1
+	_spring_in = -1.0
+	drop_move = &""
+	_sfx(&"jump")
+
+
+func _st_finish(dt: float) -> void:
+	velocity = Vector3(0, 0.0 if is_on_floor() else velocity.y - gravity * dt, 0)
+	move_and_slide()
+	# the follow-through can be left early with a move, so it never feels stuck
+	if state_time > _finish_dur or (state_time > 0.28 and (wish_mag > 0.3 or _jump_buf > 0.0 or _slide_buf > 0.0)):
+		_set_state(St.GROUND)
 
 
 func _blade_tip(reach: float) -> Vector3:

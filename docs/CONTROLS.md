@@ -33,6 +33,8 @@ device you are currently using.
 |---|---|---|---|
 | **Blade** | RB | Left mouse | Blade strike: running, on a wall run, mid-flip. |
 | **Kick** | X | R, Middle mouse | Run kick, dive kick in the air, kick-out in a flip, sweep in a slide. |
+| **Drop attack** | RB / X while above an enemy | Left mouse / R while above | Only when you drop or jump from something at least 0.9 m higher than where the enemy stands; an orange ring over his head shows it is ready. Blade = plunge, Kick = head stomp (springs you on to the next enemy, higher with Jump), Kick during a flip = heel drop. |
+| **Swing bar** | LT to catch, stick to pump, A / Y to let go | Right mouse, W / S, Space / F | Push forward while swinging forward, back while swinging back. Jump lets go, Flip lets go into a back flip. |
 | **Weapon swap** | D-pad Right | X | Sword <-> knife. |
 | **Lock-on** | R3 | Tab | Lock the camera on the nearest enemy / recentre the camera. |
 
@@ -97,4 +99,4 @@ phone out; the camera zooms in on it.
 
 Keys are physical key positions (the QWERTY names above); on other layouts the game shows the label that
 is printed on your keyboard. Stick deadzone, sensitivities, invert Y, FOV, camera distance, camera
-auto-follow, volumes, fullscreen, v-sync and the HUD toggles are in Settings on the phone.
+auto-follow, volumes, fullscreen, v-sync, graphics quality, render scale, the FPS display and the HUD toggles are in Settings on the phone.

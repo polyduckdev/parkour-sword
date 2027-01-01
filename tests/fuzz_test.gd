@@ -39,7 +39,7 @@ func _physics_process(dt: float) -> bool:
 		if OS.get_cmdline_user_args().size() > 1:
 			# obstacle mode: full speed at walls, vault lane and wall-run lanes, jump and hands at random moments
 			next_warp = t + 5.0
-			var o: Array = [[Vector3(-14,0,-3),Vector2(0,1)],[Vector3(-14,0,12),Vector2(0,1)],[Vector3(rng.randf_range(-28,30),0,-10),Vector2(0,-1)],[Vector3(-44,0,-33.3),Vector2(1,0)],[Vector3(-36,2,-3.6),Vector2(0,1)],[Vector3(rng.randf_range(-4,4),0,18),Vector2(0,1)],[Vector3(34,0,46),Vector2(0,-1)]][rng.randi() % 7]
+			var o: Array = [[Vector3(-14,0,-3),Vector2(0,1)],[Vector3(-14,0,12),Vector2(0,1)],[Vector3(rng.randf_range(-28,30),0,-10),Vector2(0,-1)],[Vector3(-44,0,-33.3),Vector2(1,0)],[Vector3(-36,2,-3.6),Vector2(0,1)],[Vector3(rng.randf_range(-4,4),0,18),Vector2(0,1)],[Vector3(34,0,46),Vector2(0,-1)],[Vector3(20,0,17),Vector2(0,1)],[Vector3(29,3,-30),Vector2(1,0)],[Vector3(29,3,-30),Vector2(1,0)]][rng.randi() % 10]
 			p._teleport(o[0], Vector3(o[1].x, 0, o[1].y)); next_change = t + 4.5
 			for a in HOLDS + TAPS + ["move_left","move_right","move_forward","move_back"]: Input.action_release(a)
 			Input.action_press("sprint"); Input.action_press("hands")

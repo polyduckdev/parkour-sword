@@ -8,7 +8,7 @@ import env_walls, env_props, render_util
 from env_walls import PIECES, BUILDERS, VIEW
 
 setup_materials()
-order = ["floor_tile"] + [n for n, _ in env_walls.WALLS] + ["block_1", "block_2", "block_3", "block_4", "wallrun_wall", "pillar", "ramp", "beam", "crate", "dummy"]
+order = ["floor_tile"] + [n for n, _ in env_walls.WALLS] + ["block_1", "block_2", "block_3", "block_4", "wallrun_wall", "pillar", "ramp", "beam", "swing_bar", "crate", "dummy"]
 for n in order:
     BUILDERS[n]()
     for o in PIECES[n]['objs']:

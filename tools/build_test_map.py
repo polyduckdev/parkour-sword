@@ -36,8 +36,10 @@ SIZE = {
     "beam": (8.0, 0.4, 0.4),
     "crate": (1.0, 1.0, 1.0),
 }
+# (swing_bar: posts only, the bar between them is not solid)
 # Models that are not one box: list of local boxes (x0, y0, z0, x1, y1, z1), taken from the collision meshes of the glb.
 PARTS = {
+    "swing_bar": [(-1.80, 0.0, -0.45, -1.20, 2.76, 0.45), (1.20, 0.0, -0.45, 1.80, 2.76, 0.45)],
     "house": [                                # door + porch on local +Z
         (-4.93, 0.0, -4.38, 4.93, 6.54, 3.92),    # walls 9 x 7 m, roof overhang, chimney; woodpile + chopping block at the back
         (-1.52, 0.0, 3.47, 1.52, 2.60, 5.02),     # porch: lean-to roof on two posts, 2.6 m at the wall, 2.1 m at the front
@@ -142,6 +144,22 @@ ZONES = [
         P("BalanceBeam", "beam", 0, -2, 90, 1.6),
         P("Block_B", "block_2", 0, -8, 0),
     ]),
+    # --- south-east, running south: three swing bars, then a block to land on ------------------------------------------
+    dict(name="SwingLine", origin=(20, 24), sign="SWING BARS  2.7 m", sign_y=4.4, sign_at=(0, 0), pieces=[
+        P("Bar_1", "swing_bar", 0, 0, 0),
+        P("Bar_2", "swing_bar", 0, 3.8, 0),
+        P("Bar_3", "swing_bar", 0, 7.8, 0),
+        P("Landing", "block_1", 0, 13, 0),
+    ]),
+    # --- north-east: stairs up to 3 m, then a row of dummies 3.2 m apart to drop onto ----------------------------------
+    dict(name="DropYard", origin=(30, -30), sign="DROP ATTACKS", sign_y=5.0, sign_at=(0, 0), pieces=[
+        P("Up_1", "block_1", -8, 0, 0),
+        P("Up_2", "block_2", -4, 0, 0),
+        P("Up_3", "block_3", 0, 0, 0),
+        P("Dummy_1", "dummy", 4.6, 0, -90),
+        P("Dummy_2", "dummy", 7.8, 0, -90),
+        P("Dummy_3", "dummy", 11.0, 0, -90),
+    ]),
     # --- south, behind the spawn: the house, door (and porch) turned toward the spawn, stepping stones to the roof -----
     dict(name="House", origin=(0, 30), sign="HOUSE", sign_y=6.5, sign_at=(0, 0), pieces=[
         P("House", "house", 0, 0, 180),
@@ -156,6 +174,10 @@ ZONES = [
 ALLOWED_OVERLAPS = set()
 
 ZONE_NOTES = {
+    "DropYard": "Steps of 1, 2 and 3 m, then three dummies in a row 3.2 m apart: drop attacks (Blade = plunge, Kick = head "
+                "stomp, Kick during a flip = heel drop) and stomp chains from head to head.",
+    "SwingLine": "Three 2.7 m high bars with 3.8 and 4.0 m between them, then a 1 m block: grab with Hands, pump with forward / "
+                 "back, let go with Jump or Flip on the way up and catch the next bar.",
     "HeightRow": "All eight walls (0.5 / 1.0 / 1.5 / 2.0 / 2.5 / 3.0 / 4.0 / 6.0 m) side by side, ascending west -> east, "
                  "2 m gaps between them, approached head-on from the spawn with 21 m of clear run-up.",
     "CombatYard": "Five training dummies in a quincunx (corner dummies 3.5 m from the centre one, 5 m from each other). "
@@ -340,7 +362,7 @@ def sun_transform():
 
 
 def build_tscn(pieces):
-    models = ["floor_tile"] + sorted({p.model for p in pieces if not p.dummy})
+    models = ["floor_tile"] + sorted({p.model for p in pieces if not p.dummy and p.model != "swing_bar"})
     L = []
     A = L.append
     A("[gd_scene format=3]")
@@ -350,6 +372,7 @@ def build_tscn(pieces):
     for m in models:
         A(f'[ext_resource type="PackedScene" path="res://assets/models/{m}.glb" id="m_{m}"]')
     A('[ext_resource type="PackedScene" path="res://scenes/dummy.tscn" id="s_dummy"]')
+    A('[ext_resource type="PackedScene" path="res://scenes/swing_bar.tscn" id="s_swing_bar"]')
     A('[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="s_player"]')
     A('[ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="s_camera_rig"]')
     A('[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="s_hud"]')
@@ -460,7 +483,7 @@ def build_tscn(pieces):
         for p in zn["pieces"]:
             name, model, x, z, yaw = p[:5]
             y = p[5] if len(p) > 5 else 0.0
-            res = "s_dummy" if model == "dummy" else f"m_{model}"
+            res = "s_dummy" if model == "dummy" else ("s_swing_bar" if model == "swing_bar" else f"m_{model}")
             A(f'[node name="{name}" parent="{zn["name"]}" instance=ExtResource("{res}")]')
             A(f"transform = {xform(x, y, z, yaw)}")
             A("")
@@ -497,7 +520,7 @@ def build_tscn(pieces):
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-SYMBOL = {"wallrun_wall": "W", "pillar": "P", "ramp": "/", "beam": "~", "crate": "c", "house": "H", "dummy": "d",
+SYMBOL = {"swing_bar": "-", "wallrun_wall": "W", "pillar": "P", "ramp": "/", "beam": "~", "crate": "c", "house": "H", "dummy": "d",
           "block_1": "1", "block_2": "2", "block_3": "3", "block_4": "4"}
 
 

@@ -5,7 +5,7 @@ extends Node3D
 
 const MODEL := "res://assets/models/player.glb"
 const COM := Vector3(0, 1.0, 0)
-const LOOPED := ["idle", "walk", "run", "sprint", "skid", "fall", "slide", "air_tuck", "air_layout", "air_kick", "dive_kick", "wallrun_left", "wallrun_right", "ledge_hang", "combat_idle", "block", "phone_hold"]
+const LOOPED := ["drop_stab", "drop_stomp", "drop_axe", "idle", "walk", "run", "sprint", "skid", "fall", "slide", "air_tuck", "air_layout", "air_kick", "dive_kick", "wallrun_left", "wallrun_right", "ledge_hang", "combat_idle", "block", "phone_hold"]
 const LOWER := ["Root", "Hips", "UpperLeg", "LowerLeg", "Foot", "Toes"]
 ## weapon -> [model path, blade tip distance from the grip]
 const WEAPONS := {
@@ -42,10 +42,13 @@ var _sheathed_nodes := {}
 var _hand: BoneAttachment3D
 var _sheath: BoneAttachment3D
 var _step_phase := 0.0
+var _swing_pose := 0.0
 var phone: Node3D
 var _lid: Node3D
 var _screen: Node3D
 var _lid_open := 0.0
+var _bar_q := Quaternion.IDENTITY
+var _was_bar := false
 var _blade_node: AnimationNodeOneShot
 const LID_CLOSED := deg_to_rad(179.0)
 var _foot_l := -1
@@ -57,6 +60,9 @@ func _ready() -> void:
 	pivot = Node3D.new()
 	pivot.name = "Pivot"
 	add_child(pivot)
+	var ring := DropMarker.new()
+	ring.player = player
+	add_child(ring)
 	if ResourceLoader.exists(MODEL):
 		var m := (load(MODEL) as PackedScene).instantiate() as Node3D
 		pivot.add_child(m)
@@ -145,7 +151,12 @@ func _build_tree() -> void:
 		sw.set_input_reset(i + 1, true)
 		bt.add_node(StringName("c_" + nm), _clip_node(nm))
 		bt.add_node(StringName("t_" + nm), AnimationNodeTimeScale.new())
-		bt.connect_node(StringName("t_" + nm), 0, StringName("c_" + nm))
+		if nm == "bar_swing":
+			bt.add_node(&"s_bar_swing", AnimationNodeTimeSeek.new())
+			bt.connect_node(&"s_bar_swing", 0, &"c_bar_swing")
+			bt.connect_node(&"t_bar_swing", 0, &"s_bar_swing")
+		else:
+			bt.connect_node(StringName("t_" + nm), 0, StringName("c_" + nm))
 		bt.connect_node(&"full", i + 1, StringName("t_" + nm))
 	# blade strikes: upper body only, on top of whatever the legs are doing
 	var atk: Array = ["attack_1", "attack_2", "attack_3", "air_attack"].filter(func(c: String) -> bool: return _clips.has(c))
@@ -183,6 +194,8 @@ func _build_tree() -> void:
 	anim.get_parent().add_child(tree)
 	tree.anim_player = tree.get_path_to(anim)
 	tree.active = true
+	if _clips.has("bar_swing"):
+		tree.set("parameters/t_bar_swing/scale", 0.0)
 	_play("loco", 0.0)
 
 
@@ -241,6 +254,7 @@ func on_event(event: StringName) -> void:
 		&"wall_step": _shot("wall_step", 0.4, 0.05)
 		&"wall_jump": _shot("wall_jump_right" if player.kick_side < 0 and _clips.has("wall_jump_right") else "wall_jump", 0.35, 0.05)
 		&"kick_front": _shot("kick_front", 0.45, 0.05)
+		&"drop_stab_hit", &"drop_axe_hit", &"drop_stomp_hit": _shot(String(event), 0.0, 0.05)
 		&"mantle": _shot("mantle", player._move_dur, 0.08)
 		&"vault", &"vault_onto": _shot("vault", player._move_dur, 0.07)
 		&"vault_kong": _shot("vault_kong", player._move_dur, 0.07)
@@ -298,7 +312,17 @@ func _update_body(dt: float) -> void:
 		lean_t.x = clampf(atan2(la.z, 9.81) * 0.35, -0.22, 0.20)
 		lean_t.y = clampf(atan2(la.x, 9.81) * 0.75, -0.45, 0.45)
 	_lean = _lean.lerp(lean_t, 1.0 - exp(-9.0 * dt))
-	var q := Quaternion(Vector3.RIGHT, _lean.x) * Quaternion(Vector3.BACK, -_lean.y)
+	# --- hanging on a bar: the body points from the hands to the centre of mass ---
+	if player.state == Player.St.SWING:
+		_bar_q = _bar_q.slerp(Quaternion(Vector3.LEFT, player.swing_angle), 1.0 - exp(-26.0 * dt))
+	elif player.flip_active:
+		_bar_q = Quaternion.IDENTITY
+	else:
+		if _was_bar:
+			_bar_q = Quaternion(Vector3.LEFT, player.release_angle)
+		_bar_q = _bar_q.slerp(Quaternion.IDENTITY, 1.0 - exp(-(5.0 if player.airborne else 16.0) * dt))
+	_was_bar = player.state == Player.St.SWING
+	var q := _bar_q * Quaternion(Vector3.RIGHT, _lean.x) * Quaternion(Vector3.BACK, -_lean.y)
 	# --- flips and twists rotate the whole body around its centre of mass ---
 	var pivot_pos := Vector3.ZERO
 	if player.state == Player.St.AIR:
@@ -329,8 +353,10 @@ func _choose_clip() -> void:
 	var s := player.state
 	if _one_shot_left > 0.0:
 		# a running one-shot is only cut short when it no longer fits the state
-		var air_only := _one_shot in ["jump", "wall_step", "wall_jump", "wall_jump_right"]
-		if not (air_only and s != Player.St.AIR) and not (s == Player.St.AIR and (player.flip_active or player.dive_kick > 0.0 or not air_only)) and s != Player.St.WALLRUN and s != Player.St.HANG and s != Player.St.SLIDE:
+		var air_only := _one_shot in ["jump", "wall_step", "wall_jump", "wall_jump_right", "drop_stomp_hit"]
+		if s == Player.St.FINISH or (s == Player.St.AIR and player.drop_move != &"" and player.drop_done):
+			return
+		if not (air_only and s != Player.St.AIR) and not (s == Player.St.AIR and (player.flip_active or player.dive_kick > 0.0 or not air_only)) and s != Player.St.WALLRUN and s != Player.St.HANG and s != Player.St.SWING and s != Player.St.SLIDE:
 			return
 		_one_shot_left = 0.0
 	match s:
@@ -344,7 +370,9 @@ func _choose_clip() -> void:
 			else:
 				_play("loco", 0.14)
 		Player.St.AIR:
-			if player.kick_out > 0.0:
+			if player.drop_move != &"":
+				_play(String("drop_" + player.drop_move), 0.1)
+			elif player.kick_out > 0.0:
 				_play("air_kick", 0.07)
 			elif player.dive_kick > 0.0:
 				_play("dive_kick", 0.08)
@@ -357,6 +385,12 @@ func _choose_clip() -> void:
 		Player.St.SLIDE: _play("slide", 0.12)
 		Player.St.WALLRUN: _play("wallrun_left" if player.wall_side > 0 else "wallrun_right", 0.1)
 		Player.St.HANG: _play("ledge_hang", 0.12)
+		Player.St.SWING:
+			_play("bar_swing", 0.1)
+			# legs trail on the way back and whip up on the way to the front
+			var w := clampf(sin(player.swing_angle) * 0.9 + player.swing_vel * 0.09, -1.0, 1.0)
+			_swing_pose = lerpf(_swing_pose, w, 1.0 - exp(-12.0 * get_physics_process_delta_time()))
+			tree.set("parameters/s_bar_swing/seek_request", (0.5 + 0.5 * _swing_pose) * 0.999)
 		_: pass
 
 
