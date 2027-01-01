@@ -1,0 +1,7 @@
+view                               shimmer mean  99.9 %   dots
+rooftops_gravel_q0                         8.25    72.0  143.4
+rooftops_gravel_q1                         8.26   116.0  281.2
+rooftops_panel_q0                          6.20    60.0  177.6
+rooftops_panel_q1                          7.67   100.0  455.4
+rooftops_spawn_q0                          8.81    60.0   53.2
+rooftops_spawn_q1                          9.71    92.0  168.0
