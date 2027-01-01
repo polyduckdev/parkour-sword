@@ -91,8 +91,10 @@ func _process_modification_with_delta(dt: float) -> void:
 	if sk == null or player == null or dt <= 0.0:
 		return
 	_inertialize(sk, dt)
+	_hold_height(sk, dt)
 	_secondary(sk, dt)
 	_feet(sk, dt)
+	_step_foot(sk, dt)
 	_hands(sk, dt)
 	_scabbard(sk, dt)
 
@@ -128,6 +130,92 @@ func _inertialize(sk: Skeleton3D, dt: float) -> void:
 	_have = mini(_have + 1, 2)
 
 
+## The hips never jump up or down in the world: what the movement itself does not explain (a capsule that changes its
+## height, a reference point that moves from the floor onto an obstacle, a clip with lower hips) is caught up at HIP_RATE.
+const HIP_RATE := 2.25         # m/s on top of the vertical velocity
+var hip_y := 0.0               # shown hip height in the world
+var hip_lag := 0.0             # shown minus wanted
+var _hip_have := false
+var _hip_chase := false
+var _hip_v := 0.0
+var _root_y := 0.0
+var _vy_last := 0.0
+var _mount_from := 0.0
+var _mount_was := 1.0
+
+
+func _hold_height(sk: Skeleton3D, dt: float) -> void:
+	var s := player.state
+	var xf := sk.get_global_transform_interpolated()
+	var want := (xf * sk.get_bone_global_pose(_hips).origin).y
+	var root := xf.origin.y
+	# vertical movement that the velocity explains
+	var vy := player.velocity.y if player.airborne or s == Player.St.VAULT else clampf(player.get_real_velocity().y, -player.hspeed, player.hspeed)
+	var moved := clampf((root - _root_y) / dt, minf(vy, _vy_last) - 0.3, maxf(vy, _vy_last) + 0.3)
+	if player.mount_k < 1.0 or s == Player.St.VAULT and player.move_kind == &"vault":
+		moved = 0.0
+	_root_y = root
+	_vy_last = vy
+	# onto an obstacle: one even arc from where the hips were to where they slide
+	if player.mount_k < 1.0:
+		if _mount_was >= 1.0:
+			_mount_from = hip_y if _hip_have else want
+		# up first, then in: the knees have to clear the edge
+		var k := minf(player.mount_k * 1.3, 1.0)
+		want = lerpf(_mount_from, player.mount_top + want - root, k) + 0.06 * sin(PI * k)
+	_mount_was = player.mount_k
+	var free := player.flip_active or player.drop_move != &"" or not s in [Player.St.GROUND, Player.St.AIR, Player.St.SLIDE, Player.St.BOXSLIDE, Player.St.VAULT, Player.St.WALLUP]
+	if free or not _hip_have or absf(want - hip_y) > 1.6:
+		_hip_have = true
+		_hip_chase = false
+		_hip_v = 0.0
+		hip_y = want
+		hip_lag = 0.0
+		return
+	var base := hip_y + moved * dt
+	var rate := HIP_RATE + (player.velocity.y * 1.1 if player.mount_k < 1.0 else 0.0)
+	var err := want - base
+	if not _hip_chase and absf(err) > rate * dt:
+		_hip_chase = true
+		_hip_v = signf(err) * rate * 0.5
+	if _hip_chase:
+		_hip_v = move_toward(_hip_v, clampf(err * 20.0, -rate, rate), 50.0 * dt)
+		hip_y = base + _hip_v * dt
+		if absf(want - hip_y) < 0.005:
+			_hip_chase = false
+	else:
+		hip_y = want
+	hip_lag = hip_y - want
+	if absf(hip_y - (xf * sk.get_bone_global_pose(_hips).origin).y) > 0.0005:
+		var d := xf.basis.inverse() * Vector3(0, hip_y - (xf * sk.get_bone_global_pose(_hips).origin).y, 0)
+		sk.set_bone_pose_position(_hips, sk.get_bone_pose_position(_hips) + d)
+
+
+## The foot that carries a step stands on the real edge.
+func _step_foot(sk: Skeleton3D, dt: float) -> void:
+	if player.state == Player.St.VAULT and player.mount_k < 1.0 and player.move_kind == &"vault":
+		# the legs go over the edge, not through it
+		var x := sk.get_global_transform_interpolated()
+		for l: Dictionary in _legs:
+			var f := sk.get_bone_global_pose(l.foot)
+			var w := x * f.origin
+			var past := (w - player._ov_from).dot(player.heading) - player._ov_edge
+			var need := player.mount_top + 0.1 - w.y
+			if past > -0.25 and need > 0.0:
+				_two_bone(sk, l, x.affine_inverse() * (w + Vector3(0, need * smoothstep(-0.25, 0.0, past), 0)), f.basis)
+	_plant_w = move_toward(_plant_w, 1.0 if player.foot_plant_on else 0.0, dt * 14.0)
+	if _plant_w <= 0.001 or not player.foot_plant.is_finite():
+		return
+	var l: Dictionary = _legs[1]
+	var xf := sk.get_global_transform_interpolated()
+	var foot := sk.get_bone_global_pose(l.foot)
+	var side := Vector3.UP.cross(player.heading) * -0.07
+	var goal := player.foot_plant + side + Vector3(0, sk.get_bone_global_rest(l.foot).origin.y, 0)
+	_two_bone(sk, l, foot.origin.lerp(xf.affine_inverse() * goal, smoothstep(0.0, 1.0, _plant_w)), foot.basis)
+
+var _plant_w := 0.0
+
+
 func _secondary(sk: Skeleton3D, dt: float) -> void:
 	# the upper body lags a little behind changes of speed, then swings back
 	var acc := (player.velocity - _prev_vel) / dt
@@ -141,7 +229,7 @@ func _secondary(sk: Skeleton3D, dt: float) -> void:
 
 
 func _feet(sk: Skeleton3D, dt: float) -> void:
-	var on := player.state == Player.St.GROUND and player.is_on_floor() and player._stumble_time <= 0.0
+	var on := (player.state == Player.St.GROUND or player.box_up) and player.is_on_floor() and player._stumble_time <= 0.0
 	var xf := sk.get_global_transform_interpolated()
 	var inv := xf.affine_inverse()
 	var ground := player.global_position.y
@@ -162,9 +250,18 @@ func _feet(sk: Skeleton3D, dt: float) -> void:
 		# the correction itself is smoothed, so locking and releasing never pops
 		var want: Vector3 = (l.pos - wp) if l.locked else Vector3.ZERO
 		want.y = 0.0
+		# while the hips are still coming up the legs bend instead of sinking into the ground
+		if on and hip_lag < -0.01:
+			var up := ground + rest_h - wp.y
+			if up > 0.0:
+				l.rise = up
+			else:
+				l.rise = 0.0
+		else:
+			l.rise = float(l.get("rise", 0.0)) * exp(-20.0 * dt)
 		l.err = want if l.locked else (l.err as Vector3) * exp(-16.0 * dt)
-		if (l.err as Vector3).length_squared() > 0.000004:
-			_two_bone(sk, l, inv * (wp + l.err), foot.basis)
+		if (l.err as Vector3).length_squared() > 0.000004 or float(l.rise) > 0.002:
+			_two_bone(sk, l, inv * (wp + l.err + Vector3(0, l.rise, 0)), foot.basis)
 
 
 func _two_bone(sk: Skeleton3D, l: Dictionary, target: Vector3, foot_basis: Basis) -> void:
@@ -198,18 +295,48 @@ func _hands(sk: Skeleton3D, dt: float) -> void:
 	var inv := xf.affine_inverse()
 	for a: Dictionary in _arms:
 		var want := 0.0
-		if player.state == Player.St.VAULT and player.move_kind != &"vault_onto" and (a.side > 0.0 or player.move_kind == &"vault_kong"):
-			var k := player._move_time / player._move_dur
-			want = 1.0 if k > 0.14 and k < 0.52 else 0.0
+		var k := player._move_time / player._move_dur
+		if player.state == Player.St.VAULT and (player.move_kind in [&"vault_kong", &"vault_flip"] or player.move_kind == &"vault_spin" and a.side > 0.0):
+			want = 1.0 if (k > 0.14 and k < 0.52) or (player.move_kind == &"vault_flip" and k > 0.3) else 0.0
+		elif player.state == Player.St.VAULT and a.side > 0.0 and player.move_kind in [&"vault_stand", &"vault_drop"]:
+			want = 1.0 if k > 0.1 and k < 0.5 else 0.0
+		elif player.state == Player.St.CLIMB and player.move_kind != &"turn":
+			# both hands on the edge: until he is up, or from the moment he goes down
+			want = 1.0 if (k < 0.55 if player.move_kind != &"lower" else k > 0.35) else 0.0
+		# the supporting hand goes onto the edge first and then trails on the surface beside the hip
+		var support: bool = a.side > 0.0 and ((player.state == Player.St.VAULT and player.move_kind == &"vault" and k > 0.3) or player.state == Player.St.BOXSLIDE)
+		if support:
+			want = 1.0
 		var on_bar := player.state == Player.St.SWING
 		if on_bar:
 			want = 1.0
+		if player.state == Player.St.HANG and player.state_time > 0.14:
+			_hang_grip(sk, a, xf, inv, dt)
+			a.w = 0.0
+			continue
+		a.erase("edge")
 		a.w = move_toward(a.w, want, dt * (20.0 if on_bar else 9.0))
 		if a.w <= 0.001:
 			continue
 		var hand := sk.get_bone_global_pose(a.foot)
 		var left := Vector3.UP.cross(player.heading)
 		var target := player.vault_plant + left * (0.24 * float(a.side)) + Vector3(0, 0.055, 0)
+		if support or (a.side > 0.0 and bool(a.get("trail", false)) and player.state != Player.St.VAULT):
+			a.trail = true
+			var body := xf.origin
+			var behind := maxf((player.vault_plant - body).dot(player.heading), -0.22)
+			target = body + player.heading * behind + left * 0.34
+			target.y = (player.vault_plant.y if player.state == Player.St.VAULT else body.y) + 0.055
+			if player.state == Player.St.BOXSLIDE:
+				var g := player._ray(target + Vector3(0, 0.3, 0), target - Vector3(0, 0.25, 0))
+				if not g.is_empty():
+					target.y = (g.position as Vector3).y + 0.055
+			else:
+				target.y = player.mount_top + 0.055 if player.state == Player.St.VAULT else target.y
+				if player.state != Player.St.VAULT:
+					target = xf * hand.origin
+		else:
+			a.trail = false
 		var grip := hand.basis
 		if on_bar:
 			# the closed hand is modelled around a grip: lay that grip onto the bar, palms forward, thumbs inwards
@@ -231,6 +358,19 @@ func _hands(sk: Skeleton3D, dt: float) -> void:
 		var w: float = smoothstep(0.0, 1.0, a.w)
 		a.bar = on_bar or (bool(a.get("bar", false)) and player.state != Player.St.VAULT)
 		_two_bone(sk, a, hand.origin.lerp(goal, w), grip)
+
+
+## Hanging: the clip's hand is moved by the difference between the edge it was made for and the real one.
+func _hang_grip(sk: Skeleton3D, a: Dictionary, xf: Transform3D, inv: Transform3D, dt: float) -> void:
+	var side := float(a.side)
+	var hand := sk.get_bone_global_pose(a.foot)
+	var left := Vector3.UP.cross(player.heading)
+	var made_for := player.global_position + player.heading * Player.HANG_BACK + Vector3(0, Player.HANG_DROP, 0) + left * (0.24 * side)
+	var edge := player.hang_hand(side)
+	var off := (edge - made_for) if edge.is_finite() else Vector3.ZERO
+	a.edge = (a.get("edge", Vector3.ZERO) as Vector3).lerp(off, 1.0 - exp(-18.0 * dt))
+	if (a.edge as Vector3).length() > 0.003:
+		_two_bone(sk, a, inv * (xf * hand.origin + a.edge), hand.basis)
 
 
 ## The scabbard hangs loosely: it swings with the body's acceleration and lifts before its tip touches the ground.

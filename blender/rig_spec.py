@@ -62,6 +62,24 @@ CLOTH_CHAINS = {
     "TailR":  dict(parent="Hips",  start=(-0.073, 0.140, 0.99), dir=(-0.02, 0.11, -1.0), across=(1, 0.30, 0),   width=0.115, width_end=0.145, seg=0.085, rows=7,  cols=3),
 }
 
+# Other characters bring their own cloth pieces: call use_cloth_set("hoodie") before build_armature() / before importing
+# animations.py. The default (knight) set above stays as it is.
+CLOTH_SETS = {
+    "knight": CLOTH_CHAINS,
+    "hoodie": {
+        # the two drawstrings on the chest and a bandana in the right back pocket, below the hem of the hoodie
+        "CordL":   dict(parent="Chest", start=(0.034, -0.142, 1.437), dir=(0.03, -0.01, -1.0), across=(1, 0, 0), width=0.010, width_end=0.010, seg=0.034, rows=7, cols=2),
+        "CordR":   dict(parent="Chest", start=(-0.034, -0.142, 1.437), dir=(-0.03, -0.01, -1.0), across=(1, 0, 0), width=0.010, width_end=0.010, seg=0.031, rows=7, cols=2),
+        "Bandana": dict(parent="Hips", start=(-0.108, 0.112, 0.890), dir=(-0.03, 0.04, -1.0), across=(1, 0.45, 0), width=0.050, width_end=0.145, seg=0.036, rows=6, cols=3),
+    },
+}
+
+
+def use_cloth_set(name):
+    global CLOTH_CHAINS
+    CLOTH_CHAINS = CLOTH_SETS[name]
+
+
 def cloth_point(piece, row, col):
     """Rest position of a cloth particle; row 1..rows and col 1..cols may be fractional (use it to build the mesh)."""
     d = CLOTH_CHAINS[piece]

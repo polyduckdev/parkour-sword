@@ -6,7 +6,7 @@
 
 Dark-fantasy wandering swordsman: close-fitting coif + face mask + steel skull cap, quilted gambeson,
 breast/back plate, asymmetric pauldrons, splinted bracers, gloves, belts with pouches, tassets,
-knee cops, greaves over boots and a sword scabbard at rig_spec.SHEATH_MOUTH (skinned to Sheath.L).
+knee cops and greaves over boots. The scabbards are separate models on the Sheath.L bone (scabbards.py).
 
 NO loose cloth here (scarf / sash / tabard tails are added by the outfit pass on the cloth bones).
 Every part is a closed shell (safe with backface culling). Running the file renders test poses and
@@ -31,7 +31,9 @@ MATS = [
     ("Cloth_Dark",    "cloth",   (0.040, 0.046, 0.060), None),   # gambeson, mask
     ("Cloth_Grey",    "cloth",   (0.115, 0.105, 0.095), None),   # trousers, coif
     ("Leather_Dark",  "leather", (0.050, 0.034, 0.026), None),   # belts, gloves, boots
-    ("Leather_Brown", "leather", (0.200, 0.110, 0.055), None),   # straps, pouches, tassets, scabbard
+    ("Leather_Brown", "leather", (0.200, 0.110, 0.055), None),   # straps, pouches, tassets
+    ("Glove_Dark",    "glove",   (0.062, 0.042, 0.032), None),   # gloves: own texture set, seen close up with the phone
+    ("Glove_Brown",   "glove",   (0.190, 0.106, 0.054), None),   # glove cuffs
     ("Steel",         "steel",   (0.300, 0.310, 0.340), 0.30),
     ("Brass",         "brass",   (0.560, 0.390, 0.150), 0.28),
     ("Accent_Red",    "cloth",   (0.420, 0.030, 0.035), None),
@@ -40,9 +42,10 @@ MATS = [
     ("Eye_Iris",      "skin",    (0.030, 0.022, 0.016), 0.15),
 ]
 MAT_INDEX = {m[0]: i for i, m in enumerate(MATS)}
-# texture sets baked from the procedural materials (final mesh has exactly these 3 materials: Player_<set>)
+# texture sets baked from the procedural materials (final mesh has exactly these 4 materials: Player_<set>)
 TEX_SETS = [("Cloth", ["Cloth_Dark", "Cloth_Grey", "Accent_Red", "Skin", "Eye_White", "Eye_Iris"]),
             ("Leather", ["Leather_Dark", "Leather_Brown"]),
+            ("Glove", ["Glove_Dark", "Glove_Brown"]),
             ("Metal", ["Steel", "Brass"])]
 TEX_SIZE = 2048
 TEX_DIR = os.path.join(_HERE, "textures")
@@ -550,9 +553,12 @@ def build_arms(B):
     B.add(rivet(ec + Vector((0, 0.064, 0)), Y, 0.005), "Brass", R("LowerArm.L"), mirror=True, tag="elbow")
 
     # ---- glove cuff (flared gauntlet cuff over the bracer end)
-    cf = [(0.650, 0.009), (0.653, 0.0155), (0.665, 0.0165), (0.70, 0.011), (0.722, 0.007), (0.729, 0.001)]
-    B.add(loft([[arm_pn(x, 2 * PI * j / n, o)[0] for j in range(n)] for x, o in cf]), "Leather_Brown", w_arm, mirror=True, tag="glove")
-    B.add(band(lambda a: arm_pn(0.6565, a, 0.0160), n, 0.008, 0.003, sink=0.002), "Leather_Dark", R("LowerArm.L"), mirror=True, tag="glove")
+    cf = [(0.650, 0.009), (0.653, 0.0155), (0.665, 0.0165), (0.683, 0.0138), (0.70, 0.0112), (0.712, 0.0090), (0.722, 0.0072), (0.7275, 0.0052), (0.729, 0.001)]
+    nc = 40
+    B.add(loft([[arm_pn(x, 2 * PI * j / nc, o)[0] for j in range(nc)] for x, o in cf]), "Glove_Brown", w_arm, mirror=True, tag="glove")
+    B.add(band(lambda a: arm_pn(0.6565, a, 0.0160), nc, 0.008, 0.003, sink=0.002), "Glove_Dark", R("LowerArm.L"), mirror=True, tag="glove")
+    # narrow stitched hem at the wrist end
+    B.add(band(lambda a: arm_pn(0.7205, a, 0.0076), nc, 0.0045, 0.0014, sink=0.002), "Glove_Dark", w_arm, mirror=True, tag="glove")
     # cuff stitching studs
     rv = Part()
     for k in range(8):
@@ -619,6 +625,40 @@ def _merge_mirrored(B, Bm, tag):
 
 
 # ------------------------------------------------------------------------------------------------ hands
+def _smooth(P, k=3):
+    """Catmull-Rom resampling of a list of vectors (k steps per segment)."""
+    P = [Vector(q) for q in P]; E = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]]
+    out = []
+    for i in range(1, len(E) - 2):
+        a, b, c, d = E[i - 1:i + 3]
+        for j in range(k):
+            t = j / k
+            out.append(0.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return out + [P[-1]]
+
+
+def glove_finger(path, normals, r, prof, n=16, k=3):
+    """One gloved finger: smooth path, radius profile [(0..1, factor)], round tip. `path` ends at the finger tip."""
+    P = _smooth(path, k); N = _smooth(normals, k)
+    L = [0.0]
+    for a, b in zip(P, P[1:]):
+        L.append(L[-1] + (b - a).length)
+    tot = L[-1]
+    xs, ys = [q[0] for q in prof], [q[1] for q in prof]
+    pts = []; nn = []; sc = []
+    for p, q, l in zip(P, N, L):
+        if l > tot - r * 0.98:
+            break
+        u = l / tot
+        i = max(j for j in range(len(xs)) if xs[j] <= u + 1e-9); i = min(i, len(xs) - 2)
+        t = ss(xs[i], xs[i + 1], u)
+        pts.append(p); nn.append(q.normalized()); sc.append(ys[i] + (ys[i + 1] - ys[i]) * t)
+    d = (P[-1] - pts[-1]).normalized(); e = pts[-1]; rt = sc[-1]
+    for a in (22, 42, 60, 75, 86):                # hemisphere
+        pts.append(e + d * (r * rt * sin(rad(a)))); nn.append(nn[-1]); sc.append(rt * cos(rad(a)))
+    return sweep(pts, sec_circle(r, n), normals=nn, scales=sc), pts, nn, sc
+
+
 def _finger(base, dirv, length, r, bends, up, fr=(0.45, 0.30, 0.25), n=10):
     d = Vector(dirv).normalized(); up = Vector(up)
     pts = [Vector(base)]
@@ -636,9 +676,9 @@ def _finger(base, dirv, length, r, bends, up, fr=(0.45, 0.30, 0.25), n=10):
 
 def build_left_hand(B):
     rings = []
-    for x, hw, ht, zc in ((0.700, 0.029, 0.021, 1.440), (0.715, 0.036, 0.018, 1.440), (0.75, 0.042, 0.0155, 1.438),
-                          (0.785, 0.043, 0.0135, 1.436), (0.806, 0.040, 0.011, 1.434)):
-        rings.append(ell((x, 0, zc), hw, ht, 16, Y, Z, 3.0))
+    for x, hw, ht, zc, cy in ((0.704, 0.022, 0.015, 1.440, 0.0), (0.716, 0.032, 0.0172, 1.440, 0.0), (0.733, 0.0395, 0.0168, 1.439, 0.0), (0.750, 0.0418, 0.0157, 1.438, 0.0),
+                              (0.768, 0.0428, 0.0147, 1.437, 0.0), (0.785, 0.0430, 0.0136, 1.436, 0.0), (0.797, 0.0420, 0.0122, 1.435, 0.0), (0.807, 0.0385, 0.0098, 1.434, 0.0)):
+        rings.append(ell((x, cy, zc), hw, ht, 28, Y, Z, 2.7))
     hand = loft(rings)
     # Fingers curl loosely around the flip phone held at Phone.L (box x 0.750..0.800, y +-0.0475, z 1.408..1.422):
     # down past its long outer edge and underneath, always >= 3 mm clear of the box.
@@ -660,21 +700,37 @@ def build_left_hand(B):
         for i, q in enumerate(out):
             P.append(Vector((q.x, y + fan * i / (len(out) - 1), q.z)))
             nn = Vector((q.x - pc.x, 0, q.z - pc.z)); N.append(nn.normalized())
-        k = len(P)
-        sc = [1.06] + [1.0 - 0.22 * (i / (k - 2)) + (0.05 if i in (2, 4) else 0.0) for i in range(1, k - 1)] + [0.34]
-        hand.add(sweep(P, sec_circle(r, 10), normals=N, scales=sc))
-    # thumb lies along the near edge of the phone (x < 0.745), pointing forward
-    tb = Vector((0.730, -0.030, 1.4305))
-    td = Vector((0.16, -0.97, -0.16)).normalized()
-    hand.add(_finger(tb, td, 0.066, 0.0105, (0, 10, 10), Z, fr=(0.40, 0.33, 0.27)))
-    hand.add(ellipsoid((0.735, -0.024, 1.4335), (0.022, 0.018, 0.0105), 10, 6))
-    B.add(hand, "Leather_Dark", R("Hand.L"), tag="hands")
+        hand.add(glove_finger(P, N, r, [(0, 1.10), (0.12, 0.98), (0.30, 1.10), (0.46, 0.92), (0.62, 1.04), (0.76, 0.90), (0.88, 0.95), (1, 0.84)], k=2)[0])
+    # Thumb: grows out of the ball of the hand, bends outwards at the base joint and back in so that its pad rests against
+    # the edge of the phone (x > 0.7495 is the phone).
+    T = [(0.716, 0.004, 1.4345), (0.7215, -0.016, 1.4310), (0.7245, -0.034, 1.4270), (0.7285, -0.052, 1.4225), (0.7345, -0.069, 1.4180), (0.7400, -0.083, 1.4150), (0.7425, -0.0915, 1.4138)]
+    th, tp, tn, tsc = glove_finger(T, [Vector((-0.55, 0, 0.83))] * len(T), 0.0102,
+                                   [(0, 1.50), (0.20, 1.46), (0.38, 1.13), (0.48, 1.17), (0.60, 0.95), (0.70, 1.05), (0.80, 0.98), (0.88, 1.0), (1, 0.86)])
+    for q in th.v:                                     # the pad flattens where it touches the phone
+        q.x = min(q.x, 0.7488) if q.y < -0.030 else q.x
+    hand.add(th)
+    # ball of the thumb and the web of leather towards the index finger
+    hand.add(ellipsoid((0.7285, -0.0155, 1.4325), (0.0165, 0.0235, 0.0125), 18, 10))
+    # raised seam with visible stitches along the side of the thumb that faces the player's eyes
+    k0 = 4; stitches = Part(); SP = []; SN = []
+    for a in range(k0, len(tp) - 4):
+        tan = (tp[a + 1] - tp[a - 1]).normalized()
+        o = Vector((-0.62, 0, -0.78)); o = (o - tan * o.dot(tan)).normalized()
+        SP.append(tp[a] + o * (0.0102 * tsc[a] + 0.0001)); SN.append(o)
+    hand.add(sweep(SP, sec_circle(0.0010, 6), normals=SN))
+    SP = _smooth(SP, 2); SN = _smooth(SN, 2)
+    for a in range(1, len(SP) - 1):
+        tan = (SP[a + 1] - SP[a - 1]).normalized(); w = tan.cross(SN[a]).normalized()
+        q = SP[a] + SN[a] * 0.0006
+        stitches.add(sweep([q - w * 0.0021 - SN[a] * 0.0009 - tan * 0.0005, q + SN[a] * 0.0003, q + w * 0.0021 - SN[a] * 0.0009 + tan * 0.0005], sec_circle(0.00045, 5), normals=[SN[a]] * 3))
+    B.add(stitches, "Glove_Brown", R("Hand.L"), tag="hands")
+    B.add(hand, "Glove_Dark", R("Hand.L"), tag="hands")
     # back-of-hand plate + knuckle studs
-    B.add(rbox((0.752, 0.002, 1.4535), (0.058, 0.060, 0.006), None, r=0.012, bev=0.002), "Steel", R("Hand.L"), tag="hands")
+    B.add(rbox((0.7615, 0.002, 1.4535), (0.045, 0.058, 0.006), None, r=0.012, bev=0.002), "Steel", R("Hand.L"), tag="hands")
     rv = Part()
     for y in (-0.030, -0.010, 0.010, 0.029):
         rv.add(rivet((0.799, y, 1.4438), Vector((0.25, 0, 1)), 0.0062, 0.004))
-    for px, py in ((0.733, -0.02), (0.733, 0.024), (0.771, -0.02), (0.771, 0.024)):
+    for px, py in ((0.7455, -0.02), (0.7455, 0.024), (0.7775, -0.02), (0.7775, 0.024)):
         rv.add(rivet((px, py, 1.4565), Z, 0.003))
     B.add(rv, "Brass", R("Hand.L"), tag="hands")
 
@@ -695,7 +751,7 @@ def build_right_fist(B):
         for phi, m in angs:
             q = cz(phi, Rf * m); q.y = y
             P.append(q); N.append(Vector((sin(rad(phi)), 0, cos(rad(phi)))))
-        fist.add(sweep(P, sec_circle(r, 10), normals=N, scales=[1.0, 1.1, 0.97, 1.06, 0.95, 1.0, 0.9, 0.74, 0.35]))
+        fist.add(glove_finger(P, N, r, [(0, 1.02), (0.16, 1.10), (0.32, 0.97), (0.46, 1.06), (0.62, 0.95), (0.78, 0.99), (1, 0.84)], k=2)[0])
     # palm / back of hand block (extruded along Y)
     poly = [(0.698, 1.460), (0.720, 1.464), (0.750, 1.468), (0.776, 1.468), (0.792, 1.462), (0.797, 1.452),
             (0.783, 1.4438)]
@@ -722,13 +778,13 @@ def build_right_fist(B):
     for phi, m in ((-28, 1.20), (-62, 1.08), (-100, 1.14), (-140, 1.0), (-176, 1.0), (-200, 1.0), (-212, 1.0)):
         q = cz(phi, Rt * m); q.y = yt
         P.append(q); N.append(Vector((sin(rad(phi)), 0, cos(rad(phi)))))
-    fist.add(sweep(P, sec_circle(rt, 10), normals=N, scales=[1.0, 1.08, 1.06, 0.95, 0.9, 0.72, 0.34]))
-    fist.add(ellipsoid((0.741, -0.041, 1.441), (0.021, 0.014, 0.017), 10, 6))   # thenar pad joins thumb and palm
+    fist.add(glove_finger(P, N, rt, [(0, 1.05), (0.25, 1.10), (0.42, 1.0), (0.58, 1.04), (0.75, 0.95), (1, 0.84)], k=3)[0])
+    fist.add(ellipsoid((0.741, -0.041, 1.441), (0.021, 0.014, 0.017), 18, 10))   # thenar pad joins thumb and palm
     for p in fist.v:                                   # keep the grip channel free
         dx = p.x - C[0]; dz = p.z - C[1]; dd = math.hypot(dx, dz)
         if 1e-6 < dd < Rg:
             p.x = C[0] + dx / dd * Rg; p.z = C[1] + dz / dd * Rg
-    B.add(fist.mirror_x(), "Leather_Dark", R("Hand.R"), tag="hands")
+    B.add(fist.mirror_x(), "Glove_Dark", R("Hand.R"), tag="hands")
     # back-of-hand plate + knuckle studs
     extra = rbox((0.748, 0.0, 1.4695), (0.050, 0.058, 0.006), None, r=0.011, bev=0.002)
     B.add(extra.mirror_x(), "Steel", R("Hand.R"), tag="hands")
@@ -1059,7 +1115,8 @@ def build_belts(B):
     pouch(-45, 0.972, 0.054, 0.062, 0.028)
 
 
-# ------------------------------------------------------------------------------------------------ scabbard
+# ------------------------------------------------------------------------------------------------ sheath socket
+# The scabbards are separate models, one per weapon (scabbards.py); the game hangs them on the Sheath.L bone.
 def sheath_frame():
     """(mouth, d, e, nrm): mouth point, blade direction, edge direction (bone Z), flat normal (+X-ish)."""
     d = Vector(rig_spec.SHEATH_DIR).normalized()
@@ -1070,65 +1127,6 @@ def sheath_frame():
     if nrm.x < 0:
         nrm.negate()
     return M, d, e, nrm
-
-
-SCAB = [  # s along the blade, half width (edge direction), half thickness
-    (0.0, 0.0335, 0.0108), (0.05, 0.0335, 0.0108), (0.10, 0.0315, 0.0104), (0.35, 0.0295, 0.0100),
-    (0.60, 0.0265, 0.0096), (0.74, 0.0215, 0.0090), (0.81, 0.0165, 0.0082), (0.845, 0.0115, 0.0072), (0.862, 0.006, 0.005)]
-
-
-def build_scabbard(B):
-    M, d, e, nrm = sheath_frame()
-    ns = 16
-    sec = lambda s, grow=0.0, pw=2.3: ell(M + d * s, interp(SCAB, s)[0] + grow, interp(SCAB, s)[1] + grow, ns, e, nrm, pw)
-    # leather body (starts inside the locket)
-    B.add(loft([sec(s) for s in (0.03, 0.06, 0.10, 0.20, 0.35, 0.50, 0.62, 0.74, 0.79)]), "Leather_Brown", R("Sheath.L"), tag="scabbard")
-    # raised seam down the outer flat + tooled bands
-    P = [M + d * s + nrm * (interp(SCAB, s)[1] - 0.0005) for s in linspace(0.075, 0.70, 8)]
-    B.add(sweep(P, sec_rect(0.005, 0.0022, sink=0.002), normals=[nrm] * len(P)), "Leather_Dark", R("Sheath.L"), tag="scabbard")
-    for s0 in (0.33, 0.47, 0.58):
-        B.add(loft([sec(s, g) for s, g in ((s0 - 0.007, -0.001), (s0 - 0.005, 0.0018), (s0 + 0.005, 0.0018), (s0 + 0.007, -0.001))]), "Leather_Dark", R("Sheath.L"), tag="scabbard")
-    # brass locket with the (open) mouth: slot 0.054 x 0.0124 recessed 0.07 deep -> fits a 0.05 x 0.008 blade
-    slot = lambda s: ell(M + d * s, 0.0272, 0.0062, ns, e, nrm, 3.6)
-    rings = [slot(0.070), slot(0.0), sec(0.0, 0.0010), sec(0.004, 0.0032), sec(0.056, 0.0032), sec(0.064, 0.0022), sec(0.078, 0.0022), sec(0.082, 0.0)]
-    B.add(loft(rings), "Brass", R("Sheath.L"), tag="scabbard")
-    B.add(loft([sec(s, g) for s, g in ((0.020, 0.002), (0.022, 0.0048), (0.030, 0.0048), (0.032, 0.002))]), "Brass", R("Sheath.L"), tag="scabbard")
-    # middle band
-    B.add(loft([sec(s, g) for s, g in ((0.196, -0.001), (0.199, 0.003), (0.207, 0.0045), (0.215, 0.003), (0.218, -0.001))]), "Brass", R("Sheath.L"), tag="scabbard")
-    # chape with finial
-    B.add(loft([sec(s, g) for s, g in ((0.735, -0.001), (0.739, 0.0028), (0.75, 0.0030), (0.80, 0.0028), (0.84, 0.0026), (0.858, 0.0022), (0.866, 0.0005))]), "Brass", R("Sheath.L"), tag="scabbard")
-    B.add(ellipsoid(M + d * 0.874, (0.0075, 0.0075, 0.009), 8, 5, basis(d, e)), "Brass", R("Sheath.L"), tag="scabbard")
-    rv = Part()
-    for s in (0.045, 0.207, 0.765, 0.82):
-        for sg in (1, -1):
-            rv.add(rivet(M + d * s + nrm * sg * (interp(SCAB, s)[1] + 0.0028), nrm * sg, 0.0036))
-    B.add(rv, "Steel", R("Sheath.L"), tag="scabbard")
-
-    # suspension: carrier rings on the front and back edge, straps up to the sword belt
-    zf = lambda a: 1.032 - 0.040 * sin(a)
-    def hanger(s, edge_sign, belt_deg):
-        ring_c = M + d * s + e * edge_sign * (interp(SCAB, s)[0] + 0.0085)
-        # D-ring
-        pth = [ring_c + (e * edge_sign * cos(t) + d * sin(t)) * 0.009 for t in linspace(0, 2 * PI, 13)[:-1]]
-        B.add(sweep(pth, sec_circle(0.0026, 6), normals=[nrm] * len(pth), closed=True), "Brass", R("Sheath.L"), tag="scabbard")
-        a = rad(belt_deg)
-        top, ntop = torso_pn(zf(a), a, 0.014)
-        start = ring_c + e * edge_sign * 0.004
-        mid = (start + top) / 2
-        # keep the strap outside the hip: push the middle outwards to the skirt surface
-        ha = math.atan2(mid.x, -(mid.y - 0.005))
-        hs, hn = hem_pn(max(min(mid.z, 1.02), 0.93), ha, 0.009)
-        if (Vector((mid.x, mid.y, 0)) - Vector((0, 0.005, 0))).length < (Vector((hs.x, hs.y, 0)) - Vector((0, 0.005, 0))).length:
-            mid = Vector((hs.x, hs.y, mid.z))
-        def w_strap(p, a=start.copy(), ab=top - start):      # scabbard end follows Sheath.L, belt end stays on Hips
-            q = ss(0.08, 0.92, (p - a).dot(ab) / ab.length_squared)
-            return {"Sheath.L": 1 - q, "Hips": q}
-        pts = [start - (top - start).normalized() * 0.012, start, (start + mid) / 2, mid, (mid + top) / 2, top, top + Vector((0, 0, 0.018))]
-        nr = [nrm, nrm, (nrm + hn).normalized(), hn, (hn + ntop).normalized(), ntop, ntop]
-        B.add(sweep(pts, sec_rect(0.016, 0.0034, sink=0.0015), normals=nr), "Leather_Dark", w_strap, tag="scabbard")
-        B.add(rivet(top + ntop * 0.003, ntop, 0.0042), "Brass", R("Hips"), tag="scabbard")
-    hanger(0.026, 1, 88)
-    hanger(0.207, -1, 112)
 
 
 # ------------------------------------------------------------------------------------------------ build
@@ -1146,11 +1144,10 @@ def build_geometry():
     build_legs(B)
     build_cuirass(B)
     build_belts(B)
-    build_scabbard(B)
     return B
 
 
-FORBIDDEN = ("Weapon.R", "Phone.L", "Root")      # Sheath.L carries the scabbard (swung procedurally in the game)
+FORBIDDEN = ("Weapon.R", "Sheath.L", "Phone.L", "Root")      # sockets: weapons, scabbards and phone are separate models
 
 
 def build(arm, name="PlayerMesh", verbose=False, textured=True, rebake=False):

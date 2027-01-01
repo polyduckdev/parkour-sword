@@ -1,4 +1,5 @@
 # Versions
+- **v0.10 preview** - unfinished state for trying out: skyscraper level as start level, hoodie character (old version without hood), floating sword, attack chain with swings, own attacks for tricks, faster turns and spins, ragdoll on head landings, new recorded sounds, sword scabbards on the hip, box slides, wall sprint, shimmy, normal menu, wallpapers.
 - **v0.9** - drop attacks, only from above an enemy (plunge, head stomp with chains, heel drop); swing bars with pendulum physics; graphics levels, render scale and FPS display; cloth pushed back to the right side of the body in rolls; new map zones "Drop attacks" and "Swing bars".
 - **v0.8** - cloth stretches less in normal play (rare single-frame overstretching in rolls remains); extra stress test for vaults, climbs and wall runs.
 - **v0.7** - 20 minute random-input stress test; cloth no longer gets into the body in rolls and crashes; low ledges are climbed directly instead of hanging with the feet in the floor.

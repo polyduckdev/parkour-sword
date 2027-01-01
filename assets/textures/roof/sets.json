@@ -1,0 +1,135 @@
+{
+ "rt_galv": {
+  "color": "rt_galv_color.jpg",
+  "normal": "rt_galv_normal.png",
+  "orm": "rt_galv_orm.jpg",
+  "uv_m": 2.0,
+  "uv_y": 2.0
+ },
+ "rt_paint": {
+  "color": "rt_paint_color.jpg",
+  "normal": "rt_paint_normal.png",
+  "orm": "rt_paint_orm.jpg",
+  "uv_m": 2.0,
+  "uv_y": 2.0
+ },
+ "rt_rusty": {
+  "color": "rt_rusty_color.jpg",
+  "normal": "rt_rusty_normal.png",
+  "orm": "rt_rusty_orm.jpg",
+  "uv_m": 2.0,
+  "uv_y": 2.0
+ },
+ "rt_wood": {
+  "color": "rt_wood_color.jpg",
+  "normal": "rt_wood_normal.png",
+  "orm": "rt_wood_orm.jpg",
+  "uv_m": 2.0,
+  "uv_y": 1.0
+ },
+ "rt_brick": {
+  "color": "rt_brick_color.jpg",
+  "normal": "rt_brick_normal.png",
+  "orm": "rt_brick_orm.jpg",
+  "uv_m": 2.0,
+  "uv_y": 2.0
+ },
+ "rt_concrete": {
+  "color": "rt_concrete_color.jpg",
+  "normal": "rt_concrete_normal.png",
+  "orm": "rt_concrete_orm.jpg",
+  "uv_m": 2.0,
+  "uv_y": 2.0
+ },
+ "rt_sack": {
+  "color": "rt_sack_color.jpg",
+  "normal": "rt_sack_normal.png",
+  "orm": "rt_sack_orm.jpg",
+  "uv_m": 1.0,
+  "uv_y": 1.0
+ },
+ "rt_solar": {
+  "color": "rt_solar_color.jpg",
+  "normal": "rt_solar_normal.png",
+  "orm": "rt_solar_orm.jpg",
+  "uv_m": 1.05,
+  "uv_y": 1.75
+ },
+ "rt_soil": {
+  "color": "rt_soil_color.jpg",
+  "normal": "rt_soil_normal.png",
+  "orm": "rt_soil_orm.jpg",
+  "uv_m": 1.0,
+  "uv_y": 1.0
+ },
+ "rt_plastic": {
+  "color": "rt_plastic_color.jpg",
+  "normal": "rt_plastic_normal.png",
+  "orm": "rt_plastic_orm.jpg",
+  "uv_m": 1.0,
+  "uv_y": 1.0
+ },
+ "rt_insul": {
+  "color": "rt_insul_color.jpg",
+  "normal": "rt_insul_normal.png",
+  "orm": "rt_insul_orm.jpg",
+  "uv_m": 2.0,
+  "uv_y": 2.0
+ },
+ "rt_detail": {
+  "color": "rt_detail_color.png",
+  "normal": "rt_detail_normal.png",
+  "orm": "rt_detail_orm.jpg",
+  "uv_m": 2.0,
+  "uv_y": 2.0
+ },
+ "rt_tarp": {
+  "color": "rt_tarp_color.jpg",
+  "normal": "rt_tarp_normal.png",
+  "orm": "rt_tarp_orm.jpg",
+  "uv_m": 2.0,
+  "uv_y": 2.0
+ },
+ "rt_art": {
+  "color": "rt_art_color.jpg",
+  "normal": "rt_art_normal.png",
+  "orm": "rt_art_orm.jpg",
+  "uv_m": 6.0,
+  "uv_y": 3.5
+ },
+ "rt_plants": {
+  "color": "rt_plants_color.png",
+  "normal": "rt_plants_normal.png",
+  "orm": "rt_plants_orm.jpg",
+  "uv_m": 2.0,
+  "uv_y": 2.0
+ },
+ "rt_fabric": {
+  "color": "rt_fabric_color.jpg",
+  "normal": "rt_fabric_normal.png",
+  "orm": "rt_fabric_orm.jpg",
+  "uv_m": 0.5,
+  "uv_y": 0.5
+ },
+ "rt_hang": {
+  "color": "rt_hang_color.png",
+  "normal": "rt_hang_normal.png",
+  "orm": "rt_hang_orm.jpg",
+  "uv_m": 2.0,
+  "uv_y": 2.0
+ },
+ "rt_facade": {
+  "color": "rt_facade_color.jpg",
+  "normal": "rt_facade_normal.png",
+  "orm": "rt_facade_orm.jpg",
+  "uv_m": 115.2,
+  "uv_y": 230.4
+ },
+ "rt_street": {
+  "color": "rt_street_color.jpg",
+  "normal": "rt_street_normal.png",
+  "orm": "rt_street_orm.jpg",
+  "uv_m": 28.8,
+  "uv_y": 21.6
+ }
+}

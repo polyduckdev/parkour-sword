@@ -44,6 +44,13 @@ func _swing(need: float, flip: bool, pump := true) -> void:
 		_hold("flip", fired.has("fly") and t < fired["fly"] + 0.35)
 		_tap("jump", "j", p.global_position.z > 22.1 and p.is_on_floor() and p.global_position.z < 23.5)
 		_hold("hands", not p.is_on_floor() and not fired.has("fly"))
+func _switch() -> void:
+	_dir(Vector2(-1, 0))
+	_hold("sprint", p.fakie <= 0.0 and not fired.has("sw"))
+	_tap("jump", "j", p.global_position.x < 36.0)
+	_hold("twist_left", fired.has("j") and not fired.has("sw") and absf(p.twist_angle) < 2.2)
+	if p.fakie > 0.0 and not fired.has("sw"): fired["sw"] = t
+	_hold("flip", fired.has("sw") and t > fired["sw"] + 0.15 and t < fired["sw"] + 0.5)
 func _did(x: String) -> bool: return x in " ".join(ev)
 func _clean() -> bool: return not _did("->bail")
 func _drop(button: String, jump := false, flip := false, again := false) -> void:
@@ -67,7 +74,7 @@ func _make() -> void:
 		{"n":"vault lane", "pos":Vector3(-14,0,-2), "h":S, "dur":11.0, "do":func(): _dir(Vector2(0,1)); _hold("sprint"); _hold("hands"), "ok":func(): return p.global_position.z > 37.5 and p.state_name != &"bail"},
 		{"n":"slide gate", "pos":Vector3(-14,0,37.5), "h":S, "dur":3.5, "do":func(): _dir(Vector2(0,1)); _hold("sprint"); _hold("slide", p.global_position.z > 39.8 and p.global_position.z < 43.0), "ok":func(): return p.global_position.z > 44.0},
 		{"n":"gap line", "pos":Vector3(-36,2,-3.6), "h":S, "dur":9.0, "do":func(): _dir(Vector2(0,1)); _hold("sprint"); _hold("hands", p.state != Player.St.GROUND); _gap_jump(S), "ok":func(): return p.global_position.z > 26.5 and best.y > 1.9},
-		{"n":"stairs up", "pos":Vector3(-49,0,42), "h":Vector3(1,0,0), "dur":8.0, "do":func(): _dir(Vector2(1,0)); _hold("hands"), "ok":func(): return best.y > 3.9},
+		{"n":"stairs up", "pos":Vector3(-49,0,42), "h":Vector3(1,0,0), "dur":8.0, "do":func(): _dir(Vector2(1,0)); _hold("hands", p.state != Player.St.BOXSLIDE), "ok":func(): return best.y > 3.9},
 		{"n":"wall run lane", "pos":Vector3(-44,0,-33.2), "h":Vector3(1,0,0), "dur":4.5, "do":func(): _dir(Vector2(1,-0.12 if p.global_position.x > -32.0 else 0.0)); _hold("sprint"); _tap("jump","j",p.global_position.x > -32.3); _hold("hands", fired.has("j")), "ok":func(): return "->wallrun" in " ".join(ev) and best.x > -22.0},
 		{"n":"ramp and beam", "pos":Vector3(34,0,46), "h":Vector3(0,0,-1), "dur":8.0, "do":func(): _dir(Vector2(0,-1)); _hold("sprint", false), "ok":func(): return best.minz < 23.0 and best.y > 1.95},
 		{"n":"house door", "pos":Vector3(0,0,22.5), "h":S, "dur":3.5, "do":func(): _dir(Vector2(0,1), 0.6 if p.global_position.z < 29.0 else 0.0), "ok":func(): return p.global_position.z > 28.5 and absf(p.global_position.y) < 0.12},
@@ -87,6 +94,7 @@ func _make() -> void:
 		{"n":"drop heel", "pos":Vector3(28.5,3,-30), "h":Vector3(1,0,0), "dur":3.5, "do":func(): _drop("kick", true, true), "ok":func(): return _did("Heel drop") and _clean()},
 		{"n":"no drop, ground jump", "pos":Vector3(29.6,0,-26), "h":Vector3(1,0,0), "dur":3.0, "do":func(): _beside("blade"), "ok":func(): return fired.has("x") and not _did("above")},
 		{"n":"no stomp, ground jump", "pos":Vector3(29.6,0,-26), "h":Vector3(1,0,0), "dur":3.0, "do":func(): _beside("kick"), "ok":func(): return fired.has("x") and not _did("stomp")},
+		{"n":"180 to back flip", "pos":Vector3(42,0,48), "h":Vector3(-1,0,0), "dur":5.0, "do":func(): _switch(), "ok":func(): return _did("180 spin to switch") and _did("Back flip") and _clean()},
 		{"n":"bar at rest", "pos":Vector3(20,0,17), "h":S, "dur":30.0, "do":func(): _swing(99.0, false, false), "ok":func(): return p.state == Player.St.SWING and absf(p.swing_angle) < 0.12},
 	]
 func _initialize() -> void:

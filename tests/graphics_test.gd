@@ -43,6 +43,9 @@ func _run() -> void:
 	if out == "":
 		_test_file()
 		_test_levels()
+		_test_frame_rate()
+		_test_surfaces()
+		await _test_reflections()
 		await _test_menu()
 		await _test_fps()
 	else:
@@ -73,11 +76,14 @@ func _test_file() -> void:
 func _state() -> Dictionary:
 	var env: Environment = (map.get_node("WorldEnvironment") as WorldEnvironment).environment
 	var sun: DirectionalLight3D = map.get_node("Sun")
-	var m: StandardMaterial3D = root.get_node("SurfaceDepth")._shared.values().filter(func(x: StandardMaterial3D) -> bool: return x.heightmap_texture != null)[0]
+	var depth := root.get_node("SurfaceDepth")
+	var m: ShaderMaterial = depth._shared["proto_floor"]
 	return {"msaa": root.msaa_3d, "ss_aa": root.screen_space_aa, "lod": root.mesh_lod_threshold, "aniso": root.anisotropic_filtering_level,
 		"ssao": env.ssao_enabled, "glow": env.glow_enabled, "fog": env.fog_enabled,
 		"splits": sun.directional_shadow_mode, "blend": sun.directional_shadow_blend_splits, "dist": sun.directional_shadow_max_distance,
-		"parallax": m.heightmap_enabled, "layers": [m.heightmap_min_layers, m.heightmap_max_layers]}
+		"ssr": env.ssr_enabled,
+		"parallax": m.shader.resource_path.get_file() != "surface_low.gdshader", "shader": m.shader.resource_path.get_file(),
+		"layers": [int(m.get_shader_parameter(&"min_steps")), int(m.get_shader_parameter(&"max_steps"))]}
 
 
 func _test_levels() -> void:
@@ -97,6 +103,8 @@ func _test_levels() -> void:
 		check(not seen.has(l) or seen[l] == now, "%s is the same every time" % NAMES[l])
 		seen[l] = now
 	check(seen[2] == high, "back on High nothing is left over")
+	check(seen.values().map(func(x: Dictionary) -> bool: return x["ssr"]) == [false, false, false, true] or (seen[3]["ssr"] and not seen[2]["ssr"] and not seen[0]["ssr"]), "screen space reflections on Ultra only")
+	check(seen[2]["shader"] == "surface_high.gdshader" and seen[1]["shader"] == "surface_medium.gdshader", "relief with its own shadows from High on")
 	check(not seen[0]["ssao"] and not seen[0]["glow"] and not seen[0]["parallax"] and seen[0]["msaa"] == 0, "Low switches the expensive parts off")
 	# a scene that is loaded while Low is active
 	put(&"graphics_quality", 0)
@@ -112,6 +120,80 @@ func _test_levels() -> void:
 	check(root.scaling_3d_scale == 1.0 and root.scaling_3d_mode == Viewport.SCALING_3D_MODE_BILINEAR, "100 % is plain rendering")
 
 
+func _test_frame_rate() -> void:
+	check(s.get_default(&"max_fps") == 4 and s.MAX_FPS[4] == 144 and s.get_options(&"max_fps").size() == s.MAX_FPS.size(), "Max FPS: 144 by default, one value per option")
+	check(s.get_default(&"dynamic_resolution") == 1 and s.DYNAMIC_FPS[1] == 60 and s.get_options(&"dynamic_resolution").size() == s.DYNAMIC_FPS.size(), "Dynamic resolution: 60 by default")
+	# a simulated graphics card: 30 % of the work does not depend on the resolution
+	var d: RefCounted = g.DYNAMIC.new()
+	d.target_fps = 60
+	var run := func(full_ms: float, seconds: float, cap_ms: float) -> Array:
+		var t := 0.0; var changes := 0; var late := 0.0
+		while t < seconds:
+			var gpu: float = full_ms * (0.3 + 0.7 * d.scale * d.scale)
+			var frame := maxf(gpu + 0.3, cap_ms)
+			if t > seconds - 1.0: late = maxf(late, frame)
+			if d.step(frame, gpu): changes += 1
+			t += frame / 1000.0
+		return [changes, late]
+	var easy: Array = run.call(5.0, 5.0, 6.9)
+	check(d.scale == 1.0 and easy[0] == 0, "fast card: resolution stays at 100 %")
+	var heavy: Array = run.call(22.0, 6.0, 6.9)
+	check(d.scale < 1.0 and d.scale >= d.MIN_SCALE and heavy[1] <= 16.7 and heavy[0] <= 6, "22 ms of work at 60 FPS: %d %% and %.1f ms after %d steps" % [roundi(d.scale * 100), heavy[1], heavy[0]])
+	var still: Array = run.call(22.0, 20.0, 6.9)
+	check(still[0] <= 1, "and it stays there (%d changes in 20 s)" % still[0])
+	run.call(6.0, 30.0, 6.9)
+	check(d.scale == 1.0, "back to 100 % when the scene is light again")
+	run.call(60.0, 8.0, 6.9)
+	check(is_equal_approx(d.scale, d.MIN_SCALE), "never below %d %%" % roundi(d.MIN_SCALE * 100))
+	d.reset()
+	for i in 200: d.step(30.0, 6.0)
+	check(d.scale == 1.0, "a slow processor does not lower the resolution")
+	d.step(900.0, 800.0)
+	check(d.scale == 1.0, "nor does a loading hitch")
+	var b: Dictionary = g.BENCHMARK.stats(PackedFloat32Array(range(198).map(func(_i: int) -> float: return 5.0) + [20.0, 40.0]))
+	check(is_equal_approx(b.minimum, 25.0) and absf(b.low - 1000.0 / 30.0) < 0.01 and absf(b.average - 1000.0 * 200 / 1050.0) < 0.01, "benchmark: average, 1 %% low and minimum %s" % b)
+
+
+func _test_surfaces() -> void:
+	var depth := root.get_node("SurfaceDepth")
+	var missing := []
+	for m: ShaderMaterial in depth._shared.values():
+		for k: StringName in [&"color_map", &"normal_map", &"orm_map", &"height_map", &"macro_map"]:
+			if m.get_shader_parameter(k) == null: missing.append("%s %s" % [m.resource_name, k])
+	check(depth._shared.size() > 20 and missing.is_empty(), "%d shared surface materials, all textures there %s" % [depth._shared.size(), missing])
+	for n: String in ["tw_gravel", "tw_bitumen", "tw_panel", "tw_paver", "tw_deck", "tw_cassette", "tw_sheet"]:
+		var p := "res://assets/materials/tower/%s.tres" % n
+		if ResourceLoader.exists(p):
+			var m: ShaderMaterial = depth.material_for(load(p))
+			check(m != null and m.get_shader_parameter(&"height_map") != null and m.get_shader_parameter(&"detail_map") != null, "%s gets relief" % n)
+	for n: String in ["tw_grating", "tw_glass", "tw_chain"]:
+		var p := "res://assets/materials/tower/%s.tres" % n
+		if ResourceLoader.exists(p):
+			check(depth.material_for(load(p)) == null, "%s stays as it is" % n)
+
+
+func _test_reflections() -> void:
+	for path: String in ["res://scenes/test_map.tscn", "res://scenes/rooftops.tscn"]:
+		if not ResourceLoader.exists(path): continue
+		var level: Node3D = map if path.ends_with("test_map.tscn") else (load(path) as PackedScene).instantiate()
+		if level != map:
+			for c in level.get_children():
+				if c is CanvasLayer or c.name in [&"Player", &"CameraRig", &"Combo"]: c.free()
+			level.position.x = 2000.0  # away from the other map
+			root.add_child(level)
+		var r: Node3D = g.REFLECTIONS.build(level)
+		var t := Time.get_ticks_usec()
+		for i in 5: await physics_frame
+		t = Time.get_ticks_usec() - t
+		var boxes := 0
+		for c: ReflectionProbe in r.get_children(): boxes += int(c.box_projection)
+		check(r.get_child_count() <= r.MAX_PROBES and boxes >= 3, "%s: %d reflection probes, %d with a box (%.0f ms)" % [path.get_file(), r.get_child_count(), boxes, t / 1000.0])
+		for c: ReflectionProbe in r.get_children():
+			check(r._free(c.global_position + c.origin_offset, 0.5) and AABB(c.global_position - c.size * 0.5, c.size).has_point(c.global_position + c.origin_offset), "   eye at %s, size %s" % [(c.global_position + c.origin_offset).snapped(Vector3.ONE * 0.1), c.size.snapped(Vector3.ONE * 0.1)])
+		if level != map: level.free()
+		else: r.free()
+
+
 func _press(e: InputEvent) -> void:
 	Input.parse_input_event(e)
 	await process_frame
@@ -122,7 +204,7 @@ func _test_menu() -> void:
 	var menu := get_first_node_in_group(&"phone_menu")
 	while menu.state != menu.State.OPEN:
 		await process_frame
-	menu._push_page(&"settings")
+	menu._push_page(&"settings_video")
 	for i in 4:
 		await process_frame
 	var r: Dictionary = menu._setting_rows[&"graphics_quality"]
@@ -156,6 +238,8 @@ func _test_menu() -> void:
 			var a := InputEventJoypadMotion.new(); a.axis = JOY_AXIS_LEFT_Y; a.axis_value = v
 			await _press(a)
 		check(menu._viewport.gui_get_focus_owner() == menu._setting_rows[c[1]]["row"], "stick %s moves to %s" % ["down" if c[0] > 0.0 else "up", c[1]])
+	for i in 40:  # the list may still scroll to the row
+		await process_frame
 	for i in 4:
 		var mb := InputEventMouseButton.new(); mb.button_index = MOUSE_BUTTON_LEFT; mb.pressed = true
 		mb.position = row.get_global_rect().position + Vector2(26.0 + (row.size.x - 52.0) * (i + 0.5) / 4.0, row.size.y * 0.5)
@@ -183,7 +267,7 @@ func _test_fps() -> void:
 		if d._frames == 0:
 			changes += 1
 			last = d.label.text
-	check(last.contains("FPS") and last.contains("ms") and changes >= 1 and changes <= 8, "FPS display: '%s', %d updates in 2 s" % [last, changes])
+	check(last.contains("FPS") and changes >= 1 and changes <= 8, "FPS display: '%s', %d updates in 2 s" % [last, changes])
 	# against everything the HUD can show
 	var hud: CanvasLayer = get_nodes_in_group(&"hud").filter(func(n: Node) -> bool: return "_slowmo_badge" in n)[0]
 	hud.visible = true
@@ -228,7 +312,7 @@ func _pictures() -> void:
 	var menu := get_first_node_in_group(&"phone_menu")
 	while menu.state != menu.State.OPEN:
 		await process_frame
-	menu._push_page(&"settings")
+	menu._push_page(&"settings_video")
 	await process_frame
 	await process_frame
 	menu._setting_rows[&"graphics_quality"]["row"].grab_focus()

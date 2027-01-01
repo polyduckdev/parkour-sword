@@ -2,12 +2,9 @@
 
 How the movement and combat audio is meant to work, what it is based on, and what is actually in the repo today.
 
-**Honest status:** every sound in `assets/audio/` is *synthesised* by `tools/make_sounds.py` (no recordings could be
-downloaded in the build environment, and nobody has listened to them yet - they were only checked by measurement:
-loudness, spectrum, clicks, loop seams). They are built like foley (layered transients, resonant thumps, filtered
-noise, friction grains, a short slap reverb) and should read as footsteps / slaps / thuds rather than beeps, but they
-will not pass for recorded foley. The *system* (names, layering, speed / exertion behaviour, mix) is the part meant to
-last; the files are placeholders to be replaced take by take (see "Replace with recordings").
+**Status:** every movement and combat sound is cut and layered from real recordings (CC0, listed in `docs/CREDITS.md`) by
+`tools/make_sounds.py`; only the key tones of the phone are synthesised. Names and when they play: `docs/SOUNDS.md`. The files
+were checked by measurement (tone, ringing, level, clicks), not by ear in the build environment.
 
 ## 1. What other movement games do (research)
 
@@ -25,28 +22,17 @@ reward, and a clean landing sounds tighter than a sketchy one - is covered by th
 
 ## 2. Design
 
-**Layers of one movement sound** (each generated separately, then mixed): contact transient (a few ms) - resonant
-body (thump that drops in pitch, or a "modal" knock: a noise burst ringing two to four resonances) - friction
-(band noise broken into grains = grit under rubber / a palm dragging) - cloth swish - a very short slap reverb (early
-reflections, about 0.2 s) so the sound sits outdoors instead of inside the speaker.
+**Layers of one sound:** contact (a shoe, a palm) - body (weight) - grit or rubber - cloth. Every take uses other events.
 
-| Group | Sounds (takes) | Behaviour |
-|---|---|---|
-| Steps | `footstep` (6, heel + toe scuff), `footstep_sprint` (5, hard forefoot strike + push-off scrape), `footstep_walk` (4, soft heel ... toe), `scuff` (3) | `Sfx.footstep(pos, speed)` picks walk < 2.8 m/s, run, sprint > 7 m/s and raises level (-9 .. +1 dB) and pitch (0.95 .. 1.06) with speed. A plain `Sfx.play(&"footstep", pos, vol)` picks the take set from the speed last given to `set_wind()`. |
-| Take-off / landing | `jump` (3), `land_stick` (3: both feet together, tight and dry = precision landing), `land_soft` (3: two feet a few ms apart), `land_hard` (3: low body impact + foot slaps + grit), `roll` (2: hands-shoulder-back-hip-feet thump sequence over a cloth drag), `stumble` (2), `bail` (2: body fall, limbs, slide-out) | Three clearly different weights; the controller chooses by impact speed / landing quality. |
-| Hands / walls | `grab` (3: two palms + finger grit + feet meeting the wall), `vault_slap` (3), `wall_step` (3: knock + upward rubber scrape), `climb` (2) | |
-| Sliding | `slide_loop` (seamless gritty scrape), `skid` (2) | Loop per owner: `loop_start / loop_set / loop_stop`; `loop_set` can follow the slide speed. |
-| Air | `wind_loop` (low roar + gusting mid air), `cloth_loop` (irregular fabric flaps), `cloth_whip` (3, for flips), `whoosh_light` (3), `whoosh_heavy` (3) | `Sfx.set_wind(speed, spin)`: silent below 4 m/s, light rush at a 9 m/s sprint, full at 22 m/s (long falls, fast flips); volume and pitch glide (0.2 s up, 0.4 s down). Cloth flutter also rises with `spin`. Fades out by itself when the calls stop or the game is paused. |
-| Breath | `breath_in` (4), `breath_out` (4), `effort_jump` (4), `effort_climb` (3, strained), `effort_land` (3) | `Sfx.set_exertion(x)`: inaudible below 0.12, then one breath every 3 s (nose-like, quiet) up to panting every 0.85 s at 1.0, louder and slightly higher. An effort interrupts the breathing and the next breath is an inhale. Efforts have a 0.35 s cooldown and `effort_jump` is only voiced on about half of the jumps when rested, on every jump when exhausted. Breath only - no voiced grunts (those cannot be faked). |
-| Combat | `blade_hit` (4: crack + wooden "thock" + straw crunch + low weight layer + a hint of blade ring), `kick_hit` (4: deep thud + post knock + packing crunch), `dummy_break` | Dummies play their own hit sound; the same sound requested twice within 25 ms is played once. |
-| UI / feedback | `ui_move`, `ui_accept`, `ui_back`, `trick_clean` (two soft struck-bar notes a fifth apart), `trick_sketchy` (dull wooden clunk) | Struck wood / bar models with a mallet onset and a detuned twin, no bare sine beeps. Never pitch-randomised. |
+**No notes.** No chimes, struck bars, beeps or sounds of reward; a trick, good or bad, is silent apart from what the body does.
+Whatever rings in a recording is damped or lowered into its surroundings. Exception: the small speaker of the phone.
 
-**Mix rules** (in `scripts/core/sfx.gd`): all files are normalised to the same loudness (loudest 50 ms window at
--15 dB, loops at -23 dB RMS, peaks under -1 dBFS, faded at both ends); the balance lives in the `MIX` table (hard
-landing, bail, hits on top; steps and hands in the middle; wind, cloth and breath underneath). Every one-shot gets
-+-5.5 % pitch and +-1.3 dB level variation and never repeats the previous take. Slow motion lowers all pitches
-halfway toward the time scale. Positional sounds use a generous `unit_size` (third-person camera) and no distance
-low-pass. If an audio bus named `SFX` exists it is used, otherwise `Master`.
+**Mix** (`MIX` in `scripts/core/sfx.gd`): all one-shots have the same loudness (loudest 50 ms at -16 dB, peaks below -1 dBFS), loops about
+-23 dB RMS; the balance lives in the table: falls and hits, landings, hands and swings, steps, cloth, breath / wind / ambience. Each one-shot
+varies by 3.5 % in pitch and 1.3 dB in level and never repeats the last take. Slow motion lowers pitches halfway. A limiter ends the `SFX` bus.
+
+**Who plays what:** `player.gd` plays single actions, `player_foley.gd` adds what follows from the body (skid, air around flips and blades,
+cloth, limbs of the ragdoll by their real contacts, ground under the feet, catch of the phone lid), `phone_menu.gd` the menu.
 
 ## 3. API
 
@@ -64,19 +50,14 @@ Sfx.has_sound(name) / get_sound_names() / loop_is_playing(key) / get_debug_state
 Unknown names are ignored. Takes are files `<name>_<n>.wav`; drop more files into `assets/audio/` and they are
 picked up at start without code changes. `*_loop.wav` files are looped automatically.
 
-## 4. Replace with recordings (in this order)
+## 4. Build and check
 
-1. **Footsteps** (run / sprint / walk, 6-8 takes each on concrete, mic at ear height, plus a separate scuff set) -
-   heard hundreds of times per minute, so this is where synthesis is most obvious.
-2. **Breaths and efforts** - synthetic breath is only shaped noise; record real inhale / exhale / short exhale efforts at
-   two or three fatigue levels.
-3. **Landings, roll, bail** - record body falls on a mat over concrete and layer them with the step recordings.
-4. **Hands**: palm slaps and finger drags on stone / wood for `grab`, `vault_slap`, `climb`; shoe on wall for `wall_step`.
-5. **Cloth**: a real scarf / jacket swished and shaken for `cloth_whip`, `cloth_loop`.
-6. **Blade and kick hits**: blade into a straw bale / wooden post, kicks into a heavy bag; keep a synthetic low layer
-   under them for weight.
-7. `wind_loop`, `slide_loop`, the whooshes and the UI sounds are the most convincing synthetic ones (they *are* noise
-   in reality) and can stay longest.
+```
+python3 tools/make_sounds.py --fetch --src /tmp/sound_src
+python3 tools/make_sounds.py --src /tmp/sound_src [--only footstep]
+python3 tools/measure_sounds.py assets/audio --check
+godot --headless --fixed-fps 60 --path . -s res://tests/sfx_test.gd
+```
 
-Later, when there is more than one floor material: per-surface step / landing / slide sets (`footstep_wood_1...`),
-chosen by the collider's material, as Mirror's Edge and Dying Light do.
+`--check` reports any line that stays more than 12 dB above its neighbourhood for more than 80 ms (phone tones excepted), ringing, clicks at
+the ends, clipping and peaks above -0.95 dBFS.

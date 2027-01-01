@@ -56,6 +56,6 @@ func _process(_delta: float) -> void:
 	var span := Time.get_ticks_usec() - _since
 	if span < INTERVAL_USEC:
 		return
-	label.text = "%d FPS   %.1f ms" % [roundi(_frames * 1e6 / span), span / 1000.0 / _frames]
+	label.text = "%d FPS" % roundi(_frames * 1e6 / span)
 	_since += span
 	_frames = 0

@@ -45,7 +45,7 @@ Read-only properties: `velocity`, `hspeed: float`, `state_name: StringName`, `he
 `tuck: float` (0..1), `spin_speed: float` (rad/s), `flip_window: float` (1 = perfect flip timing right after takeoff, falls to 0), `airborne: bool`,
 `slowmo: bool`, `weapon_name: StringName`, `last_input_device: StringName` ("gamepad" or "kbm").
 Methods: `get_facing_dir() -> Vector3`, `get_com_position() -> Vector3` (about 1 m above the feet), `respawn()`.
-State names: ground, air, slide, roll, wallrun, hang, climb, vault, bail, getup.
+State names: ground, air, slide, roll, wallrun, hang, climb, vault, bail, getup, swing, finish, boxslide, wallup.
 
 ## CameraRig (`res://scripts/camera/camera_rig.gd`, `class_name CameraRig`, scene `res://scenes/camera_rig.tscn`)
 `get_flat_basis() -> Basis` yaw-only basis (its -Z is camera forward on the ground plane) used for camera-relative movement,
@@ -58,7 +58,7 @@ Finds the player via group `player`; the player finds it via group `camera_rig`.
 `func get_aim_point() -> Vector3`. Hurtbox = Area3D or body on layer 3. Blocking body on layer 1.
 
 ## Scenes
-`res://scenes/test_map.tscn` (main scene) instances `player.tscn`, `camera_rig.tscn`, `hud.tscn`, has a `SpawnPoint` Marker3D.
+`res://scenes/rooftops.tscn` (main scene, see MAP.md; `test_map.tscn` is only for automatic tests) instances `player.tscn`, `camera_rig.tscn`, `hud.tscn`, has a `SpawnPoint` Marker3D.
 Models: `res://assets/models/*.glb` (see blender/ for the generator scripts and .blend files).
 
 ## Phone menu (start menu, pause menu and settings live on a flip phone in the player's left hand)
@@ -70,6 +70,6 @@ signals `phone_opened()` (phone is up and the lid is open) and `phone_closed()` 
 `get_phone_screen_transform() -> Transform3D` (origin = screen centre, +Z = out of the screen, +Y = up); `phone_node: Node3D`.
 CameraRig (UI agent): `focus_on(get_xform: Callable, size: Vector2, time: float)` flies smoothly until the screen fills most of the
 view height, `focus_release(time: float)` flies back behind the player. Collision avoidance is off while focused.
-PhoneMenu (UI agent, `res://scenes/phone_menu.tscn`, group `phone_menu`): SubViewport 600x800 shown on `PhoneScreen`.
+PhoneMenu (UI agent, `res://scenes/phone_menu.tscn`, group `phone_menu`): SubViewport 600x800 shown on `PhoneScreen`. With `Settings.normal_menu` the same SubViewport is laid out for the whole window and shown see-through over the game (no phone). Wallpapers: `scripts/ui/wallpapers.gd`.
 Flow: game start = camera already at the phone with the start menu -> Play = camera pulls out while the player snaps the phone
 shut and pockets it -> control. `pause` = the player gets the phone out, it flips open, camera zooms in, menu is usable.

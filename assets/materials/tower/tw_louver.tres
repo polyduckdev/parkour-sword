@@ -1,0 +1,15 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/world/tw_louver_color.png" id="0"]
+[ext_resource type="Texture2D" path="res://assets/textures/world/tw_louver_normal.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/world/tw_louver_orm.png" id="2"]
+
+[resource]
+resource_name = "tw_louver"
+albedo_color = Color(1, 1, 1, 1)
+albedo_texture = ExtResource("0")
+normal_enabled = true
+normal_texture = ExtResource("1")
+orm_texture = ExtResource("2")
+uv1_scale = Vector3(1, 1, 1)
+texture_filter = 5

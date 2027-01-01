@@ -1,0 +1,49 @@
+# Runs only for pushes to the branch ci/test, so that ordinary pushes do not use up the free minutes.
+name: Test
+on:
+  push:
+    branches: [ci/test]
+permissions:
+  contents: read
+concurrency:
+  group: test
+  cancel-in-progress: true
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/ci/setup.sh
+      - uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: import-${{ github.sha }}
+          restore-keys: import-
+      - run: tools/ci/import.sh
+      - uses: actions/cache/save@v4
+        with:
+          path: .godot
+          key: import-${{ github.sha }}
+  test:
+    needs: import
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: movement, tests: "move_test zone_test combo_test box_slide_test"}
+          - {name: looks, tests: "visual_test quality_test graphics_test ragdoll_test"}
+          - {name: game, tests: "game_test menu_test sfx_test"}
+          - {name: level, tests: "rooftop_test rooftop_fuzz fuzz_test:1 fuzz_test:2"}
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/ci/setup.sh
+      - uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: import-${{ github.sha }}
+          fail-on-cache-miss: true
+      - run: tools/ci/test.sh ${{ matrix.tests }}
