@@ -672,6 +672,14 @@ func _check_air_contacts() -> bool:
 					_enter_hang(led)
 					return true
 			elif h >= 0.25 and h < 1.25:
+				# fast enough: flow straight over it instead of stopping on top
+				if hs >= 3.5:
+					var was_heading := heading
+					heading = move_dir
+					speed = hs
+					if _try_vault():
+						return true
+					heading = was_heading
 				_start_climb(led, true)
 				return true
 	# wall kick (tic-tac / vertical wall step) on jump
@@ -687,7 +695,7 @@ func _check_air_contacts() -> bool:
 	if hands_held and _wallrun_lock <= 0.0 and hs >= 4.0 and velocity.y > -4.5 and not flip_active and _air_time > 0.08:
 		var right := move_dir.cross(Vector3.UP)
 		for side: float in [1.0, -1.0]:
-			var wl2 := _ray(get_com_position(), get_com_position() + (right * side + move_dir * 0.25).normalized() * 0.8)
+			var wl2 := _ray(get_com_position(), get_com_position() + (right * side + move_dir * 0.25).normalized() * 1.1)
 			if wl2.is_empty():
 				continue
 			var n2: Vector3 = wl2.normal
@@ -1028,7 +1036,7 @@ func _st_wallrun(dt: float) -> void:
 	var g_factor := lerpf(0.12, 1.0, pow(clampf(state_time / t_max, 0.0, 1.0), 2.0))
 	velocity.y -= gravity * g_factor * dt
 	speed = maxf(speed - 1.2 * dt, 0.0)
-	var probe := _ray(get_com_position(), get_com_position() - wall_normal * 0.85)
+	var probe := _ray(get_com_position(), get_com_position() - wall_normal * 1.2)
 	var miss := probe.is_empty() or absf((probe.normal as Vector3).y) > 0.3
 	_wall_miss = _wall_miss + dt if miss else 0.0
 	var lost := _wall_miss > 0.12
@@ -1037,7 +1045,11 @@ func _st_wallrun(dt: float) -> void:
 		n = Vector3(n.x, 0.0, n.z).normalized()
 		wall_normal = n
 		heading = (heading - n * heading.dot(n)).normalized()
-	var v := heading * speed - wall_normal * 1.0
+	# the feet pull the body to the wall until it is at stepping distance
+	var gap := 0.5
+	if not miss:
+		gap = get_com_position().distance_to(probe.position)
+	var v := heading * speed - wall_normal * clampf((gap - 0.46) * 9.0, -1.0, 4.0)
 	velocity.x = v.x
 	velocity.z = v.z
 	if _jump_buf > 0.0:
@@ -1156,6 +1168,9 @@ func _start_climb(led: Dictionary, fast: bool) -> void:
 	var top: Vector3 = led.top
 	_move_from = global_position
 	_move_to = Vector3(top.x, top.y + 0.02, top.z) - wall_normal * 0.42
+	var land := _ray(_move_to + Vector3(0, 1.0, 0), _move_to + Vector3(0, -0.3, 0))
+	if not land.is_empty() and (land.normal as Vector3).y > 0.7:
+		_move_to.y = (land.position as Vector3).y + 0.02
 	_move_ctrl = Vector3(global_position.x, top.y + 0.1, global_position.z) + wall_normal * 0.05
 	_move_time = 0.0
 	var rise := maxf(top.y - global_position.y, 0.0)
@@ -1180,7 +1195,7 @@ func _try_vault() -> bool:
 	if led.is_empty():
 		return false
 	var h: float = led.height
-	if h < 0.5 or h > 1.4:
+	if h < 0.42 or h > 1.4:
 		return false
 	var n: Vector3 = led.normal
 	if heading.dot(-n) < 0.8:
@@ -1583,6 +1598,11 @@ func _probe_wall(dir: Vector3, reach: float) -> Dictionary:
 	return best
 
 
+## Height gained per metre when walking onto a slanted top, away from the edge.
+func _rise(floor_n: Vector3, edge_n: Vector3) -> float:
+	return maxf(floor_n.dot(edge_n) / maxf(floor_n.y, 0.1), 0.0)
+
+
 func _probe_ledge(dir: Vector3, reach: float, max_h: float) -> Dictionary:
 	return _probe_ledge_from(global_position, dir, reach, max_h)
 
@@ -1607,6 +1627,16 @@ func _probe_ledge_from(feet: Vector3, dir: Vector3, reach: float, max_h: float) 
 		wall = hit
 		break
 	if wall.is_empty():
+		# thin or slanted edges (eaves, beams) have no upright face: look for a surface from above
+		for d: float in [0.45, 0.65, 0.85]:
+			if d > reach + CAP_R:
+				break
+			var a := feet + dir * d
+			var hit := _ray(Vector3(a.x, feet.y + max_h + 0.15, a.z), Vector3(a.x, feet.y + 0.25, a.z))
+			if not hit.is_empty() and (hit.normal as Vector3).y > 0.7:
+				wall = {"normal": -dir, "position": hit.position - dir * 0.1}
+				break
+	if wall.is_empty():
 		return {}
 	var n: Vector3 = wall.normal
 	n = Vector3(n.x, 0.0, n.z).normalized()
@@ -1630,7 +1660,7 @@ func _probe_ledge_from(feet: Vector3, dir: Vector3, reach: float, max_h: float) 
 	_query_shape.height = 1.5
 	var p := PhysicsShapeQueryParameters3D.new()
 	p.shape = _query_shape
-	p.transform = Transform3D(Basis.IDENTITY, Vector3(tp.x, tp.y + 0.85, tp.z) - n * 0.3)
+	p.transform = Transform3D(Basis.IDENTITY, Vector3(tp.x, tp.y + 0.85 + _rise(down.normal, n) * 0.56, tp.z) - n * 0.3)
 	p.collision_mask = 1
 	p.exclude = [get_rid()]
 	if not get_world_3d().direct_space_state.intersect_shape(p, 1).is_empty():

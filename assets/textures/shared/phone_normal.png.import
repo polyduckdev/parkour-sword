@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c80m3ewy3hr46"
-path="res://.godot/imported/phone_phone_basecolor.jpg-20f11736f743e8f82577e81c342075f1.ctex"
+uid="uid://c71l4dkypf7oi"
+path="res://.godot/imported/phone_normal.png-c600cdb56092828d1aa0ad407f007b11.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "2420384bc232f3e18f76a9e0e9ace417"
 }
 
 [deps]
 
-source_file="res://assets/models/phone_phone_basecolor.jpg"
-dest_files=["res://.godot/imported/phone_phone_basecolor.jpg-20f11736f743e8f82577e81c342075f1.ctex"]
+source_file="res://assets/textures/shared/phone_normal.png"
+dest_files=["res://.godot/imported/phone_normal.png-c600cdb56092828d1aa0ad407f007b11.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

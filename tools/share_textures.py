@@ -42,3 +42,10 @@ for path in sorted(glob.glob(os.path.join(ROOT, "models", "**", "*.glb"), recurs
     with open(tmp, "wb") as f:
         f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(nb)) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(nb), b"BIN\0") + nb)
     os.replace(tmp, path); print(os.path.basename(path), len(d) // 1024, "->", os.path.getsize(path) // 1024, "KB")
+# remove shared images that no model uses any more
+used = set()
+for path in glob.glob(os.path.join(ROOT, "models", "**", "*.glb"), recursive=True):
+    d = open(path, "rb").read(20 + struct.unpack("<I", open(path, "rb").read(16)[12:16])[0])[20:]
+    used |= {os.path.basename(i["uri"]) for i in json.loads(d).get("images", []) if "uri" in i}
+for f in os.listdir(OUT):
+    if f.replace(".import", "") not in used: os.remove(os.path.join(OUT, f)); print("removed", f)

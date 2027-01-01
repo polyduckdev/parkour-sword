@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c65wrb3kjm3p2"
-path="res://.godot/imported/sword_Sword_color.jpg-2b450e732f6e2a10c07cf67a40caa56f.ctex"
+uid="uid://cem7y4otbkv6s"
+path="res://.godot/imported/char_Leather_normal.jpg-9d1d4aa9e58c1c68965f1016c753fa28.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/shared/sword_Sword_color.jpg"
-dest_files=["res://.godot/imported/sword_Sword_color.jpg-2b450e732f6e2a10c07cf67a40caa56f.ctex"]
+source_file="res://assets/textures/shared/char_Leather_normal.jpg"
+dest_files=["res://.godot/imported/char_Leather_normal.jpg-9d1d4aa9e58c1c68965f1016c753fa28.ctex"]
 
 [params]
 

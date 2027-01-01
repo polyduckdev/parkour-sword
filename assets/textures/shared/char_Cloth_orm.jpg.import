@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clas4bfennins"
-path="res://.godot/imported/sword_Sword_normal.jpg-ab2dc5cc24d2b13bb613c3ca6947c18f.ctex"
+uid="uid://co866ugpr3g1j"
+path="res://.godot/imported/char_Cloth_orm.jpg-5f9d9428ac4f0caea317e1193c2a4ee0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/shared/sword_Sword_normal.jpg"
-dest_files=["res://.godot/imported/sword_Sword_normal.jpg-ab2dc5cc24d2b13bb613c3ca6947c18f.ctex"]
+source_file="res://assets/textures/shared/char_Cloth_orm.jpg"
+dest_files=["res://.godot/imported/char_Cloth_orm.jpg-5f9d9428ac4f0caea317e1193c2a4ee0.ctex"]
 
 [params]
 

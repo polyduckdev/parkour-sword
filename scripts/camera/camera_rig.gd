@@ -847,7 +847,7 @@ func _update_focus(real_dt: float) -> void:
 			process_mode = Node.PROCESS_MODE_INHERIT
 	if _focus_raw <= 0.0:
 		return
-	if _focus_get.is_valid():
+	if _focus_get.is_valid() and (_focus_goal > 0.0 or not _focus_have_xf):
 		var v: Variant = _focus_get.call()
 		if v is Transform3D and (v as Transform3D).is_finite():
 			var xf: Transform3D = v
@@ -902,6 +902,8 @@ func _apply(real_dt: float) -> void:
 				_focus_size.x * 0.5 / (half_tan * aspect * fill))
 		var f_pos: Vector3 = _focus_xf.origin + _focus_xf.basis.z * dist
 		pos = pos.lerp(f_pos, w)
+		# arc around the shoulder instead of flying through the head
+		pos += _focus_xf.basis.x * sin(w * PI) * 0.75
 		orbit = Basis(orbit.get_rotation_quaternion().slerp(_focus_xf.basis.get_rotation_quaternion(), w))
 		fov = lerpf(fov, focus_fov, w)
 		near = lerpf(near, clampf(dist * 0.25, 0.005, 0.05), w)

@@ -159,9 +159,9 @@ def legends(fn, px_mm=40):
         for a in range(4): an = a * math.pi / 2; P = [(.0087, 0), (.0073, .0012), (.0073, -.0012)]; D.polygon([(X(cx + p * math.cos(an) - q * math.sin(an)), Y(cz + p * math.sin(an) + q * math.cos(an))) for p, q in P], fill=(255, 0, 0))
         t(cx, cz, 'OK', 2.2)
     else:                                                          # small outer LCD, x mirrored because it is seen from behind
-        zc = OZ - .05 + .0; t(0, zc + .0008, '12:45', 6.6); t(-.0068, zc + .0062, 'FR 01', 2.0); D.rectangle([X(.0070), Y(zc + .0069), X(.0102), Y(zc + .0055)], outline=(255, 0, 0), width=int(.22 * px_mm)); D.rectangle([X(.0074), Y(zc + .0066), X(.0093), Y(zc + .0058)], fill=(255, 0, 0))
+        zc = -(OZ - .05); t(0, zc + .0008, '12:45', 6.6); t(-.0068, zc + .0062, 'FR 01', 2.0); D.rectangle([X(.0070), Y(zc + .0069), X(.0102), Y(zc + .0055)], outline=(255, 0, 0), width=int(.22 * px_mm)); D.rectangle([X(.0074), Y(zc + .0066), X(.0093), Y(zc + .0058)], fill=(255, 0, 0))
         for i in range(4): D.rectangle([X(-.0016 + i * .0011), Y(zc + .0055 + .00035 * (i + 1)), X(-.0016 + i * .0011 + .0006), Y(zc + .0055)], fill=(255, 0, 0))
-        im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        im = im.transpose(Image.FLIP_TOP_BOTTOM)      # mirrored (seen from behind) + turned 180 deg: upright when the phone is closed
     p = f'{HERE}/tmp/legend_{fn}.png'; im.save(p); return p
 
 def plastic(img=None, zoff=0., lcd=False, gun=False):

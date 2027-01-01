@@ -785,7 +785,7 @@ def build_legs(B):
     B.add(band(lambda a: leg_pn(0.440, a, 0.0178), n, 0.005, 0.002, sink=0.001), "Leather_Dark", R("LowerLeg.L"), mirror=True, tag="boots")
     # foot
     nf = 16
-    B.add(loft([[foot_pt(y, 2 * PI * j / nf) for j in range(nf)] for (y, _, _) in FOOT]), "Leather_Dark", w_leg, mirror=True, tag="boots")
+    B.add(loft([[foot_pt(y, 2 * PI * j / nf, -0.007 if y < -0.2 else 0.0) + Vector((0, 0.010 if y < -0.2 else 0.0, 0)) for j in range(nf)] for (y, _, _) in FOOT]), "Leather_Dark", w_leg, mirror=True, tag="boots")
     # sole with a raised arch and a distinct heel
     rings = []
     for y, arch in ((0.078, 0.004), (0.070, 0), (0.04, 0), (0.0, 0), (-0.018, 0.0), (-0.03, 0.009), (-0.065, 0.009), (-0.078, 0.0), (-0.12, 0), (-0.17, 0), (-0.21, 0), (-0.24, 0), (-0.256, 0.004)):
@@ -806,7 +806,10 @@ def build_legs(B):
     B.add(sweep(P, sec_circle(0.0032, 5), normals=N, closed=True), "Leather_Brown", w_leg, mirror=True, tag="boots")
     # toe cap
     def toe(s, t):
-        return foot_pt(lerp(-0.172, -0.2495, t), s * rad(100), 0.0035)
+        p = foot_pt(lerp(-0.172, -0.2495, t), s * rad(100), 0.0035)
+        if t > 0.999:                                 # close the tip of the cap
+            p = Vector((0.10, -0.2555, 0.024)) + (p - Vector((0.10, p.y, 0.024))) * 0.12
+        return p
     tsh, ttr = plate(toe, 11, 6, 0.004, lambda p: Vector((0.10 if p.x > 0 else -0.10, p.y + 0.02, 0.02)))
     B.add(tsh, "Steel", w_leg, mirror=True, tag="boots")
     B.add(band(lambda a: (foot_pt(-0.170, a - PI, 0.0025), Vector((sin(a - PI), 0, cos(a - PI)))), 16, 0.008, 0.0035, sink=0.003), "Leather_Brown", w_leg, mirror=True, tag="boots")
@@ -1228,6 +1231,7 @@ POSES = {
     "run": {"UpperLeg.L": [(X, -65)], "LowerLeg.L": [(X, 75)], "UpperLeg.R": [(X, 30)], "LowerLeg.R": [(X, 40)], "Foot.R": [(X, 35)], "Toes.R": [(X, -30)],
             "Spine": [(X, 8), (Z, 20)], "Chest": [(Z, 20)], "Head": [(Z, -30)],
             "UpperArm.L": [(Y, 75), (X, -45)], "LowerArm.L": [(Z, -90)], "UpperArm.R": [(Y, -75), (X, 40)], "LowerArm.R": [(Z, 95)]},
+    "swing": {"UpperLeg.L": [(X, -90)], "LowerLeg.L": [(X, 60)], "UpperArm.L": [(Y, 78)], "UpperArm.R": [(Y, -78)], "Sheath.L": [(X, 45)]},
     "guard": {"UpperArm.R": [(Y, -35), (Z, 75)], "LowerArm.R": [(Z, 110)], "Hand.R": [(Z, 15)],
               "UpperArm.L": [(Y, 70), (Z, -20)], "LowerArm.L": [(Z, -40)], "Spine": [(Z, -25)], "Chest": [(Z, -15)], "Head": [(Z, 35)]},
 }

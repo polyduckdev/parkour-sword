@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwejmkon5ythu"
-path="res://.godot/imported/katana_katana_orm.jpg-63f15bafca9cdf2bd5ad13c3f9afa6b4.ctex"
+uid="uid://bphu2e1hd6wyi"
+path="res://.godot/imported/char_Cloth_color.jpg-0ea5e2586589a02ba463e12b260e4af4.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "fcbe5a379e75d3230a0aef4b225854ce"
 }
 
 [deps]
 
-source_file="res://assets/models/weapons/katana_katana_orm.jpg"
-dest_files=["res://.godot/imported/katana_katana_orm.jpg-63f15bafca9cdf2bd5ad13c3f9afa6b4.ctex"]
+source_file="res://assets/textures/shared/char_Cloth_color.jpg"
+dest_files=["res://.godot/imported/char_Cloth_color.jpg-0ea5e2586589a02ba463e12b260e4af4.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -89,8 +89,8 @@ def _renders(obj):
     import render_util
     d = os.path.join(_HERE, "renders", "char")
     bpy.context.scene.view_settings.exposure = 0.6
-    render_util.render_from(os.path.join(d, "sword_flat.png"), (1.5, 0.0, 0.40), (0, 0, 0.40), lens=45, res=(720, 540), samples=12)
-    render_util.render_from(os.path.join(d, "sword_hilt.png"), (0.30, -0.22, 0.12), (0, 0, 0.02), lens=50, res=(720, 540), samples=12)
+    render_util.render_from(os.path.join(d, "sword_flat.png"), (2.6, 0.0, 0.40), (0, 0, 0.40), lens=45, res=(720, 540), samples=12)
+    render_util.render_from(os.path.join(d, "sword_hilt.png"), (0.42, -0.30, 0.10), (0, 0, 0.00), lens=50, res=(720, 540), samples=12)
     render_util.render_from(os.path.join(d, "sword_edge.png"), (0.12, -0.5, -0.02), (0, 0, 0.05), lens=50, res=(720, 540), samples=12)
     bpy.context.scene.view_settings.exposure = 0.0
 

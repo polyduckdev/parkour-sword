@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://chrur2ebxr1th"
-path="res://.godot/imported/sword_Sword_orm.jpg-2ca652e5a033ee6d5d5eaea1f3d59ef2.ctex"
+uid="uid://bfl14rh3150jm"
+path="res://.godot/imported/rapier_basecolor.jpg-d07ec674777ac644dd88aa14f18c0392.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/shared/sword_Sword_orm.jpg"
-dest_files=["res://.godot/imported/sword_Sword_orm.jpg-2ca652e5a033ee6d5d5eaea1f3d59ef2.ctex"]
+source_file="res://assets/textures/shared/rapier_basecolor.jpg"
+dest_files=["res://.godot/imported/rapier_basecolor.jpg-d07ec674777ac644dd88aa14f18c0392.ctex"]
 
 [params]
 

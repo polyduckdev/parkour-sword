@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bmif1qjbn1lox"
-path="res://.godot/imported/longsword_longsword_orm.jpg-a7acfede178ac7ff77d191ad0864e0a0.ctex"
+uid="uid://bfjgxsx7bj5u4"
+path="res://.godot/imported/rapier_normal.png-b71c543b15c74c37fe42af21664e9e0d.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "d7ed23e64274f12c1ecaac5e7c96fef7"
 }
 
 [deps]
 
-source_file="res://assets/models/weapons/longsword_longsword_orm.jpg"
-dest_files=["res://.godot/imported/longsword_longsword_orm.jpg-a7acfede178ac7ff77d191ad0864e0a0.ctex"]
+source_file="res://assets/textures/shared/rapier_normal.png"
+dest_files=["res://.godot/imported/rapier_normal.png-b71c543b15c74c37fe42af21664e9e0d.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
