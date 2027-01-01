@@ -105,7 +105,7 @@ def katana():
     def ham(P, P0, eta, side, W_, de, sx, att):
         z = P0[..., 2]; k = np.stack([z * 0 + side * 4, z * 0, z], -1); sc = np.clip(W_ / .024, .0, 1)
         wav = 7.2 + 2.1 * vnoise(k * np.array([1, 1, 46]), 21) + 1.1 * np.abs(vnoise(k * np.array([1, 1, 130]), 22)) * 2 - .6
-        att['ham'] = wav * sc - de; yk = ring_engrave(z + (eta - .4) * .0016, YK, .00022) * (eta < ER); P[..., 0] -= sx * yk * .00005
+        att['ham'] = wav * sc - de * 1000; yk = ring_engrave(z + (eta - .4) * .0016, YK, .00022) * (eta < ER); P[..., 0] -= sx * yk * .00005
         att['kis'] = sstep(YK - .0002, YK + .0002, z + (eta - .4) * .0016) * (eta < ER); att['shi'] = sstep(ER - .004, ER + .004, eta); att['de'] = np.where(eta > .9, 30, att['de'])
     def steel():
         lon = noise(pos(900, 2600, 6), 1, 3, .6); hada = noise(pos(1, 1, .16), 420, 4, .62, 1.6); cl = noise(pos(), 20, 3); h = attr('ham'); wisp = noise(pos(1, 1, .35), 900, 4, .7) - .5

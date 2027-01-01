@@ -45,6 +45,7 @@ var phone: Node3D
 var _lid: Node3D
 var _screen: Node3D
 var _lid_open := 0.0
+var _blade_node: AnimationNodeOneShot
 const LID_CLOSED := deg_to_rad(165.0)
 var _foot_l := -1
 var _foot_r := -1
@@ -163,6 +164,7 @@ func _build_tree() -> void:
 		bt.add_node(&"atk_ts", AnimationNodeTimeScale.new())
 		bt.connect_node(&"atk_ts", 0, &"atk")
 		var os := bt.get_node(&"blade") as AnimationNodeOneShot
+		_blade_node = os
 		os.fadein_time = 0.06
 		os.fadeout_time = 0.18
 		os.filter_enabled = true
@@ -236,7 +238,7 @@ func on_event(event: StringName) -> void:
 		&"get_up": _shot("get_up", 0.9, 0.05)
 		&"roll": _shot("roll", 0.6, 0.06)
 		&"wall_step": _shot("wall_step", 0.4, 0.05)
-		&"wall_jump": _shot("wall_jump", 0.35, 0.05)
+		&"wall_jump": _shot("wall_jump_right" if player.kick_side < 0 and _clips.has("wall_jump_right") else "wall_jump", 0.35, 0.05)
 		&"kick_front": _shot("kick_front", 0.45, 0.05)
 		&"mantle": _shot("mantle", player._move_dur, 0.08)
 		&"vault", &"vault_onto": _shot("vault", player._move_dur, 0.07)
@@ -255,6 +257,8 @@ func on_blade(index: int, dur: float, in_air: bool) -> void:
 		clip = "air_attack"
 	if not _clips.has(clip):
 		return
+	# standing still the whole body strikes (lunge, hip drive); while moving only the upper body does
+	_blade_node.filter_enabled = player.state != Player.St.GROUND or player.hspeed > 1.0
 	tree.set("parameters/atk_ts/scale", float(_clips[clip].len) / dur)
 	tree.set("parameters/atk/transition_request", clip)
 	tree.set("parameters/blade/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
@@ -272,6 +276,8 @@ func _physics_process(dt: float) -> void:
 		_one_shot_left = maxf(_one_shot_left - dt, 0.0)
 		_choose_clip()
 		_update_cycle(dt)
+	if cloth != null:
+		cloth.floor_y = player.global_position.y if player.is_on_floor() else -INF
 	_update_weapons()
 	_update_phone(dt)
 	_update_sounds(dt)
@@ -322,7 +328,7 @@ func _choose_clip() -> void:
 	var s := player.state
 	if _one_shot_left > 0.0:
 		# a running one-shot is only cut short when it no longer fits the state
-		var air_only := _one_shot in ["jump", "wall_step", "wall_jump"]
+		var air_only := _one_shot in ["jump", "wall_step", "wall_jump", "wall_jump_right"]
 		if not (air_only and s != Player.St.AIR) and not (s == Player.St.AIR and (player.flip_active or player.dive_kick > 0.0 or not air_only)) and s != Player.St.WALLRUN and s != Player.St.HANG and s != Player.St.SLIDE:
 			return
 		_one_shot_left = 0.0
@@ -330,7 +336,12 @@ func _choose_clip() -> void:
 		Player.St.GROUND when player.phone_state == Player.Ph.HOLD or player.phone_state == Player.Ph.OUT:
 			_play("phone_hold", 0.1)
 		Player.St.GROUND:
-			_play("skid" if player.skidding else "loco", 0.14)
+			if player.skidding:
+				_play("skid", 0.14)
+			elif player.weapon_drawn and player.hspeed < 0.3 and _clips.has("combat_idle"):
+				_play("combat_idle", 0.2)
+			else:
+				_play("loco", 0.14)
 		Player.St.AIR:
 			if player.kick_out > 0.0:
 				_play("air_kick", 0.07)

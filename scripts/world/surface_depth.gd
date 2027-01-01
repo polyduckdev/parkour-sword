@@ -4,6 +4,8 @@ extends Node
 ## Materials with the same name are shared, which also saves memory and draw calls.
 
 const LIST := "res://assets/textures/height_maps.json"
+## Brightness of the grey test pieces, so sunlit floors are not blown out.
+const TINT := {"proto_floor": 0.50, "proto_grid": 0.72}
 var _info := {}
 var _shared := {}
 
@@ -37,6 +39,9 @@ func _deepen(src: StandardMaterial3D, info: Dictionary) -> StandardMaterial3D:
 	var m := src.duplicate() as StandardMaterial3D
 	var path := String(info.get("height", ""))
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if TINT.has(src.resource_name):
+		var t: float = TINT[src.resource_name]
+		m.albedo_color = Color(src.albedo_color.r * t, src.albedo_color.g * t, src.albedo_color.b * t)
 	if not ResourceLoader.exists(path):
 		return m
 	m.heightmap_enabled = true

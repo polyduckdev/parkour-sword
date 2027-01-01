@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Shader" path="res://assets/sky.gdshader" id="sky_shader"]
 [ext_resource type="PackedScene" path="res://assets/models/floor_tile.glb" id="m_floor_tile"]
 [ext_resource type="PackedScene" path="res://assets/models/beam.glb" id="m_beam"]
 [ext_resource type="PackedScene" path="res://assets/models/block_1.glb" id="m_block_1"]
@@ -25,16 +26,8 @@
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="s_hud"]
 [ext_resource type="Script" path="res://scripts/world/kill_zone.gd" id="scr_kill_zone"]
 
-[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
-sky_top_color = Color(0.2, 0.4, 0.76, 1)
-sky_horizon_color = Color(0.66, 0.78, 0.9, 1)
-sky_curve = 0.12
-sky_energy_multiplier = 1.0
-ground_bottom_color = Color(0.36, 0.4, 0.45, 1)
-ground_horizon_color = Color(0.66, 0.76, 0.86, 1)
-ground_curve = 0.05
-sun_angle_max = 25.0
-sun_curve = 0.12
+[sub_resource type="ShaderMaterial" id="sky_material"]
+shader = ExtResource("sky_shader")
 
 [sub_resource type="Sky" id="sky"]
 sky_material = SubResource("sky_material")
@@ -43,10 +36,11 @@ sky_material = SubResource("sky_material")
 background_mode = 2
 sky = SubResource("sky")
 ambient_light_source = 3
-ambient_light_sky_contribution = 1.0
-ambient_light_energy = 0.65
+ambient_light_sky_contribution = 0.35
+ambient_light_color = Color(0.80, 0.79, 0.77, 1)
+ambient_light_energy = 0.55
 reflected_light_source = 2
-tonemap_mode = 2
+tonemap_mode = 3
 tonemap_white = 6.0
 ssao_enabled = true
 ssao_radius = 1.2
@@ -58,12 +52,23 @@ glow_strength = 0.9
 glow_bloom = 0.0
 glow_hdr_threshold = 1.15
 fog_enabled = true
-fog_light_color = Color(0.68, 0.78, 0.9, 1)
+fog_light_color = Color(0.74, 0.79, 0.84, 1)
 fog_light_energy = 1.0
 fog_sun_scatter = 0.15
 fog_density = 0.0012
 fog_aerial_perspective = 0.5
 fog_sky_affect = 0.0
+
+[sub_resource type="StandardMaterial3D" id="outer_mat"]
+albedo_color = Color(0.27, 0.28, 0.29, 1)
+roughness = 0.95
+
+[sub_resource type="BoxMesh" id="outer_mesh"]
+material = SubResource("outer_mat")
+size = Vector3(600, 1, 600)
+
+[sub_resource type="BoxShape3D" id="outer_shape"]
+size = Vector3(600, 1, 600)
 
 [sub_resource type="BoxShape3D" id="kill_zone_shape"]
 size = Vector3(600, 10, 600)
@@ -75,8 +80,8 @@ environment = SubResource("environment")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.503871, 0.649281, -0.569691, 0, 0.659533, 0.751675, 0.863779, -0.378747, 0.33232, 0, 30, 0)
-light_color = Color(1, 0.96, 0.9, 1)
-light_energy = 1.1
+light_color = Color(1, 0.94, 0.85, 1)
+light_energy = 0.82
 light_angular_distance = 0.5
 shadow_enabled = true
 shadow_blur = 1.5
@@ -86,6 +91,22 @@ directional_shadow_max_distance = 140.0
 
 [node name="SpawnPoint" type="Marker3D" parent="."]
 gizmo_extents = 1.0
+
+[node name="Surroundings" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.53, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Surroundings"]
+mesh = SubResource("outer_mesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Surroundings"]
+shape = SubResource("outer_shape")
+
+[node name="HouseLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, 30)
+light_color = Color(1, 0.72, 0.42, 1)
+light_energy = 1.6
+omni_range = 7.5
+light_specular = 0.3
 
 [node name="Floor" type="Node3D" parent="."]
 
@@ -195,6 +216,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.2, 0)
 pixel_size = 0.007
 billboard = 1
+visibility_range_end = 45.0
+visibility_range_end_margin = 8.0
+visibility_range_fade_mode = 1
 modulate = Color(1, 1, 1, 0.85)
 outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
 text = "HEIGHT ROW  0.5 - 6 m"
@@ -235,6 +259,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, 2.5)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
 pixel_size = 0.007
 billboard = 1
+visibility_range_end = 45.0
+visibility_range_end_margin = 8.0
+visibility_range_fade_mode = 1
 modulate = Color(1, 1, 1, 0.85)
 outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
 text = "COMBAT YARD"
@@ -284,6 +311,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 36)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 2)
 pixel_size = 0.007
 billboard = 1
+visibility_range_end = 45.0
+visibility_range_end_margin = 8.0
+visibility_range_fade_mode = 1
 modulate = Color(1, 1, 1, 0.85)
 outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
 text = "VAULT LANE"
@@ -312,6 +342,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
 pixel_size = 0.007
 billboard = 1
+visibility_range_end = 45.0
+visibility_range_end_margin = 8.0
+visibility_range_fade_mode = 1
 modulate = Color(1, 1, 1, 0.85)
 outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
 text = "SLIDE GATE  1.05 m"
@@ -343,6 +376,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 28)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, -6)
 pixel_size = 0.007
 billboard = 1
+visibility_range_end = 45.0
+visibility_range_end_margin = 8.0
+visibility_range_fade_mode = 1
 modulate = Color(1, 1, 1, 0.85)
 outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
 text = "GAP LINE  2 / 3 / 4 / 5 m"
@@ -368,6 +404,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 6, 0)
 pixel_size = 0.007
 billboard = 1
+visibility_range_end = 45.0
+visibility_range_end_margin = 8.0
+visibility_range_fade_mode = 1
 modulate = Color(1, 1, 1, 0.85)
 outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
 text = "STAIRS  1 - 4 m"
@@ -399,6 +438,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -5)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 7.2, 0)
 pixel_size = 0.007
 billboard = 1
+visibility_range_end = 45.0
+visibility_range_end_margin = 8.0
+visibility_range_fade_mode = 1
 modulate = Color(1, 1, 1, 0.85)
 outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
 text = "WALL RUN LANES"
@@ -427,6 +469,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 0, 6.25)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 8.8, 2)
 pixel_size = 0.007
 billboard = 1
+visibility_range_end = 45.0
+visibility_range_end_margin = 8.0
+visibility_range_fade_mode = 1
 modulate = Color(1, 1, 1, 0.85)
 outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
 text = "TIC-TAC / WALL STEP"
@@ -452,6 +497,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -8)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, 0)
 pixel_size = 0.007
 billboard = 1
+visibility_range_end = 45.0
+visibility_range_end_margin = 8.0
+visibility_range_fade_mode = 1
 modulate = Color(1, 1, 1, 0.85)
 outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
 text = "RAMP + BALANCE BEAM  2 m"
@@ -477,6 +525,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0, -9)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.5, 0)
 pixel_size = 0.007
 billboard = 1
+visibility_range_end = 45.0
+visibility_range_end_margin = 8.0
+visibility_range_fade_mode = 1
 modulate = Color(1, 1, 1, 0.85)
 outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
 text = "HOUSE"

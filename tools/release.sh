@@ -6,6 +6,6 @@ cd "$GIT_WORK_TREE"
 git add -A
 if git diff --cached --name-only | while read -r f; do [ -f "$f" ] && [ "$(stat -c %s "$f")" -gt 95000000 ] && echo "$f"; done | grep .; then echo "too large for GitHub"; exit 1; fi
 git commit -qm "$2"
-[ "$1" = "-" ] || git tag -a "$1" -m "$2"
-git push -q -u origin HEAD --follow-tags
+
+git push -q -u origin HEAD
 git log --oneline -1

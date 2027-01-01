@@ -8,7 +8,7 @@ extends SkeletonModifier3D
 
 const HALF_LIFE := 0.055
 ## Feet further than this from their locked point are released (m).
-const LOCK_BREAK := 0.16
+const LOCK_BREAK := 0.24
 
 var player: Player
 var _bones := PackedInt32Array()
@@ -29,6 +29,8 @@ var _lag_v := Vector3.ZERO
 var _prev_vel := Vector3.ZERO
 var _chest := -1
 var _head := -1
+var _sheath := -1
+var _sheath_dir := Vector3.ZERO
 
 
 func setup(p: Player) -> void:
@@ -46,8 +48,9 @@ func setup(p: Player) -> void:
 	_hips = ClothSim.find_bone(sk, "Hips")
 	_chest = ClothSim.find_bone(sk, "Chest")
 	_head = ClothSim.find_bone(sk, "Head")
+	_sheath = ClothSim.find_bone(sk, "Sheath.L")
 	for s: String in ["L", "R"]:
-		_legs.append({"up": ClothSim.find_bone(sk, "UpperLeg." + s), "low": ClothSim.find_bone(sk, "LowerLeg." + s), "foot": ClothSim.find_bone(sk, "Foot." + s), "locked": false, "pos": Vector3.ZERO, "w": 0.0, "err": Vector3.ZERO})
+		_legs.append({"up": ClothSim.find_bone(sk, "UpperLeg." + s), "low": ClothSim.find_bone(sk, "LowerLeg." + s), "foot": ClothSim.find_bone(sk, "Foot." + s), "locked": false, "pos": Vector3.ZERO, "w": 0.0, "err": Vector3.ZERO, "fwd": 0.0})
 
 
 ## Call when a different clip starts.
@@ -88,6 +91,7 @@ func _process_modification_with_delta(dt: float) -> void:
 	_inertialize(sk, dt)
 	_secondary(sk, dt)
 	_feet(sk, dt)
+	_scabbard(sk, dt)
 
 
 func _inertialize(sk: Skeleton3D, dt: float) -> void:
@@ -134,7 +138,7 @@ func _secondary(sk: Skeleton3D, dt: float) -> void:
 
 
 func _feet(sk: Skeleton3D, dt: float) -> void:
-	var on := player.state == Player.St.GROUND and player.hspeed < 7.0 and player.is_on_floor()
+	var on := player.state == Player.St.GROUND and player.is_on_floor() and player._stumble_time <= 0.0
 	var xf := sk.get_global_transform_interpolated()
 	var inv := xf.affine_inverse()
 	var ground := player.global_position.y
@@ -142,7 +146,11 @@ func _feet(sk: Skeleton3D, dt: float) -> void:
 		var foot := sk.get_bone_global_pose(l.foot)
 		var wp := xf * foot.origin
 		var rest_h := sk.get_bone_global_rest(l.foot).origin.y
-		var planted: bool = on and wp.y - ground < rest_h + 0.025
+		# stance: low, and moving backwards under the body at about running speed (a swinging foot moves forwards)
+		var local := (wp - player.global_position).dot(player.heading)
+		var back: float = (float(l.fwd) - local) / dt
+		l.fwd = local
+		var planted: bool = on and wp.y - ground < rest_h + 0.05 and back > player.hspeed * 0.45 - 0.15
 		if planted and not l.locked:
 			l.locked = true
 			l.pos = wp + (l.err as Vector3)
@@ -179,3 +187,29 @@ func _two_bone(sk: Skeleton3D, l: Dictionary, target: Vector3, foot_basis: Basis
 	low.basis = Basis(Quaternion(shin, (a + dir * d - low.origin).normalized())) * low.basis
 	sk.set_bone_global_pose(l.low, low)
 	sk.set_bone_global_pose(l.foot, Transform3D(foot_basis, sk.get_bone_global_pose(l.foot).origin))
+
+
+## The scabbard hangs loosely: it swings with the body's acceleration and lifts before its tip touches the ground.
+func _scabbard(sk: Skeleton3D, dt: float) -> void:
+	if _sheath < 0:
+		return
+	var g := sk.get_bone_global_pose(_sheath)
+	var dir := g.basis.y.normalized()
+	var want := (dir + Vector3(_lag.x, 0.0, _lag.z) * -2.5).normalized()
+	var xf := sk.get_global_transform_interpolated()
+	if player.is_on_floor():
+		var head := xf * g.origin
+		var room := head.y - player.global_position.y - 0.07
+		var w := xf.basis.orthonormalized() * want
+		# blade length below the socket is about 0.97 m
+		var lowest := -clampf(room / 0.97, -0.2, 1.0)
+		if w.y < lowest:
+			var flat := Vector3(w.x, 0.0, w.z)
+			if flat.length() < 0.15:
+				flat = xf.basis.z * -1.0
+			w = flat.normalized() * sqrt(maxf(1.0 - lowest * lowest, 0.0)) + Vector3(0, lowest, 0)
+			want = (xf.basis.orthonormalized().inverse() * w).normalized()
+	_sheath_dir = want if _sheath_dir == Vector3.ZERO else _sheath_dir.slerp(want, 1.0 - exp(-26.0 * dt)).normalized()
+	if dir.dot(_sheath_dir) < 0.9999 and dir.dot(_sheath_dir) > -0.99:
+		g.basis = Basis(Quaternion(dir, _sheath_dir)) * g.basis
+		sk.set_bone_global_pose(_sheath, g)

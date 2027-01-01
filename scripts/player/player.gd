@@ -123,6 +123,7 @@ var dive_kick := 0.0                  # >0 while dive kicking
 
 # wall run / hang / scripted moves
 var wall_normal := Vector3.ZERO
+var kick_side := 1                    # wall kick: +1 wall on the left, -1 on the right
 var wall_side := 0                    # +1 wall on the left, -1 wall on the right
 var _ledge := {}
 var _move_from := Vector3.ZERO
@@ -712,6 +713,7 @@ func _wall_kick(n: Vector3) -> void:
 	var tang := hv + n * into
 	var ang := atan2(maxf(into, 0.0), tang.length())
 	_last_wall_normal = n
+	kick_side = 1 if n.dot(heading.cross(Vector3.UP)) > 0.0 else -1
 	_wall_kick_lock = 0.25
 	_since_takeoff = 0.0
 	if ang > deg_to_rad(50.0):

@@ -102,7 +102,7 @@ def weight(ob):
 
 # ------------------------------------------------------------------ layout
 NUM = [((c - 1) * .0150, .0000 - r * .0095) for r in range(4) for c in range(3)]; NK = (.0063, .0036)
-SOFT = [(-.0172, .0325), (.0172, .0325)]; CALL = [(-.0172, .0160), (.0172, .0160)]; SK = (.0056, .0030); CLR = [(0., .0092)]; CK = (.0050, .0025); DP = (0., .0243)
+SOFT = [(-.0164, .0325), (.0164, .0325)]; CALL = [(-.0164, .0160), (.0164, .0160)]; SK = (.0052, .0029); CLR = [(0., .0092)]; CK = (.0050, .0025); DP = (0., .0243)
 KEYS = [(p, NK) for p in NUM] + [(p, SK) for p in SOFT + CALL] + [(p, CK) for p in CLR]
 KH = .00065
 def front_base(x, z):
@@ -174,7 +174,7 @@ def plastic(img=None, zoff=0., lcd=False, gun=False):
         pol = ss(.45, .7, noise(pos(), 130, 3)); K = dict(c=cscale((.30, .31, .325), .85 + cl * .3), r=.42 - pol * .14 + (n - .5) * .12, m=S0(.15), h=(n - .5) * 3e-6)
         R = blend(dark, S_, B); R = blend(rub, R, dict(c=(.018, .018, .018), r=S0(.85), m=S0(0.), h=n * 1e-5))
         R = blend(key, R, K); Cc = dict(c=cscale((.55, .56, .57), .9 + cl * .2), r=.20 + (n - .5) * .15 + sc2 * .15, m=S0(1.), h=sc2 * -6e-6); R = blend(chrome, R, Cc)
-        gl = dict(c=(.010, .012, .013) if not lcd else (.075, .085, .070), r=.10 + sc2 * .25 + ss(.5, .8, cl) * .12, m=S0(0.), h=sc2 * -4e-6); R = blend(gloss, R, gl); R = blend(led, R, dict(c=(.75, .74, .66), r=S0(.25), m=S0(0.), h=S0(0.)))
+        gl = dict(c=cmix(attr('img') * (1. if lcd else 0.), (.010, .012, .013), (.13, .15, .115)), r=.10 + sc2 * .25 + ss(.5, .8, cl) * .12, m=S0(0.), h=sc2 * -4e-6); R = blend(gloss, R, gl); R = blend(led, R, dict(c=(.75, .74, .66), r=S0(.25), m=S0(0.), h=S0(0.)))
         if img:
             t = G.nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(img); t.image.colorspace_settings.name = 'Non-Color'; t.extension = 'CLIP'; sp = G.nt.nodes.new('ShaderNodeSeparateXYZ'); G.nt.links.new(pos().k, sp.inputs[0]); G.nt.links.new(rgb(S(sp.outputs[0]) * 20. + .5, (S(sp.outputs[2]) - zoff) * 10. + .5, 0.).k, t.inputs[0])
             q = G.nt.nodes.new('ShaderNodeSeparateColor'); G.nt.links.new(t.outputs[0], q.inputs[0]); m = attr('img'); rub_ = 1. - ss(.60, .78, noise(pos(), 520, 3, .65)) * .55

@@ -1,0 +1,24 @@
+extends SceneTree
+# Views of the finished map: -- outdir
+var cams := [["spawn", Vector3(2.5,2.2,6), Vector3(0,1.2,-8)], ["yard", Vector3(8,2,5), Vector3(16,1,-1)], ["over", Vector3(-38,20,40), Vector3(0,0,0)]]
+var k := -1
+var f := 0
+var cam: Camera3D
+var map: Node
+func _initialize() -> void:
+	map = (load("res://scenes/test_map.tscn") as PackedScene).instantiate()
+	for n in ["Player","CameraRig","Hud","HUD"]:
+		var c := map.get_node_or_null(n)
+		if c: c.free()
+	root.add_child.call_deferred(map)
+	root.msaa_3d = Viewport.MSAA_DISABLED
+	cam = Camera3D.new(); cam.fov = 65; root.add_child.call_deferred(cam)
+func _process(_d: float) -> bool:
+	f += 1
+	if f < 5: return false
+	if (f - 5) % 4 == 0:
+		k += 1
+		if k >= cams.size(): quit(); return false
+		cam.make_current(); cam.look_at_from_position(cams[k][1], cams[k][2])
+	elif (f - 5) % 4 == 3: root.get_texture().get_image().save_png("%s/m_%s.png" % [OS.get_cmdline_user_args()[0], cams[k][0]])
+	return false

@@ -6,7 +6,7 @@
 
 Dark-fantasy wandering swordsman: close-fitting coif + face mask + steel skull cap, quilted gambeson,
 breast/back plate, asymmetric pauldrons, splinted bracers, gloves, belts with pouches, tassets,
-knee cops, greaves over boots and a sword scabbard at rig_spec.SHEATH_MOUTH (weighted to Hips).
+knee cops, greaves over boots and a sword scabbard at rig_spec.SHEATH_MOUTH (skinned to Sheath.L).
 
 NO loose cloth here (scarf / sash / tabard tails are added by the outfit pass on the cloth bones).
 Every part is a closed shell (safe with backface culling). Running the file renders test poses and
@@ -1079,27 +1079,27 @@ def build_scabbard(B):
     ns = 16
     sec = lambda s, grow=0.0, pw=2.3: ell(M + d * s, interp(SCAB, s)[0] + grow, interp(SCAB, s)[1] + grow, ns, e, nrm, pw)
     # leather body (starts inside the locket)
-    B.add(loft([sec(s) for s in (0.03, 0.06, 0.10, 0.20, 0.35, 0.50, 0.62, 0.74, 0.79)]), "Leather_Brown", R("Hips"), tag="scabbard")
+    B.add(loft([sec(s) for s in (0.03, 0.06, 0.10, 0.20, 0.35, 0.50, 0.62, 0.74, 0.79)]), "Leather_Brown", R("Sheath.L"), tag="scabbard")
     # raised seam down the outer flat + tooled bands
     P = [M + d * s + nrm * (interp(SCAB, s)[1] - 0.0005) for s in linspace(0.075, 0.70, 8)]
-    B.add(sweep(P, sec_rect(0.005, 0.0022, sink=0.002), normals=[nrm] * len(P)), "Leather_Dark", R("Hips"), tag="scabbard")
+    B.add(sweep(P, sec_rect(0.005, 0.0022, sink=0.002), normals=[nrm] * len(P)), "Leather_Dark", R("Sheath.L"), tag="scabbard")
     for s0 in (0.33, 0.47, 0.58):
-        B.add(loft([sec(s, g) for s, g in ((s0 - 0.007, -0.001), (s0 - 0.005, 0.0018), (s0 + 0.005, 0.0018), (s0 + 0.007, -0.001))]), "Leather_Dark", R("Hips"), tag="scabbard")
+        B.add(loft([sec(s, g) for s, g in ((s0 - 0.007, -0.001), (s0 - 0.005, 0.0018), (s0 + 0.005, 0.0018), (s0 + 0.007, -0.001))]), "Leather_Dark", R("Sheath.L"), tag="scabbard")
     # brass locket with the (open) mouth: slot 0.054 x 0.0124 recessed 0.07 deep -> fits a 0.05 x 0.008 blade
     slot = lambda s: ell(M + d * s, 0.0272, 0.0062, ns, e, nrm, 3.6)
     rings = [slot(0.070), slot(0.0), sec(0.0, 0.0010), sec(0.004, 0.0032), sec(0.056, 0.0032), sec(0.064, 0.0022), sec(0.078, 0.0022), sec(0.082, 0.0)]
-    B.add(loft(rings), "Brass", R("Hips"), tag="scabbard")
-    B.add(loft([sec(s, g) for s, g in ((0.020, 0.002), (0.022, 0.0048), (0.030, 0.0048), (0.032, 0.002))]), "Brass", R("Hips"), tag="scabbard")
+    B.add(loft(rings), "Brass", R("Sheath.L"), tag="scabbard")
+    B.add(loft([sec(s, g) for s, g in ((0.020, 0.002), (0.022, 0.0048), (0.030, 0.0048), (0.032, 0.002))]), "Brass", R("Sheath.L"), tag="scabbard")
     # middle band
-    B.add(loft([sec(s, g) for s, g in ((0.196, -0.001), (0.199, 0.003), (0.207, 0.0045), (0.215, 0.003), (0.218, -0.001))]), "Brass", R("Hips"), tag="scabbard")
+    B.add(loft([sec(s, g) for s, g in ((0.196, -0.001), (0.199, 0.003), (0.207, 0.0045), (0.215, 0.003), (0.218, -0.001))]), "Brass", R("Sheath.L"), tag="scabbard")
     # chape with finial
-    B.add(loft([sec(s, g) for s, g in ((0.735, -0.001), (0.739, 0.0028), (0.75, 0.0030), (0.80, 0.0028), (0.84, 0.0026), (0.858, 0.0022), (0.866, 0.0005))]), "Brass", R("Hips"), tag="scabbard")
-    B.add(ellipsoid(M + d * 0.874, (0.0075, 0.0075, 0.009), 8, 5, basis(d, e)), "Brass", R("Hips"), tag="scabbard")
+    B.add(loft([sec(s, g) for s, g in ((0.735, -0.001), (0.739, 0.0028), (0.75, 0.0030), (0.80, 0.0028), (0.84, 0.0026), (0.858, 0.0022), (0.866, 0.0005))]), "Brass", R("Sheath.L"), tag="scabbard")
+    B.add(ellipsoid(M + d * 0.874, (0.0075, 0.0075, 0.009), 8, 5, basis(d, e)), "Brass", R("Sheath.L"), tag="scabbard")
     rv = Part()
     for s in (0.045, 0.207, 0.765, 0.82):
         for sg in (1, -1):
             rv.add(rivet(M + d * s + nrm * sg * (interp(SCAB, s)[1] + 0.0028), nrm * sg, 0.0036))
-    B.add(rv, "Steel", R("Hips"), tag="scabbard")
+    B.add(rv, "Steel", R("Sheath.L"), tag="scabbard")
 
     # suspension: carrier rings on the front and back edge, straps up to the sword belt
     zf = lambda a: 1.032 - 0.040 * sin(a)
@@ -1107,7 +1107,7 @@ def build_scabbard(B):
         ring_c = M + d * s + e * edge_sign * (interp(SCAB, s)[0] + 0.0085)
         # D-ring
         pth = [ring_c + (e * edge_sign * cos(t) + d * sin(t)) * 0.009 for t in linspace(0, 2 * PI, 13)[:-1]]
-        B.add(sweep(pth, sec_circle(0.0026, 6), normals=[nrm] * len(pth), closed=True), "Brass", R("Hips"), tag="scabbard")
+        B.add(sweep(pth, sec_circle(0.0026, 6), normals=[nrm] * len(pth), closed=True), "Brass", R("Sheath.L"), tag="scabbard")
         a = rad(belt_deg)
         top, ntop = torso_pn(zf(a), a, 0.014)
         start = ring_c + e * edge_sign * 0.004
@@ -1117,9 +1117,12 @@ def build_scabbard(B):
         hs, hn = hem_pn(max(min(mid.z, 1.02), 0.93), ha, 0.009)
         if (Vector((mid.x, mid.y, 0)) - Vector((0, 0.005, 0))).length < (Vector((hs.x, hs.y, 0)) - Vector((0, 0.005, 0))).length:
             mid = Vector((hs.x, hs.y, mid.z))
+        def w_strap(p, a=start.copy(), ab=top - start):      # scabbard end follows Sheath.L, belt end stays on Hips
+            q = ss(0.08, 0.92, (p - a).dot(ab) / ab.length_squared)
+            return {"Sheath.L": 1 - q, "Hips": q}
         pts = [start - (top - start).normalized() * 0.012, start, (start + mid) / 2, mid, (mid + top) / 2, top, top + Vector((0, 0, 0.018))]
         nr = [nrm, nrm, (nrm + hn).normalized(), hn, (hn + ntop).normalized(), ntop, ntop]
-        B.add(sweep(pts, sec_rect(0.016, 0.0034, sink=0.0015), normals=nr), "Leather_Dark", R("Hips"), tag="scabbard")
+        B.add(sweep(pts, sec_rect(0.016, 0.0034, sink=0.0015), normals=nr), "Leather_Dark", w_strap, tag="scabbard")
         B.add(rivet(top + ntop * 0.003, ntop, 0.0042), "Brass", R("Hips"), tag="scabbard")
     hanger(0.026, 1, 88)
     hanger(0.207, -1, 112)
@@ -1144,7 +1147,7 @@ def build_geometry():
     return B
 
 
-FORBIDDEN = ("Weapon.R", "Sheath.L", "Phone.L", "Root")
+FORBIDDEN = ("Weapon.R", "Phone.L", "Root")      # Sheath.L carries the scabbard (swung procedurally in the game)
 
 
 def build(arm, name="PlayerMesh", verbose=False, textured=True, rebake=False):
