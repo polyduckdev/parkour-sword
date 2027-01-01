@@ -1,0 +1,4 @@
+ok move_test 2s
+ok zone_test 19s
+ok combo_test 2s
+ok visual_test 3s

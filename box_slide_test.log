@@ -1,0 +1,5 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+camera: fastest 0.082 m, hardest change 0.031 m per 1/60 s
+worst hip step beyond velocity (m per 1/60 s): { "down ground": 0.042, "up ground": 0.042, "up vault": 0.042, "down vault": 0.038, "up boxslide": 0.038, "down boxslide": 0.027, "up air": 0.037, "down air": 0.035, "up slide": 0.03, "down slide": 0.037, "up wallup": 0.023, "down wallup": 0.0 }
+DONE cases=1544 fails=0
