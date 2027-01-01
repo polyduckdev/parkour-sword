@@ -1,0 +1,5 @@
+view                               shimmer mean  99.9 %   dots
+rooftops_crew_q2                           5.21    95.0  396.2
+rooftops_deck_q2                           9.93   111.0 1324.5
+rooftops_duct_q2                           5.30    87.0  587.2
+rooftops_over_q2                           3.73    53.0   27.6
