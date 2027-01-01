@@ -1,0 +1,11 @@
+Parkour Sword benchmark, 2027-01-01 21:31:08
+GPU: llvmpipe (LLVM 22.1.2, 256 bits) (Unknown), 1.4.354
+CPU: INTEL(R) XEON(R) PLATINUM 8573C, 4 threads
+Resolution: 320 x 180, render scale 100 %   Level: test_map, loaded in 0.5 s
+
+Quality   average   1% low  minimum    GPU ms    CPU ms triangles    draws
+Low           4.9      3.5      3.5    200.24    230.45      209k      229
+
+Video memory: 778 MB (textures 586 MB)
+For 144 FPS: no level reached it here; Low with Render scale 70 % comes closest
+Never under 60 FPS: no level reached it here; Low with Dynamic resolution 60 FPS comes closest

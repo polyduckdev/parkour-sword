@@ -1,0 +1,118 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+WARNING: PhoneMenu: get_phone_screen_transform() axes do not match the Screen mesh (+Z out, +Y up expected); using the mesh bounds instead.
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] _checked_screen_transform (res://scripts/ui/phone_menu.gd:872)
+         [1] _screen_transform (res://scripts/ui/phone_menu.gd:847)
+         [2] _update_cover (res://scripts/ui/phone_menu.gd:268)
+         [3] _process (res://scripts/ui/phone_menu.gd:501)
+ok    save and load
+ok    config 99 / 9.0 -> 3 / 1.00
+ok    config -5 / -1.0 -> 0 / 0.50
+ok    config 1000000000000000052504760255204420248704468581108159154915854115511802457988908195786371375080447864043704443832883878176942523235360430575644792184786706982848387200926575803737830233794788090059368953234970799945081119038967640880074652742780142494579258788820056842838115669472196386865459400540160.0 / 1000000000000000052504760255204420248704468581108159154915854115511802457988908195786371375080447864043704443832883878176942523235360430575644792184786706982848387200926575803737830233794788090059368953234970799945081119038967640880074652742780142494579258788820056842838115669472196386865459400540160.0 -> 3 / 1.00
+ok    config Ultra / big -> 2 / 1.00
+ok    config nan / inf -> 2 / 1.00
+ok    config [] / {  } -> 2 / 1.00
+ok    config 1.0 / 1 -> 1 / 1.00
+ok    High keeps the sun of the scene file
+ok    High keeps environment, MSAA and depth maps
+      low { "msaa": 0, "ss_aa": 1, "lod": 1.5, "aniso": 1, "ssao": false, "glow": false, "fog": true, "splits": 1, "blend": false, "dist": 60.0, "ssr": false, "parallax": false, "shader": "surface_low.gdshader", "layers": [8, 28] }
+ok    low is the same every time
+      medium { "msaa": 1, "ss_aa": 0, "lod": 1.0, "aniso": 4, "ssao": true, "glow": true, "fog": true, "splits": 2, "blend": false, "dist": 90.0, "ssr": false, "parallax": true, "shader": "surface_medium.gdshader", "layers": [4, 12] }
+ok    medium is the same every time
+      ultra { "msaa": 2, "ss_aa": 0, "lod": 0.5, "aniso": 4, "ssao": true, "glow": true, "fog": true, "splits": 2, "blend": true, "dist": 140.0, "ssr": true, "parallax": true, "shader": "surface_high.gdshader", "layers": [16, 48] }
+ok    ultra is the same every time
+ok    low is the same every time
+ok    ultra is the same every time
+ok    medium is the same every time
+      high { "msaa": 2, "ss_aa": 0, "lod": 1.0, "aniso": 4, "ssao": true, "glow": true, "fog": true, "splits": 2, "blend": true, "dist": 140.0, "ssr": false, "parallax": true, "shader": "surface_high.gdshader", "layers": [8, 28] }
+ok    high is the same every time
+ok    back on High nothing is left over
+ok    screen space reflections on Ultra only
+ok    relief with its own shadows from High on
+ok    Low switches the expensive parts off
+ok    level reaches newly loaded nodes
+ok    and gives their own values back
+ok    render scale reaches the viewport (mode 1)
+ok    100 % is plain rendering
+ok    Max FPS: 144 by default, one value per option
+ok    Dynamic resolution: 60 by default
+ok    fast card: resolution stays at 100 %
+ok    22 ms of work at 60 FPS: 75 % and 15.6 ms after 3 steps
+ok    and it stays there (0 changes in 20 s)
+ok    back to 100 % when the scene is light again
+ok    never below 55 %
+ok    a slow processor does not lower the resolution
+ok    nor does a loading hitch
+ok    benchmark: average, 1 % low and minimum { "average": 190.47619047619, "low": 33.3333333333333, "minimum": 25.0 }
+ok    40 shared surface materials, all textures there []
+ok    tw_gravel gets relief
+ok    tw_bitumen gets relief
+ok    tw_panel gets relief
+ok    tw_paver gets relief
+ok    tw_deck gets relief
+ok    tw_cassette gets relief
+ok    tw_sheet gets relief
+ok    tw_grating stays as it is
+ok    tw_glass stays as it is
+ok    tw_chain stays as it is
+ok    test_map.tscn: 14 reflection probes, 14 with a box (99 ms)
+ok       eye at (-27.0, 1.7, 0.0), size (31.6, 13.0, 31.6)
+ok       eye at (-3.0, 1.7, 24.0), size (31.6, 13.0, 31.6)
+ok       eye at (-30.0, 1.7, 33.0), size (31.6, 13.0, 31.6)
+ok       eye at (30.0, 1.7, 0.0), size (31.6, 12.0, 31.6)
+ok       eye at (33.0, 1.7, -27.0), size (31.6, 12.0, 31.6)
+ok       eye at (27.0, 1.7, 27.0), size (31.6, 12.3, 31.6)
+ok       eye at (-60.0, 1.7, 30.0), size (31.6, 12.0, 31.6)
+ok       eye at (0.0, 1.7, 0.0), size (31.6, 11.0, 31.6)
+ok       eye at (0.0, 1.7, -30.0), size (31.6, 11.0, 31.6)
+ok       eye at (-30.0, 1.7, -30.0), size (31.6, 11.0, 31.6)
+ok       eye at (0.0, 1.7, 60.0), size (31.6, 11.0, 31.6)
+ok       eye at (-60.0, 1.7, 0.0), size (31.6, 11.0, 31.6)
+ok       eye at (60.0, 1.7, 0.0), size (31.6, 11.0, 31.6)
+ok       eye at (0.0, 1.7, 30.0), size (7.8, 3.1, 8.5)
+ok    rooftops.tscn: 15 reflection probes, 14 with a box (59 ms)
+ok       eye at (1967.0, 2.7, 24.0), size (26.0, 14.0, 23.0)
+ok       eye at (1970.0, 6.7, -24.0), size (32.0, 12.1, 29.0)
+ok       eye at (1994.0, 1.7, 0.0), size (20.0, 11.8, 28.0)
+ok       eye at (2012.0, 2.2, 27.0), size (20.0, 12.1, 28.0)
+ok       eye at (1991.0, 0.7, -24.0), size (20.0, 12.0, 28.0)
+ok       eye at (1970.0, 2.7, 0.0), size (23.0, 11.7, 23.0)
+ok       eye at (1994.0, 2.2, 27.0), size (20.0, 13.0, 28.0)
+ok       eye at (2009.0, 0.7, -24.0), size (20.0, 12.2, 28.0)
+ok       eye at (2063.0, 3.2, 0.0), size (30.5, 12.2, 26.0)
+ok       eye at (2033.0, 3.2, -21.0), size (30.5, 11.7, 26.0)
+ok       eye at (2012.0, 1.7, 0.0), size (20.0, 12.0, 28.0)
+ok       eye at (2063.0, 4.4, -21.0), size (30.5, 12.2, 26.0)
+ok       eye at (2030.0, 0.2, 18.0), size (23.0, 12.0, 20.0)
+ok       eye at (2030.0, 0.2, 3.0), size (23.0, 11.0, 20.0)
+ok       eye at (2018.0, -6.0, 6.0), size (320.0, 260.0, 320.0)
+ok    row shows the level name
+ok    key Right -> Ultra
+ok    key Right -> Ultra
+ok    key Left -> High
+ok    key Enter -> Ultra
+ok    key Enter -> Low
+ok    controller button 14 -> Medium
+ok    controller button 0 -> High
+ok    controller button 13 -> Medium
+ok    stick held for a second moves one level -> High
+ok    stick down moves to render_scale
+ok    stick up moves to graphics_quality
+ok    mouse click on part 1 -> Low
+ok    mouse click on part 2 -> Medium
+ok    mouse click on part 3 -> High
+ok    mouse click on part 4 -> Ultra
+ok    render scale row
+ok    FPS display is off by default
+ok    FPS display: '180 FPS', 7 updates in 2 s
+ok    (1600, 900): no overlap [], rect [P: (1510.0, 5.0), S: (56.66666, 21.66667)]
+ok    (1920, 1080): no overlap [], rect [P: (1510.0, 5.0), S: (56.66666, 21.66667)]
+ok    (1280, 1024): no overlap [], rect [P: (1484.8, 6.400001), S: (72.53334, 27.73334)]
+ok    (2560, 1080): no overlap [], rect [P: (2043.0, 5.0), S: (56.66666, 21.66667)]
+graphics test: 0 failures
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
