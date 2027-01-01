@@ -1,0 +1,5 @@
+view                               shimmer mean  99.9 %   dots
+test_map_floor_q2                          6.28    96.0  568.8
+test_map_front_q2                          4.27   103.0  709.4
+test_map_house_q2                          4.77    66.0   98.6
+test_map_yard_q2                           3.26    80.0  129.7
