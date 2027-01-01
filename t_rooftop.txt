@@ -1,0 +1,17 @@
+::error::FAILED rooftop_test (exit 1)
+FAIL secret 4                                   end=(-5.88, 0.0, 3.0) y=0.00..0.00 | The neighbours have complained[0]
+ok   A > E back                                 end=(-2.0, 0.5, 25.93) y=-0.28..0.50 | ->air ->vault ->boxslide Vault up[1] ->ground
+ok   balance beam E > A                         end=(-6.0, 0.0, 10.52) y=0.00..0.50 | ->air ->ground ->air ->ground
+ok   drop 4 m G > F1, roll                      end=(-26.0, 1.0, -0.94) y=1.00..5.00 | ->air ->roll Roll[1] ->ground
+ok   J > cradle > D                             end=(40.24, -1.5, 11.0) y=-1.50..1.99 | ->air ->ground ->air ->ground
+ok   helipad                                    end=(67.0, 2.7, -9.3) y=1.50..2.70 | 
+ok   shimmy round a corner                      end=(30.81, -0.45, -0.64) y=-1.50..-0.45 | ->air Wall step[0] ->hang Cat grab[0]
+ok   flips on the free roof                     end=(0.0, 0.0, -9.9) y=0.00..0.51 | ->air ->ground Front flip[2]
+ok   fall and come back                         end=(-13.67, 0.0, -1.0) y=-12.26..0.00 | ->air ->ground RESPAWN@3.6
+ok   whole round                                end=(0.28, 0.0, 4.96) y=-1.52..2.14 | ->air LEG1@3.4 ->ground LEG2@3.7 LEG3@5.0 ->air ->hang Cat grab[0] ->climb ->ground LEG4@8.2 ->air ->ground LEG5@12.5 ->air ->roll Roll[1] ->ground LEG6@15.0 ->air ->vault ->boxslide Vault up[1] LEG7@17.2 ->ground LEG8@19.6
+ok   secret 1                                   end=(-11.35, -0.12, -36.5) y=-0.12..5.05 | ->air ->ground
+ok   secret 2                                   end=(-16.0, 5.5, 22.53) y=5.50..5.50 | 
+ok   secret 3                                   end=(48.92, 5.38, 11.21) y=3.19..5.38 | 
+FAIL secret 4                                   end=(-5.88, 0.0, 3.0) y=0.00..0.00 | The neighbours have complained[0]
+ok   secret 5                                   end=(52.57, -1.65, -22.95) y=-1.65..1.51 | ->climb ->hang Cat grab[0] ->air ->ground
+DONE 48 lines, fails=1

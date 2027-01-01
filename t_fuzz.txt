@@ -1,0 +1,18 @@
+ok rooftop_fuzz 52s
+::error::FAILED sfx_test (exit 1)
+FAIL run on gravel          { "footstep_walk_gravel": 1 }   MISSING ["footstep_gravel"]
+ok   menu: lid_open         { "phone_lid_open": 1 }
+ok   menu: lid_close        { "phone_lid_close": 1 }
+ok   phone tones: effects slider, steady pitch
+ok   effects bus exists, limiter: 1
+ok   effects volume reaches the bus
+ok   foley knows the skyscraper level
+ok   distant city is running
+ok   wind above the roofs is running
+ok   bitumen roof: concrete
+ok   gravel roof: gravel
+ok   paved path on gravel: concrete
+ok   wooden deck: wood
+ok   steel grating: metal
+FAIL run on gravel          { "footstep_walk_gravel": 1 }   MISSING ["footstep_gravel"]
+END 1 problems

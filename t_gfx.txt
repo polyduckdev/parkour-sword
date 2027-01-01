@@ -1,0 +1,3 @@
+ok graphics_test 5s
+ok zone_test 16s
+ok menu_test 17s

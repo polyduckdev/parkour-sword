@@ -1,0 +1,28 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+triangles of the towers: 114324, things: 182
+FLOATS   Crew_Pallet (pallet.glb) at (-22.30, 1.00, 30.70), lowest point 1.000, nearest ground -0.145 m below
+CROSSES  E_pole1 (light_pole.glb) and E_light1 (string_lights_4.glb) at (6.10, 3.28, 38.50)
+CROSSES  E_pole2 (light_pole.glb) and E_light1 (string_lights_4.glb) at (9.90, 3.28, 38.50)
+CROSSES  E_pole2 (light_pole.glb) and E_light2 (string_lights_4.glb) at (10.10, 3.28, 38.50)
+CROSSES  E_pole3 (light_pole.glb) and E_light2 (string_lights_4.glb) at (13.90, 3.28, 38.50)
+CROSSES  Crew_Pole3 (light_pole.glb) and Crew_Shoes (tw_sneakers.glb) at (-28.60, 3.23, 34.60)
+CROSSES  Crew_Shoes (tw_sneakers.glb) and Crew_Pole4 (light_pole.glb) at (-34.40, 3.23, 34.60)
+CROSSES  Crew_Fence1 (tw_fence.glb) and Crew_Fence2 (tw_fence.glb) at (-29.80, 2.01, 28.75)
+CROSSES  D_fence1 (tw_fence.glb) and D_fence2 (tw_fence.glb) at (30.20, -0.49, 22.70)
+OPEN     vent_turbine.glb: 7.0 % of the looks end on a back side, e.g. at (0.05, 0.81, 0.19)
+OPEN     cable_tray_4.glb: 0.5 % of the looks end on a back side, e.g. at (-0.53, 0.17, -0.02)
+OPEN     pipe_run_4.glb: 0.8 % of the looks end on a back side, e.g. at (0.50, 0.30, 0.04)
+OPEN     tw_shelter.glb: 0.5 % of the looks end on a back side, e.g. at (-1.08, 0.74, -1.72)
+OPEN     tw_drum.glb: 5.5 % of the looks end on a back side, e.g. at (0.13, 0.87, -0.26)
+OPEN     tw_boxes.glb: 1.1 % of the looks end on a back side, e.g. at (0.34, 0.47, -0.10)
+OPEN     tw_cart.glb: 0.5 % of the looks end on a back side, e.g. at (-0.39, 0.79, -0.19)
+OPEN     tw_pigeons.glb: 0.4 % of the looks end on a back side, e.g. at (0.40, 0.14, 0.14)
+OPEN     skylight_dome.glb: 4.8 % of the looks end on a back side, e.g. at (0.35, 0.20, 0.19)
+OPEN     tw_boombox.glb: 0.8 % of the looks end on a back side, e.g. at (-0.16, 0.25, -0.03)
+OPEN     tw_cans.glb: 0.7 % of the looks end on a back side, e.g. at (0.07, 0.11, -0.03)
+OPEN     tw_skateboard.glb: 0.5 % of the looks end on a back side, e.g. at (0.29, 0.11, -0.24)
+OPEN     tw_quarter.glb: 22.0 % of the looks end on a back side, e.g. at (0.15, 0.18, -1.50)
+OPEN     tw_drums.glb: 2.7 % of the looks end on a back side, e.g. at (-0.15, 0.04, 0.33)
+OPEN     tw_goldcan.glb: 2.0 % of the looks end on a back side, e.g. at (0.19, 0.13, -0.07)
+24 problems
