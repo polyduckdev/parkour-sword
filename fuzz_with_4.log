@@ -1,0 +1,4 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+states { &"ground": 197.183333333382, &"climb": 2.35, &"air": 252.000000000093, &"roll": 45.633333333332, &"bail": 44.1696666666654, &"getup": 40.949999999999, &"vault": 2.68333333333333, &"slide": 9.10000000000003, &"boxslide": 3.56666666666666, &"wallrun": 0.6, &"hang": 1.76666666666667 }
+issues {  }
