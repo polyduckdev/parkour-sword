@@ -1,6 +1,6 @@
 extends SceneTree
 # Views of the finished map: -- outdir
-var cams := [["spawn", Vector3(2.5,2.2,6), Vector3(0,1.2,-8)], ["yard", Vector3(8,2,5), Vector3(16,1,-1)], ["over", Vector3(-38,20,40), Vector3(0,0,0)]]
+var cams := [["spawn", Vector3(2.5,2.2,6), Vector3(0,1.2,-8)], ["house_close", Vector3(-2.2,1.7,23.2), Vector3(-1.2,1.5,26.6)], ["inside", Vector3(-2.8,1.7,28.2), Vector3(3,1.2,31.5)], ["yard", Vector3(8,2,5), Vector3(16,1,-1)]]
 var k := -1
 var f := 0
 var cam: Camera3D

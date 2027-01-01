@@ -367,7 +367,7 @@ def build_tscn(pieces):
     A("ambient_light_source = 3")                 # sky
     A("ambient_light_sky_contribution = 0.35")
     A("ambient_light_color = Color(0.80, 0.79, 0.77, 1)")
-    A("ambient_light_energy = 0.55")
+    A("ambient_light_energy = 0.7")
     A("reflected_light_source = 2")               # sky
     A("tonemap_mode = 3")                         # ACES
     A("tonemap_white = 6.0")
@@ -389,7 +389,7 @@ def build_tscn(pieces):
     A("fog_sky_affect = 0.0")
     A("")
     A('[sub_resource type="StandardMaterial3D" id="outer_mat"]')
-    A("albedo_color = Color(0.27, 0.28, 0.29, 1)")
+    A("albedo_color = Color(0.40, 0.41, 0.42, 1)")
     A("roughness = 0.95")
     A("")
     A('[sub_resource type="BoxMesh" id="outer_mesh"]')
@@ -411,7 +411,7 @@ def build_tscn(pieces):
     A('[node name="Sun" type="DirectionalLight3D" parent="."]')
     A(f"transform = {sun_transform()}")
     A("light_color = Color(1, 0.94, 0.85, 1)")
-    A("light_energy = 0.82")
+    A("light_energy = 1.3")
     A("light_angular_distance = 0.5")
     A("shadow_enabled = true")
     A("shadow_blur = 1.5")

@@ -314,7 +314,7 @@ def gladius():
     def bd(P, N, t, th):
         z = P[..., 2]; k = sum(ring_engrave(z, c + s * .0009, .00022) for c in (-.030, -.010, .010, .030) for s in (-1, 1)); fc = np.abs(((th / TAU * 8) % 1) - .5) * 2
         k = np.clip(k + 1.0 * sum(ring_engrave(z, c, .00035) for c in (-.0435, -.0418, .0418, .0435)), 0, 1); return -.00042 * k - .00012 * sstep(.6, 0, fc) + .00009 * fbm(P * np.array([260, 260, 60]), 3), dict(cav=k)
-    parts.append(Part('grip', gp, material('bone', bone), [0, 1, 3, 5, 7, 9, 10, 11, 13, 15, 17, 19, 20][:13], 12, 900, 480, bd, fit=1.03, dens=1.2))
+    parts.append(Part('grip', gp, material('bone', bone), [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 19, 20], 12, 900, 480, bd, fit=1.03, dens=1.2))
     zc = -.0685; po = lathe([(zc - .0225, 0, 0), (zc - .0225, .0070, .0070)] + [(zc + .0245 * math.sin(a), .0215 * math.cos(a) ** .9, .0245 * math.cos(a) ** .9) for a in np.radians([-50, -28, 0, 28, 50])] + [(zc + .0235, .0085, .0095), (zc + .0235, 0, 0)], smooth=True)
     parts.append(Part('pommel', po, wm, range(9), 16, 420, 560, wdd((-.0705, -.0665)), fit=1.015, dens=.85))
     nut = lathe([(-.1020, 0, 0), (-.1020, .0022, .0022), (-.1002, .0042, .0042), (-.0975, .0046, .0046), (-.0952, .0036, .0036), (-.0940, .0085, .0085), (-.0905, .0102, .0102), (-.0880, .0102, .0102), (-.0880, 0, 0)], smooth=False)

@@ -5,7 +5,7 @@ extends Node
 
 const LIST := "res://assets/textures/height_maps.json"
 ## Brightness of the grey test pieces, so sunlit floors are not blown out.
-const TINT := {"proto_floor": 0.50, "proto_grid": 0.72}
+const TINT := {"proto_floor": 0.72, "proto_grid": 0.85}
 var _info := {}
 var _shared := {}
 

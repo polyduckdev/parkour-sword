@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://crfneki3sxshm"
-path="res://.godot/imported/katana_basecolor.jpg-85016f36bdcf369aba646b15aaa2bcf3.ctex"
+uid="uid://bpkp1a1rlixv8"
+path="res://.godot/imported/katana_orm_2.jpg-b886247edfcfb793375f8789f45c8a69.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/shared/katana_basecolor.jpg"
-dest_files=["res://.godot/imported/katana_basecolor.jpg-85016f36bdcf369aba646b15aaa2bcf3.ctex"]
+source_file="res://assets/textures/shared/katana_orm_2.jpg"
+dest_files=["res://.godot/imported/katana_orm_2.jpg-b886247edfcfb793375f8789f45c8a69.ctex"]
 
 [params]
 

@@ -1,0 +1,34 @@
+{
+  "weapons": [
+    {
+      "name": "longsword",
+      "length": 1.052,
+      "tip": 0.905,
+      "triangles": 912
+    },
+    {
+      "name": "katana",
+      "length": 1.005,
+      "tip": 0.87,
+      "triangles": 788
+    },
+    {
+      "name": "falchion",
+      "length": 0.9225,
+      "tip": 0.817,
+      "triangles": 824
+    },
+    {
+      "name": "rapier",
+      "length": 1.104,
+      "tip": 1.0,
+      "triangles": 1780
+    },
+    {
+      "name": "gladius",
+      "length": 0.699,
+      "tip": 0.597,
+      "triangles": 952
+    }
+  ]
+}

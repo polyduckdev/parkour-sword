@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0g5noe58jy76"
-path="res://.godot/imported/gladius_normal.png-90a3c3f38b5291fd35599dfcb9f94b3b.ctex"
+uid="uid://ca551f6mphplm"
+path="res://.godot/imported/gladius_basecolor_2.jpg-68dd4ee8752b08a786922961a19c6de3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/shared/gladius_normal.png"
-dest_files=["res://.godot/imported/gladius_normal.png-90a3c3f38b5291fd35599dfcb9f94b3b.ctex"]
+source_file="res://assets/textures/shared/gladius_basecolor_2.jpg"
+dest_files=["res://.godot/imported/gladius_basecolor_2.jpg-68dd4ee8752b08a786922961a19c6de3.ctex"]
 
 [params]
 

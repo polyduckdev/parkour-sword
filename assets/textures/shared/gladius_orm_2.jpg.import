@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://m4t0lqw5biqb"
-path="res://.godot/imported/katana_orm.jpg-0e4ce0210ecd8f6edb859f5a9e668693.ctex"
+uid="uid://cn7kq5bss5u0r"
+path="res://.godot/imported/gladius_orm_2.jpg-3c6aa4842902dbb2800e00127c3b8dbd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/shared/katana_orm.jpg"
-dest_files=["res://.godot/imported/katana_orm.jpg-0e4ce0210ecd8f6edb859f5a9e668693.ctex"]
+source_file="res://assets/textures/shared/gladius_orm_2.jpg"
+dest_files=["res://.godot/imported/gladius_orm_2.jpg-3c6aa4842902dbb2800e00127c3b8dbd.ctex"]
 
 [params]
 

@@ -12,3 +12,5 @@ blender/textures/
 blender/*.blend
 blender/weapons/*.blend
 !blender/environment.blend
+!blender/player.blend
+!blender/house.blend
