@@ -678,6 +678,10 @@ func _check_air_contacts() -> bool:
 		if not led.is_empty():
 			var h: float = led.height
 			if h >= 1.25 and h <= 2.3:
+				if h + _feet_clearance() < HANG_DROP + 0.08:
+					# too low to hang from: pull straight up
+					_start_climb(led, true)
+					return true
 				if velocity.y < -7.5:
 					_grab_lock = 0.6
 					trick_event.emit("Missed grab - too fast", Q_SKETCHY)

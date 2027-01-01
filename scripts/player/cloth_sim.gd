@@ -240,6 +240,11 @@ func _process_modification_with_delta(delta: float) -> void:
 			_pos[i] += (v + acc * h) * h
 		_solve_constraints()
 		_collide(f)
+	# final clean-up for the visible pose: length first, then body
+	for k in 2:
+		_solve_constraints()
+		_build_pairs()
+		_collide(1.0)
 	for c in _cap_bones.size():
 		_cap_a0[c] = _cap_a1[c]
 		_cap_b0[c] = _cap_b1[c]
@@ -299,6 +304,11 @@ func _build_pairs() -> void:
 
 
 func _collide(f: float) -> void:
+	if is_finite(floor_y):
+		for i in _n:
+			if not _pinned[i] and _pos[i].y < floor_y + 0.01:
+				_pos[i].y = floor_y + 0.01
+				_prev[i] = _prev[i].lerp(_pos[i], 0.5)
 	var last := -1
 	var a := Vector3.ZERO
 	var ab := Vector3.ZERO
@@ -323,11 +333,6 @@ func _collide(f: float) -> void:
 		# friction: lose part of the sliding motion along the body
 		var mv := _pos[i] - _prev[i]
 		_prev[i] += (mv - n * mv.dot(n)) * friction
-	if is_finite(floor_y):
-		for i in _n:
-			if not _pinned[i] and _pos[i].y < floor_y + 0.01:
-				_pos[i].y = floor_y + 0.01
-				_prev[i] = _prev[i].lerp(_pos[i], 0.5)
 
 
 func _hard_reset(sk: Skeleton3D, xf: Transform3D) -> void:
