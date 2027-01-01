@@ -1,0 +1,500 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/floor_tile.glb" id="m_floor_tile"]
+[ext_resource type="PackedScene" path="res://assets/models/beam.glb" id="m_beam"]
+[ext_resource type="PackedScene" path="res://assets/models/block_1.glb" id="m_block_1"]
+[ext_resource type="PackedScene" path="res://assets/models/block_2.glb" id="m_block_2"]
+[ext_resource type="PackedScene" path="res://assets/models/block_3.glb" id="m_block_3"]
+[ext_resource type="PackedScene" path="res://assets/models/block_4.glb" id="m_block_4"]
+[ext_resource type="PackedScene" path="res://assets/models/crate.glb" id="m_crate"]
+[ext_resource type="PackedScene" path="res://assets/models/house.glb" id="m_house"]
+[ext_resource type="PackedScene" path="res://assets/models/pillar.glb" id="m_pillar"]
+[ext_resource type="PackedScene" path="res://assets/models/ramp.glb" id="m_ramp"]
+[ext_resource type="PackedScene" path="res://assets/models/wall_050.glb" id="m_wall_050"]
+[ext_resource type="PackedScene" path="res://assets/models/wall_100.glb" id="m_wall_100"]
+[ext_resource type="PackedScene" path="res://assets/models/wall_150.glb" id="m_wall_150"]
+[ext_resource type="PackedScene" path="res://assets/models/wall_200.glb" id="m_wall_200"]
+[ext_resource type="PackedScene" path="res://assets/models/wall_250.glb" id="m_wall_250"]
+[ext_resource type="PackedScene" path="res://assets/models/wall_300.glb" id="m_wall_300"]
+[ext_resource type="PackedScene" path="res://assets/models/wall_400.glb" id="m_wall_400"]
+[ext_resource type="PackedScene" path="res://assets/models/wall_600.glb" id="m_wall_600"]
+[ext_resource type="PackedScene" path="res://assets/models/wallrun_wall.glb" id="m_wallrun_wall"]
+[ext_resource type="PackedScene" path="res://scenes/dummy.tscn" id="s_dummy"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="s_player"]
+[ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="s_camera_rig"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="s_hud"]
+[ext_resource type="Script" path="res://scripts/world/kill_zone.gd" id="scr_kill_zone"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
+sky_top_color = Color(0.2, 0.4, 0.76, 1)
+sky_horizon_color = Color(0.66, 0.78, 0.9, 1)
+sky_curve = 0.12
+sky_energy_multiplier = 1.0
+ground_bottom_color = Color(0.36, 0.4, 0.45, 1)
+ground_horizon_color = Color(0.66, 0.76, 0.86, 1)
+ground_curve = 0.05
+sun_angle_max = 25.0
+sun_curve = 0.12
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_sky_contribution = 1.0
+ambient_light_energy = 0.65
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_white = 6.0
+ssao_enabled = true
+ssao_radius = 1.2
+ssao_intensity = 1.2
+ssao_power = 1.5
+glow_enabled = true
+glow_intensity = 0.35
+glow_strength = 0.9
+glow_bloom = 0.0
+glow_hdr_threshold = 1.15
+fog_enabled = true
+fog_light_color = Color(0.68, 0.78, 0.9, 1)
+fog_light_energy = 1.0
+fog_sun_scatter = 0.15
+fog_density = 0.0012
+fog_aerial_perspective = 0.5
+fog_sky_affect = 0.0
+
+[sub_resource type="BoxShape3D" id="kill_zone_shape"]
+size = Vector3(600, 10, 600)
+
+[node name="TestMap" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.503871, 0.649281, -0.569691, 0, 0.659533, 0.751675, 0.863779, -0.378747, 0.33232, 0, 30, 0)
+light_color = Color(1, 0.96, 0.9, 1)
+light_energy = 1.1
+light_angular_distance = 0.5
+shadow_enabled = true
+shadow_blur = 1.5
+directional_shadow_mode = 2
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 140.0
+
+[node name="SpawnPoint" type="Marker3D" parent="."]
+gizmo_extents = 1.0
+
+[node name="Floor" type="Node3D" parent="."]
+
+[node name="Floor_0_0" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0, -40)
+
+[node name="Floor_0_1" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -40)
+
+[node name="Floor_0_2" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -40)
+
+[node name="Floor_0_3" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -40)
+
+[node name="Floor_0_4" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -40)
+
+[node name="Floor_1_0" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0, -20)
+
+[node name="Floor_1_1" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -20)
+
+[node name="Floor_1_2" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -20)
+
+[node name="Floor_1_3" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -20)
+
+[node name="Floor_1_4" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -20)
+
+[node name="Floor_2_0" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0, 0)
+
+[node name="Floor_2_1" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 0)
+
+[node name="Floor_2_2" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Floor_2_3" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 0)
+
+[node name="Floor_2_4" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 0)
+
+[node name="Floor_3_0" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0, 20)
+
+[node name="Floor_3_1" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 20)
+
+[node name="Floor_3_2" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 20)
+
+[node name="Floor_3_3" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 20)
+
+[node name="Floor_3_4" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 20)
+
+[node name="Floor_4_0" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0, 40)
+
+[node name="Floor_4_1" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 40)
+
+[node name="Floor_4_2" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 40)
+
+[node name="Floor_4_3" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 40)
+
+[node name="Floor_4_4" parent="Floor" instance=ExtResource("m_floor_tile")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 40)
+
+[node name="HeightRow" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -22)
+
+[node name="Wall_050" parent="HeightRow" instance=ExtResource("m_wall_050")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, 0)
+
+[node name="Wall_100" parent="HeightRow" instance=ExtResource("m_wall_100")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 0)
+
+[node name="Wall_150" parent="HeightRow" instance=ExtResource("m_wall_150")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 0)
+
+[node name="Wall_200" parent="HeightRow" instance=ExtResource("m_wall_200")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 0)
+
+[node name="Wall_250" parent="HeightRow" instance=ExtResource("m_wall_250")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 0)
+
+[node name="Wall_300" parent="HeightRow" instance=ExtResource("m_wall_300")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 0)
+
+[node name="Wall_400" parent="HeightRow" instance=ExtResource("m_wall_400")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 0)
+
+[node name="Wall_600" parent="HeightRow" instance=ExtResource("m_wall_600")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 0)
+
+[node name="Sign" type="Label3D" parent="HeightRow"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.2, 0)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 1, 1, 0.85)
+outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
+text = "HEIGHT ROW  0.5 - 6 m"
+font_size = 64
+outline_size = 14
+
+[node name="CombatYard" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 0)
+
+[node name="Dummy_1" parent="CombatYard" instance=ExtResource("s_dummy")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.5, 0, -2.5)
+
+[node name="Dummy_2" parent="CombatYard" instance=ExtResource("s_dummy")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.5, 0, -2.5)
+
+[node name="Dummy_3" parent="CombatYard" instance=ExtResource("s_dummy")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[node name="Dummy_4" parent="CombatYard" instance=ExtResource("s_dummy")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.5, 0, 2.5)
+
+[node name="Dummy_5" parent="CombatYard" instance=ExtResource("s_dummy")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.5, 0, 2.5)
+
+[node name="VaultWall" parent="CombatYard" instance=ExtResource("m_wall_100")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.5, 0, 2.5)
+
+[node name="VaultCrate_A" parent="CombatYard" instance=ExtResource("m_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, -2)
+
+[node name="VaultCrate_B" parent="CombatYard" instance=ExtResource("m_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, -3)
+
+[node name="FlipBlock" parent="CombatYard" instance=ExtResource("m_block_1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, 2.5)
+
+[node name="Sign" type="Label3D" parent="CombatYard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 1, 1, 0.85)
+outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
+text = "COMBAT YARD"
+font_size = 64
+outline_size = 14
+
+[node name="VaultLane" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 0)
+
+[node name="Vault_1_Wall050" parent="VaultLane" instance=ExtResource("m_wall_050")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4)
+
+[node name="Vault_2_Wall100" parent="VaultLane" instance=ExtResource("m_wall_100")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10)
+
+[node name="Vault_3_Crate_A" parent="VaultLane" instance=ExtResource("m_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 15)
+
+[node name="Vault_3_Crate_B" parent="VaultLane" instance=ExtResource("m_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 15)
+
+[node name="Vault_3_Crate_C" parent="VaultLane" instance=ExtResource("m_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 15)
+
+[node name="Vault_4_Wall100" parent="VaultLane" instance=ExtResource("m_wall_100")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 19)
+
+[node name="Vault_5_Wall050" parent="VaultLane" instance=ExtResource("m_wall_050")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 22)
+
+[node name="Vault_6_Crate_A" parent="VaultLane" instance=ExtResource("m_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 28)
+
+[node name="Vault_6_Crate_B" parent="VaultLane" instance=ExtResource("m_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 28)
+
+[node name="Vault_6_Crate_C" parent="VaultLane" instance=ExtResource("m_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 28)
+
+[node name="Vault_7_Wall100" parent="VaultLane" instance=ExtResource("m_wall_100")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 31)
+
+[node name="Vault_8_Wall100" parent="VaultLane" instance=ExtResource("m_wall_100")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 36)
+
+[node name="Sign" type="Label3D" parent="VaultLane"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 2)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 1, 1, 0.85)
+outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
+text = "VAULT LANE"
+font_size = 64
+outline_size = 14
+
+[node name="SlideGate" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 42)
+
+[node name="Post_L_Low" parent="SlideGate" instance=ExtResource("m_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, 0)
+
+[node name="Post_L_High" parent="SlideGate" instance=ExtResource("m_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 1, 0)
+
+[node name="Post_R_Low" parent="SlideGate" instance=ExtResource("m_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, 0)
+
+[node name="Post_R_High" parent="SlideGate" instance=ExtResource("m_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 1, 0)
+
+[node name="LowBeam" parent="SlideGate" instance=ExtResource("m_beam")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+
+[node name="Sign" type="Label3D" parent="SlideGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 1, 1, 0.85)
+outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
+text = "SLIDE GATE  1.05 m"
+font_size = 64
+outline_size = 14
+
+[node name="GapLine" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, 0)
+
+[node name="Step" parent="GapLine" instance=ExtResource("m_block_1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)
+
+[node name="Gap_0" parent="GapLine" instance=ExtResource("m_block_2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
+
+[node name="Gap_1_2m" parent="GapLine" instance=ExtResource("m_block_2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4)
+
+[node name="Gap_2_3m" parent="GapLine" instance=ExtResource("m_block_2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 11)
+
+[node name="Gap_3_4m" parent="GapLine" instance=ExtResource("m_block_2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 19)
+
+[node name="Gap_4_5m" parent="GapLine" instance=ExtResource("m_block_2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 28)
+
+[node name="Sign" type="Label3D" parent="GapLine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, -6)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 1, 1, 0.85)
+outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
+text = "GAP LINE  2 / 3 / 4 / 5 m"
+font_size = 64
+outline_size = 14
+
+[node name="Stairs" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 0, 42)
+
+[node name="Stair_1" parent="Stairs" instance=ExtResource("m_block_1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 0)
+
+[node name="Stair_2" parent="Stairs" instance=ExtResource("m_block_2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
+
+[node name="Stair_3" parent="Stairs" instance=ExtResource("m_block_3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 0)
+
+[node name="Stair_4" parent="Stairs" instance=ExtResource("m_block_4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 0)
+
+[node name="Sign" type="Label3D" parent="Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 6, 0)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 1, 1, 0.85)
+outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
+text = "STAIRS  1 - 4 m"
+font_size = 64
+outline_size = 14
+
+[node name="WallRun" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -37)
+
+[node name="A_Left_1" parent="WallRun" instance=ExtResource("m_wallrun_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, 2.5)
+
+[node name="A_Right" parent="WallRun" instance=ExtResource("m_wallrun_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 7.5)
+
+[node name="A_Left_2" parent="WallRun" instance=ExtResource("m_wallrun_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 2.5)
+
+[node name="B_Right" parent="WallRun" instance=ExtResource("m_wallrun_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, -2.5)
+
+[node name="B_Left_ToBlock" parent="WallRun" instance=ExtResource("m_wallrun_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -7.5)
+
+[node name="B_Block" parent="WallRun" instance=ExtResource("m_block_3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -5)
+
+[node name="Sign" type="Label3D" parent="WallRun"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 7.2, 0)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 1, 1, 0.85)
+outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
+text = "WALL RUN LANES"
+font_size = 64
+outline_size = 14
+
+[node name="TicTacCorner" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0, -6)
+
+[node name="CornerWall_North" parent="TicTacCorner" instance=ExtResource("m_wall_400")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="CornerWall_West" parent="TicTacCorner" instance=ExtResource("m_wall_400")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.5, 0, 2.5)
+
+[node name="Platform_3m" parent="TicTacCorner" instance=ExtResource("m_block_3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 1.5)
+
+[node name="Pillar_L" parent="TicTacCorner" instance=ExtResource("m_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.25, 0, 6.25)
+
+[node name="Pillar_R" parent="TicTacCorner" instance=ExtResource("m_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 0, 6.25)
+
+[node name="Sign" type="Label3D" parent="TicTacCorner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 8.8, 2)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 1, 1, 0.85)
+outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
+text = "TIC-TAC / WALL STEP"
+font_size = 64
+outline_size = 14
+
+[node name="RampBeam" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0, 30)
+
+[node name="Ramp" parent="RampBeam" instance=ExtResource("m_ramp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10)
+
+[node name="Block_A" parent="RampBeam" instance=ExtResource("m_block_2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4)
+
+[node name="BalanceBeam" parent="RampBeam" instance=ExtResource("m_beam")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 1.6, -2)
+
+[node name="Block_B" parent="RampBeam" instance=ExtResource("m_block_2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -8)
+
+[node name="Sign" type="Label3D" parent="RampBeam"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, 0)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 1, 1, 0.85)
+outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
+text = "RAMP + BALANCE BEAM  2 m"
+font_size = 64
+outline_size = 14
+
+[node name="House" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 30)
+
+[node name="House" parent="House" instance=ExtResource("m_house")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="RoofStep_Block" parent="House" instance=ExtResource("m_block_2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -6.5)
+
+[node name="RoofStep_Crate_A" parent="House" instance=ExtResource("m_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, -9)
+
+[node name="RoofStep_Crate_B" parent="House" instance=ExtResource("m_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0, -9)
+
+[node name="Sign" type="Label3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.5, 0)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 1, 1, 0.85)
+outline_modulate = Color(0.05, 0.08, 0.12, 0.8)
+text = "HOUSE"
+font_size = 64
+outline_size = 14
+
+[node name="KillZone" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -15, 0)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("scr_kill_zone")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="KillZone"]
+shape = SubResource("kill_zone_shape")
+
+[node name="Player" parent="." instance=ExtResource("s_player")]
+
+[node name="CameraRig" parent="." instance=ExtResource("s_camera_rig")]
+
+[node name="HUD" parent="." instance=ExtResource("s_hud")]

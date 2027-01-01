@@ -1,0 +1,165 @@
+{
+ "proto_concrete": {
+  "depth_m": 0.004,
+  "uv_m": 5.0,
+  "px": [
+   1024,
+   1024
+  ],
+  "files": {
+   "color": "/home/claude/game/assets/textures/proto_concrete_color.png",
+   "normal": "/home/claude/game/assets/textures/proto_concrete_normal.png",
+   "orm": "/home/claude/game/assets/textures/proto_concrete_orm.png",
+   "height": "/home/claude/game/assets/textures/proto_concrete_height.png",
+   "color_floor": "/home/claude/game/assets/textures/proto_concrete_floor_color.png"
+  },
+  "range": [
+   0.0,
+   0.9999999999992144
+  ]
+ },
+ "wood": {
+  "depth_m": 0.0025,
+  "uv_m": 1.0,
+  "px": [
+   1024,
+   1024
+  ],
+  "files": {
+   "color": "/home/claude/game/assets/textures/wood_color.png",
+   "normal": "/home/claude/game/assets/textures/wood_normal.png",
+   "orm": "/home/claude/game/assets/textures/wood_orm.png",
+   "height": "/home/claude/game/assets/textures/wood_height.png"
+  },
+  "range": [
+   0.0,
+   0.9999999999988968
+  ]
+ },
+ "plaster": {
+  "depth_m": 0.005,
+  "uv_m": 2.5,
+  "px": [
+   2048,
+   2048
+  ],
+  "files": {
+   "color": "/home/claude/game/assets/textures/plaster_color.png",
+   "normal": "/home/claude/game/assets/textures/plaster_normal.png",
+   "orm": "/home/claude/game/assets/textures/plaster_orm.png",
+   "height": "/home/claude/game/assets/textures/plaster_height.png"
+  },
+  "range": [
+   0.0,
+   0.999999999998994
+  ]
+ },
+ "stone": {
+  "depth_m": 0.009,
+  "uv_m": 1.0,
+  "px": [
+   1024,
+   1024
+  ],
+  "files": {
+   "color": "/home/claude/game/assets/textures/stone_color.png",
+   "normal": "/home/claude/game/assets/textures/stone_normal.png",
+   "orm": "/home/claude/game/assets/textures/stone_orm.png",
+   "height": "/home/claude/game/assets/textures/stone_height.png"
+  },
+  "range": [
+   0.0,
+   0.9999999999990081
+  ]
+ },
+ "roof_tile": {
+  "depth_m": 0.004,
+  "uv_m": 1.0,
+  "px": [
+   1024,
+   1024
+  ],
+  "files": {
+   "color": "/home/claude/game/assets/textures/roof_tile_color.png",
+   "normal": "/home/claude/game/assets/textures/roof_tile_normal.png",
+   "orm": "/home/claude/game/assets/textures/roof_tile_orm.png",
+   "height": "/home/claude/game/assets/textures/roof_tile_height.png"
+  },
+  "range": [
+   0.0,
+   0.9999999999989736
+  ]
+ },
+ "burlap": {
+  "depth_m": 0.0015,
+  "uv_m": 0.16,
+  "px": [
+   512,
+   512
+  ],
+  "files": {
+   "color": "/home/claude/game/assets/textures/burlap_color.png",
+   "normal": "/home/claude/game/assets/textures/burlap_normal.png",
+   "orm": "/home/claude/game/assets/textures/burlap_orm.png",
+   "height": "/home/claude/game/assets/textures/burlap_height.png"
+  },
+  "range": [
+   0.0,
+   0.9999999999988133
+  ]
+ },
+ "metal": {
+  "depth_m": 0.0008,
+  "uv_m": 0.5,
+  "px": [
+   512,
+   512
+  ],
+  "files": {
+   "color": "/home/claude/game/assets/textures/metal_color.png",
+   "normal": "/home/claude/game/assets/textures/metal_normal.png",
+   "orm": "/home/claude/game/assets/textures/metal_orm.png",
+   "height": "/home/claude/game/assets/textures/metal_height.png"
+  },
+  "range": [
+   0.0,
+   0.9999999999986301
+  ]
+ },
+ "dummy_torso": {
+  "depth_m": 0.002,
+  "uv_m": 1.44,
+  "px": [
+   1024,
+   512
+  ],
+  "files": {
+   "color": "/home/claude/game/assets/textures/dummy_torso_color.png",
+   "normal": "/home/claude/game/assets/textures/dummy_torso_normal.png",
+   "orm": "/home/claude/game/assets/textures/dummy_torso_orm.png",
+   "height": "/home/claude/game/assets/textures/dummy_torso_height.png"
+  },
+  "range": [
+   0.0,
+   0.9999999999989999
+  ]
+ },
+ "shield": {
+  "depth_m": 0.003,
+  "uv_m": 0.5,
+  "px": [
+   512,
+   512
+  ],
+  "files": {
+   "color": "/home/claude/game/assets/textures/shield_color.png",
+   "normal": "/home/claude/game/assets/textures/shield_normal.png",
+   "orm": "/home/claude/game/assets/textures/shield_orm.png",
+   "height": "/home/claude/game/assets/textures/shield_height.png"
+  },
+  "range": [
+   0.0,
+   0.9999999999989999
+  ]
+ }
+}

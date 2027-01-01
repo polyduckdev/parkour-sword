@@ -1,0 +1,181 @@
+class_name PosePolish
+extends SkeletonModifier3D
+## Animation quality without input lag (see docs/ANIMATION.md).
+## 1. Inertialization (D. Bollo, Gears of War 4): a new clip is shown at once; only the remaining pose difference and
+##    its velocity are faded out. The old clip is not blended in, so the reaction starts on the very next frame.
+## 2. Foot lock: a planted foot stays where it touched the ground, solved with two-bone IK, so feet do not slide.
+## 3. Secondary motion: head and chest follow the body's acceleration with a damped spring.
+
+const HALF_LIFE := 0.055
+## Feet further than this from their locked point are released (m).
+const LOCK_BREAK := 0.16
+
+var player: Player
+var _bones := PackedInt32Array()
+var _last: Array[Quaternion] = []
+var _last2: Array[Quaternion] = []
+var _off: Array[Vector3] = []      # remaining rotation offset (rotation vector)
+var _off_v: Array[Vector3] = []
+var _hips := -1
+var _hip_last := Vector3.ZERO
+var _hip_off := Vector3.ZERO
+var _hip_off_v := Vector3.ZERO
+var _last_dt := 1.0 / 60.0
+var _trigger := false
+var _have := 0
+var _legs: Array = []
+var _lag := Vector3.ZERO
+var _lag_v := Vector3.ZERO
+var _prev_vel := Vector3.ZERO
+var _chest := -1
+var _head := -1
+
+
+func setup(p: Player) -> void:
+	player = p
+	var sk := get_skeleton()
+	for b in sk.get_bone_count():
+		var n := sk.get_bone_name(b).replace("_", ".")
+		if n.split(".").size() == 3 or n.begins_with("Weapon") or n.begins_with("Sheath") or n.begins_with("Phone") or n == "Root":
+			continue
+		_bones.append(b)
+		_last.append(Quaternion.IDENTITY)
+		_last2.append(Quaternion.IDENTITY)
+		_off.append(Vector3.ZERO)
+		_off_v.append(Vector3.ZERO)
+	_hips = ClothSim.find_bone(sk, "Hips")
+	_chest = ClothSim.find_bone(sk, "Chest")
+	_head = ClothSim.find_bone(sk, "Head")
+	for s: String in ["L", "R"]:
+		_legs.append({"up": ClothSim.find_bone(sk, "UpperLeg." + s), "low": ClothSim.find_bone(sk, "LowerLeg." + s), "foot": ClothSim.find_bone(sk, "Foot." + s), "locked": false, "pos": Vector3.ZERO, "w": 0.0, "err": Vector3.ZERO})
+
+
+## Call when a different clip starts.
+func transition() -> void:
+	_trigger = true
+
+
+func reset() -> void:
+	_have = 0
+	_trigger = false
+	for i in _off.size():
+		_off[i] = Vector3.ZERO
+		_off_v[i] = Vector3.ZERO
+	_hip_off = Vector3.ZERO
+	_hip_off_v = Vector3.ZERO
+	for l: Dictionary in _legs:
+		l.locked = false
+		l.w = 0.0
+
+
+static func _to_vec(q: Quaternion) -> Vector3:
+	if q.w < 0.0:
+		q = -q
+	var s := Vector3(q.x, q.y, q.z)
+	var l := s.length()
+	return s * 2.0 if l < 0.0001 else s / l * (2.0 * atan2(l, q.w))
+
+
+static func _to_quat(v: Vector3) -> Quaternion:
+	var a := v.length()
+	return Quaternion.IDENTITY if a < 0.00001 else Quaternion(v / a, a)
+
+
+func _process_modification_with_delta(dt: float) -> void:
+	var sk := get_skeleton()
+	if sk == null or player == null or dt <= 0.0:
+		return
+	_inertialize(sk, dt)
+	_secondary(sk, dt)
+	_feet(sk, dt)
+
+
+func _inertialize(sk: Skeleton3D, dt: float) -> void:
+	var start := _trigger and _have >= 2
+	_trigger = false
+	# critically damped decay of offset and velocity
+	var y := 1.3862944 / HALF_LIFE
+	var e := exp(-y * dt)
+	for i in _bones.size():
+		var q := sk.get_bone_pose_rotation(_bones[i]).normalized()
+		if start:
+			_off[i] = _to_vec(_last[i] * q.inverse())
+			_off_v[i] = (_to_vec(_last[i] * _last2[i].inverse()) / _last_dt).limit_length(12.0)
+		var j := _off_v[i] + _off[i] * y
+		_off[i] = e * (_off[i] + j * dt)
+		_off_v[i] = e * (_off_v[i] - j * y * dt)
+		var out := (_to_quat(_off[i]) * q).normalized()
+		sk.set_bone_pose_rotation(_bones[i], out)
+		_last2[i] = _last[i]
+		_last[i] = out
+	var hp := sk.get_bone_pose_position(_hips)
+	if start:
+		_hip_off = (_hip_last - hp).limit_length(0.7)
+		_hip_off_v = Vector3.ZERO
+	var jh := _hip_off_v + _hip_off * y
+	_hip_off = e * (_hip_off + jh * dt)
+	_hip_off_v = e * (_hip_off_v - jh * y * dt)
+	_hip_last = hp + _hip_off
+	sk.set_bone_pose_position(_hips, _hip_last)
+	_last_dt = dt
+	_have = mini(_have + 1, 2)
+
+
+func _secondary(sk: Skeleton3D, dt: float) -> void:
+	# the upper body lags a little behind changes of speed, then swings back
+	var acc := (player.velocity - _prev_vel) / dt
+	_prev_vel = player.velocity
+	var target := (sk.global_basis.orthonormalized().inverse() * acc).limit_length(30.0) * 0.0035
+	_lag_v += ((target - _lag) * 190.0 - _lag_v * 17.0) * minf(dt, 0.033)
+	_lag += _lag_v * minf(dt, 0.033)
+	var v := Vector3(-_lag.z - _lag.y * 0.6, 0.0, _lag.x).limit_length(0.16)
+	sk.set_bone_pose_rotation(_chest, sk.get_bone_pose_rotation(_chest) * _to_quat(v * 0.6))
+	sk.set_bone_pose_rotation(_head, sk.get_bone_pose_rotation(_head) * _to_quat(v * -0.5))
+
+
+func _feet(sk: Skeleton3D, dt: float) -> void:
+	var on := player.state == Player.St.GROUND and player.hspeed < 7.0 and player.is_on_floor()
+	var xf := sk.get_global_transform_interpolated()
+	var inv := xf.affine_inverse()
+	var ground := player.global_position.y
+	for l: Dictionary in _legs:
+		var foot := sk.get_bone_global_pose(l.foot)
+		var wp := xf * foot.origin
+		var rest_h := sk.get_bone_global_rest(l.foot).origin.y
+		var planted: bool = on and wp.y - ground < rest_h + 0.025
+		if planted and not l.locked:
+			l.locked = true
+			l.pos = wp + (l.err as Vector3)
+		if l.locked and (not planted or wp.distance_to(l.pos) > LOCK_BREAK):
+			l.locked = false
+		# the correction itself is smoothed, so locking and releasing never pops
+		var want: Vector3 = (l.pos - wp) if l.locked else Vector3.ZERO
+		want.y = 0.0
+		l.err = want if l.locked else (l.err as Vector3) * exp(-16.0 * dt)
+		if (l.err as Vector3).length_squared() > 0.000004:
+			_two_bone(sk, l, inv * (wp + l.err), foot.basis)
+
+
+func _two_bone(sk: Skeleton3D, l: Dictionary, target: Vector3, foot_basis: Basis) -> void:
+	var up := sk.get_bone_global_pose(l.up)
+	var low := sk.get_bone_global_pose(l.low)
+	var a := up.origin
+	var k := low.origin
+	var f := sk.get_bone_global_pose(l.foot).origin
+	var l1 := a.distance_to(k)
+	var l2 := k.distance_to(f)
+	var d := clampf(a.distance_to(target), absf(l1 - l2) + 0.01, l1 + l2 - 0.004)
+	var dir := (target - a).normalized()
+	var pole := (k - a) - dir * (k - a).dot(dir)
+	if pole.length_squared() < 0.000001:
+		pole = Vector3(0, 0, 1)
+	pole = pole.normalized()
+	var x := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+	var knee := a + dir * x + pole * sqrt(maxf(l1 * l1 - x * x, 0.0))
+	up.basis = Basis(Quaternion((k - a).normalized(), (knee - a).normalized())) * up.basis
+	sk.set_bone_global_pose(l.up, up)
+	low = sk.get_bone_global_pose(l.low)
+	var shin := (sk.get_bone_global_pose(l.foot).origin - low.origin).normalized()
+	low.basis = Basis(Quaternion(shin, (a + dir * d - low.origin).normalized())) * low.basis
+	sk.set_bone_global_pose(l.low, low)
+	sk.set_bone_global_pose(l.foot, Transform3D(foot_basis, sk.get_bone_global_pose(l.foot).origin))

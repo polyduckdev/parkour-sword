@@ -1,0 +1,174 @@
+{
+ "bark": {
+  "height": "res://assets/textures/stone_height.png",
+  "depth_m": 0.0045,
+  "uv_metres": 0.5
+ },
+ "burlap": {
+  "height": "res://assets/textures/dummy_torso_height.png",
+  "depth_m": 0.002,
+  "uv_metres": 1.44,
+  "note": "unique (non tiling) unwrap, UV 0..1 covers the part once"
+ },
+ "burlap_patch": {
+  "height": "res://assets/textures/burlap_height.png",
+  "depth_m": 0.0015,
+  "uv_metres": 0.16
+ },
+ "burlap_plain": {
+  "height": "res://assets/textures/burlap_height.png",
+  "depth_m": 0.0015,
+  "uv_metres": 0.16
+ },
+ "mortar": {
+  "height": "res://assets/textures/plaster_height.png",
+  "depth_m": 0.005,
+  "uv_metres": 2.5
+ },
+ "plaster": {
+  "height": "res://assets/textures/plaster_height.png",
+  "depth_m": 0.005,
+  "uv_metres": 2.5
+ },
+ "proto_accent": {
+  "height": "res://assets/textures/proto_concrete_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 5.0
+ },
+ "proto_dark": {
+  "height": "res://assets/textures/proto_concrete_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 5.0
+ },
+ "proto_floor": {
+  "height": "res://assets/textures/proto_concrete_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 5.0
+ },
+ "proto_grid": {
+  "height": "res://assets/textures/proto_concrete_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 5.0
+ },
+ "proto_trim": {
+  "height": "res://assets/textures/proto_concrete_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 5.0
+ },
+ "roof_tile_a": {
+  "height": "res://assets/textures/roof_tile_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 1.0
+ },
+ "roof_tile_b": {
+  "height": "res://assets/textures/roof_tile_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 1.0
+ },
+ "roof_tile_c": {
+  "height": "res://assets/textures/roof_tile_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 1.0
+ },
+ "rope": {
+  "height": "res://assets/textures/burlap_height.png",
+  "depth_m": 0.00075,
+  "uv_metres": 0.08
+ },
+ "shield_paint": {
+  "height": "res://assets/textures/shield_height.png",
+  "depth_m": 0.003,
+  "uv_metres": 0.5,
+  "note": "unique (non tiling) unwrap, UV 0..1 covers the part once"
+ },
+ "stone_a": {
+  "height": "res://assets/textures/stone_height.png",
+  "depth_m": 0.009,
+  "uv_metres": 1.0
+ },
+ "stone_b": {
+  "height": "res://assets/textures/stone_height.png",
+  "depth_m": 0.009,
+  "uv_metres": 1.0
+ },
+ "stone_c": {
+  "height": "res://assets/textures/stone_height.png",
+  "depth_m": 0.009,
+  "uv_metres": 1.0
+ },
+ "stripe_050": {
+  "height": "res://assets/textures/proto_concrete_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 5.0
+ },
+ "stripe_100": {
+  "height": "res://assets/textures/proto_concrete_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 5.0
+ },
+ "stripe_150": {
+  "height": "res://assets/textures/proto_concrete_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 5.0
+ },
+ "stripe_200": {
+  "height": "res://assets/textures/proto_concrete_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 5.0
+ },
+ "stripe_250": {
+  "height": "res://assets/textures/proto_concrete_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 5.0
+ },
+ "stripe_300": {
+  "height": "res://assets/textures/proto_concrete_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 5.0
+ },
+ "stripe_400": {
+  "height": "res://assets/textures/proto_concrete_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 5.0
+ },
+ "stripe_600": {
+  "height": "res://assets/textures/proto_concrete_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 5.0
+ },
+ "stripe_800": {
+  "height": "res://assets/textures/proto_concrete_height.png",
+  "depth_m": 0.004,
+  "uv_metres": 5.0
+ },
+ "wood_beam": {
+  "height": "res://assets/textures/wood_height.png",
+  "depth_m": 0.0025,
+  "uv_metres": 1.0
+ },
+ "wood_dark": {
+  "height": "res://assets/textures/wood_height.png",
+  "depth_m": 0.0025,
+  "uv_metres": 1.0
+ },
+ "wood_endgrain": {
+  "height": "res://assets/textures/stone_height.png",
+  "depth_m": 0.0054,
+  "uv_metres": 0.6
+ },
+ "wood_light": {
+  "height": "res://assets/textures/wood_height.png",
+  "depth_m": 0.0025,
+  "uv_metres": 1.0
+ },
+ "wood_old": {
+  "height": "res://assets/textures/wood_height.png",
+  "depth_m": 0.0025,
+  "uv_metres": 1.0
+ },
+ "wood_plank": {
+  "height": "res://assets/textures/wood_height.png",
+  "depth_m": 0.0025,
+  "uv_metres": 1.0
+ }
+}

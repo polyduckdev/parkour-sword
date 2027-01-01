@@ -1,0 +1,14 @@
+.godot/
+build/
+override.cfg
+__pycache__/
+*.blend1
+blender/out_*/
+blender/renders/
+blender/weapons/renders/
+blender/weapons/tmp/
+blender/weapons/tex/
+blender/textures/
+blender/*.blend
+blender/weapons/*.blend
+!blender/environment.blend

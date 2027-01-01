@@ -1,0 +1,2296 @@
+"""Player animations for the parkour + sword game (Blender 5.x, headless bpy).
+
+    import animations
+    animations.build_all(arm)           # arm = rig_spec.build_armature(); creates all actions + one NLA track per clip
+    bpy.ops.export_scene.gltf(filepath=..., **animations.export_settings())
+    animations.CLIPS                    # name -> dict(duration=seconds, loop=bool, frames=int, ...)
+
+All clips: 30 fps, frame 0 start, no root motion (Root is never keyed; Sheath.L and the cloth chains are never keyed).
+Every other bone is keyed on EVERY frame (poses are solved per frame by a small FK/IK solver in this file and baked).
+
+Authoring coordinates ("LFU"): (left, forward, up) in metres relative to the armature origin, i.e. Blender (x, -y, z).
+Angles in degrees: pitch + = nose down / lean forward, yaw + = turn to the character's left, roll + = top leans left.
+"""
+import bpy, math, os, sys
+import numpy as np
+from mathutils import Vector, Quaternion, Matrix
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+import rig_spec
+
+FPS = 30
+
+# --------------------------------------------------------------------------------------------------------------------
+# Clip table.  (name, frames, loop, sword_in_hand, extra-info)
+# --------------------------------------------------------------------------------------------------------------------
+_DEFS = []
+CLIPS = {}
+_FUNCS = {}
+
+
+def _clip(name, frames, loop, sword=False, **info):
+    """Decorator registering a clip. The function returns either fn(frame)->pose or a KeyClip."""
+    def deco(fn):
+        _DEFS.append(name)
+        d = dict(duration=round(frames / FPS, 4), loop=loop, frames=frames, sword=sword)
+        d.update(info)
+        CLIPS[name] = d
+        _FUNCS[name] = fn
+        return fn
+    return deco
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Math helpers
+# --------------------------------------------------------------------------------------------------------------------
+def rx(d): return Quaternion((1, 0, 0), math.radians(d))
+def ry(d): return Quaternion((0, 1, 0), math.radians(d))
+def rz(d): return Quaternion((0, 0, 1), math.radians(d))
+
+
+def eul(v):
+    """(pitch, yaw, roll) degrees -> quaternion in armature axes."""
+    return rz(v[1]) @ rx(v[0]) @ ry(v[2])
+
+
+def V(p): return Vector((p[0], -p[1], p[2]))          # LFU -> Blender
+def Vi(v): return (v[0], -v[1], v[2])                 # Blender -> LFU
+def clamp(x, a, b): return a if x < a else b if x > b else x
+def smooth(x): x = clamp(x, 0.0, 1.0); return x * x * (3 - 2 * x)
+
+
+def qcols(x, y, z):
+    return Matrix((x, y, z)).transposed().to_quaternion()
+
+
+class Xf:
+    """Rigid transform p -> q@p + t."""
+    __slots__ = ("q", "t")
+
+    def __init__(self, q, t): self.q = q; self.t = t
+    def ap(self, p): return self.q @ p + self.t
+    def inv_ap(self, p): return self.q.inverted() @ (p - self.t)
+    def child(self, D, h): return Xf(self.q @ D, self.q @ (h - D @ h) + self.t)
+
+
+class Dual(tuple):
+    """Limb target given in both spaces: (world_value, local_value, local_weight)."""
+    pass
+
+
+class Track:
+    """Cubic Hermite (Catmull-Rom tangents, per-key tangent scale) through (t, value[, tan]) keys; optional period."""
+
+    def __init__(self, keys, period=None, ends=(0.0, 0.0)):
+        keys = sorted(keys, key=lambda k: k[0])
+        self.t = np.array([k[0] for k in keys], float)
+        self.v = np.array([np.atleast_1d(np.array(k[1], float)) for k in keys])
+        tan = np.array([k[2] if len(k) > 2 else 1.0 for k in keys], float)
+        self.period = period
+        n = len(keys)
+        m = np.zeros_like(self.v)
+        if n > 1:
+            for i in range(n):
+                if period:
+                    ip, ix = (i - 1) % n, (i + 1) % n
+                    tp = self.t[ip] - (period if i == 0 else 0)
+                    tn = self.t[ix] + (period if i == n - 1 else 0)
+                    m[i] = (self.v[ix] - self.v[ip]) / (tn - tp)
+                elif i == 0:
+                    m[i] = ends[0] * (self.v[1] - self.v[0]) / (self.t[1] - self.t[0])
+                elif i == n - 1:
+                    m[i] = ends[1] * (self.v[-1] - self.v[-2]) / (self.t[-1] - self.t[-2])
+                else:
+                    m[i] = (self.v[i + 1] - self.v[i - 1]) / (self.t[i + 1] - self.t[i - 1])
+            m *= tan[:, None]
+        self.m = m
+
+    def __call__(self, t):
+        n = len(self.t)
+        if n == 1:
+            return self.v[0]
+        if self.period:
+            P = self.period
+            t = (t - self.t[0]) % P + self.t[0]
+            i0 = int(np.searchsorted(self.t, t, side='right') - 1)
+            i1 = (i0 + 1) % n
+            t0 = self.t[i0]; t1 = self.t[i1] + (P if i1 == 0 else 0)
+        else:
+            if t <= self.t[0]: return self.v[0]
+            if t >= self.t[-1]: return self.v[-1]
+            i0 = int(np.searchsorted(self.t, t, side='right') - 1); i1 = i0 + 1
+            t0 = self.t[i0]; t1 = self.t[i1]
+        dt = t1 - t0; u = (t - t0) / dt; u2 = u * u; u3 = u2 * u
+        return ((2 * u3 - 3 * u2 + 1) * self.v[i0] + (u3 - 2 * u2 + u) * dt * self.m[i0]
+                + (-2 * u3 + 3 * u2) * self.v[i1] + (u3 - u2) * dt * self.m[i1])
+
+
+def pcurve(ph, pts):
+    """Periodic curve over phase 0..1 through (phase, value[, tan]) points."""
+    key = id(pts)
+    tr = pcurve._c.get(key)
+    if tr is None:
+        tr = pcurve._c[key] = Track(pts, period=1.0)
+    v = tr(ph % 1.0)
+    return float(v[0]) if len(v) == 1 else v
+pcurve._c = {}
+
+# --------------------------------------------------------------------------------------------------------------------
+# Rig constants (from rig_spec)
+# --------------------------------------------------------------------------------------------------------------------
+_TBL = rig_spec.bone_table()
+HEAD = {n: Vector(v[1]) for n, v in _TBL.items()}
+NO_KEY = {"Root", "Sheath.L", "Phone.L"} | set(rig_spec.cloth_bone_names() if hasattr(rig_spec, "cloth_bone_names") else [])
+KEYED = [n for n in _TBL if n not in NO_KEY]
+L_UL = (HEAD["LowerLeg.L"] - HEAD["UpperLeg.L"]).length      # 0.44
+L_LL = (HEAD["Foot.L"] - HEAD["LowerLeg.L"]).length          # 0.43
+L_UA = (HEAD["LowerArm.L"] - HEAD["UpperArm.L"]).length      # 0.28
+L_LA = (HEAD["Hand.L"] - HEAD["LowerArm.L"]).length          # 0.26
+ANK_H = HEAD["Foot.L"].z                                     # 0.09
+GRIP_OFF = HEAD["Weapon.R"] - HEAD["Hand.R"]                 # wrist -> grip centre (rest, Blender axes)
+PHONE_OFF = HEAD.get("Phone.L", Vector((0.775, 0, 1.415))) - HEAD["Hand.L"]
+BALL = Vector((0, -0.14, -0.07))                             # ankle -> toe bone head
+SOLE_BALL = Vector((0, -0.15, -ANK_H))
+SOLE_HEEL = Vector((0, 0.05, -ANK_H))
+BLADE_LEN = 0.95
+if hasattr(rig_spec, "SHEATH_DIR"):
+    _sd = Vector(rig_spec.SHEATH_DIR).normalized()
+else:
+    _sd = Vector((0.05, 0.42, -0.9)).normalized()
+SHEATH_HEAD = HEAD.get("Sheath.L", Vector((0.18, -0.02, 1.06)))
+
+# Default / neutral pose parameters. Everything is a tuple so it can be interpolated.
+BASE = dict(
+    g_rot=(0, 0, 0), g_piv=(0, 0, 1.0), g_pos=(0, 0, 0), floor=(0,),
+    hips=(0, 0, 0), hips_rot=(0, 0, 0), spine=(0, 0, 0), chest=(0, 0, 0), neck=(0, 0, 0), head=(0, 0, 0),
+    lsh=(0, 0), rsh=(0, 0), sword=(0,),
+    lhand=(0.27, 0.04, 0.95), lhand_sp=(1,), lelbow=(0.5, -1, -0.3), lhand_rot=(0, 0, 0),
+    rhand=(-0.27, 0.04, 0.95), rhand_sp=(1,), relbow=(-0.5, -1, -0.3), rhand_rot=(0, 0, 0),
+    rblade=(-0.1, 0.87, -0.48), redge=(0, 0, 1), redge_w=(0,),
+    lpalm=(0, -1, 0), lthumb=(0, 0, 1), labs=(0,),
+    lhab=(0,), lfing=(0, 1, 0), lhn=(0, 0, -1), rhab=(0,), rfing=(0, 1, 0), rhn=(0, 0, -1),
+    lfoot=(0.10, 0, 0), lfoot_sp=(0,), lfoot_rot=(0, 0, 0), lknee=(0.12, 1, 0.15), ltoe=(0,),
+    rfoot=(-0.10, 0, 0), rfoot_sp=(0,), rfoot_rot=(0, 0, 0), rknee=(-0.12, 1, 0.15), rtoe=(0,),
+)
+# spatial params: name -> (parent bone, space-weight param, kind)
+SPATIAL = dict(
+    lfoot=("Hips", "lfoot_sp", "p"), rfoot=("Hips", "rfoot_sp", "p"),
+    lknee=("Hips", "lfoot_sp", "d"), rknee=("Hips", "rfoot_sp", "d"),
+    lhand=("Chest", "lhand_sp", "p"), rhand=("Chest", "rhand_sp", "p"),
+    lelbow=("Chest", "lhand_sp", "d"), relbow=("Chest", "rhand_sp", "d"),
+    rblade=("Chest", "rhand_sp", "d"), redge=("Chest", "rhand_sp", "d"),
+    lpalm=("Chest", "lhand_sp", "d"), lthumb=("Chest", "lhand_sp", "d"),
+)
+BODY = ("g_rot", "g_piv", "g_pos", "hips", "hips_rot", "spine", "chest")
+
+
+def P(base=None, **kw):
+    """Pose = copy of base (default BASE) with overrides; scalars become 1-tuples."""
+    d = dict(BASE if base is None else base)
+    for k, v in kw.items():
+        if k not in BASE:
+            raise KeyError(k)
+        d[k] = (v,) if isinstance(v, (int, float)) else (v if isinstance(v, Dual) else tuple(v))
+    return d
+
+
+def mirror(p):
+    """Left/right mirrored pose (only meaningful for sword=0 poses)."""
+    out = dict(p)
+    def mx(v):
+        if isinstance(v, Dual): return Dual((mx(v[0]), mx(v[1]), v[2]))
+        return (-v[0],) + tuple(v[1:])
+    def me(v): return (v[0], -v[1], -v[2])
+    for k in ("g_rot", "hips_rot", "spine", "chest", "neck", "head"):
+        out[k] = me(p[k])
+    for k in ("g_piv", "g_pos", "hips"):
+        out[k] = mx(p[k])
+    for a, b in (("l", "r"), ("r", "l")):
+        for nm in ("hand", "elbow", "foot", "knee"):
+            out[a + nm] = mx(p[b + nm])
+        out[a + "foot_rot"] = me(p[b + "foot_rot"])
+        for nm in ("hand_sp", "hand_rot", "foot_sp", "toe", "sh", "hab"):
+            out[a + nm] = p[b + nm]
+        for nm in ("fing", "hn"):
+            out[a + nm] = mx(p[b + nm])
+    return out
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Solver: pose dict -> per-bone delta rotations (relative to parent, expressed in armature rest axes)
+# --------------------------------------------------------------------------------------------------------------------
+def _body(Pp):
+    gq = eul(Pp["g_rot"]); c = V(Pp["g_piv"])
+    G = Xf(gq, c - gq @ c + V(Pp["g_pos"]))
+    hq = eul(Pp["hips_rot"]); hh = HEAD["Hips"]
+    q = gq @ hq
+    A = {"Hips": Xf(q, G.ap(hh + V(Pp["hips"])) - q @ hh)}
+    D = {"Hips": q}
+    for b, par in (("Spine", "Hips"), ("Chest", "Spine")):
+        d = eul(Pp[b.lower()]); D[b] = d; A[b] = A[par].child(d, HEAD[b])
+    return G, gq, A, D
+
+
+def _two_bone(S, W, pole, L1, L2, soft=0.03):
+    d = W - S
+    dist = d.length
+    tot = L1 + L2
+    ratio = dist / tot
+    maxr = tot * 0.9995
+    da = maxr * (1 - soft)
+    if dist > da:
+        dc = da + (maxr - da) * (1 - math.exp(-(dist - da) / (maxr - da)))
+    else:
+        dc = max(dist, abs(L1 - L2) + 0.03)
+    dirn = d / dist if dist > 1e-6 else Vector((0, 0, -1))
+    Wc = S + dirn * dc
+    perp = pole - dirn * pole.dot(dirn)
+    if perp.length < 1e-4:
+        perp = dirn.orthogonal()
+    perp.normalize()
+    a = (L1 * L1 - L2 * L2 + dc * dc) / (2 * dc)
+    h = math.sqrt(max(L1 * L1 - a * a, 0.0))
+    E = S + dirn * a + perp * h
+    s = perp.cross(dirn)
+    d1 = (E - S).normalized(); d2 = (Wc - E).normalized()
+    return E, Wc, d1, d2, s, ratio
+
+
+def _sword_hand(Rl, f, b, edge, ew):
+    bias = Rl @ Vector((0, 1, 0))
+    fb = f + 0.12 * bias
+    if ew > 0:
+        fb = fb * (1 - ew) + edge * ew
+    hh = fb - b * fb.dot(b)
+    if hh.length < 1e-5:
+        hh = bias - b * bias.dot(b)
+    hh.normalize()
+    phi = math.degrees(f.angle(b))
+    total = 90.0 - phi
+    dg = clamp(0.55 * total, -12.0, 50.0)
+    r = math.radians(dg)
+    h = math.sin(r) * b + math.cos(r) * hh
+    n = h.cross(b).normalized()
+    Rh = qcols(-h, n.cross(-h), n)
+    return Rh, dg, math.degrees(f.angle(h))
+
+
+def _seg_dist(p1, q1, p2, q2):
+    """Min distance between segments p1q1 and p2q2."""
+    d1 = q1 - p1; d2 = q2 - p2; r = p1 - p2
+    a = d1.dot(d1); e = d2.dot(d2); f = d2.dot(r)
+    if a <= 1e-9 and e <= 1e-9: return r.length
+    if a <= 1e-9:
+        s = 0.0; t = clamp(f / e, 0, 1)
+    else:
+        c = d1.dot(r)
+        if e <= 1e-9:
+            t = 0.0; s = clamp(-c / a, 0, 1)
+        else:
+            b = d1.dot(d2); den = a * e - b * b
+            s = clamp((b * f - c * e) / den, 0, 1) if den > 1e-9 else 0.0
+            t = (b * s + f) / e
+            if t < 0: t = 0.0; s = clamp(-c / a, 0, 1)
+            elif t > 1: t = 1.0; s = clamp((b - c) / a, 0, 1)
+    return ((p1 + d1 * s) - (p2 + d2 * t)).length
+
+
+def solve(Pp, st=None):
+    """Returns dict(D={bone: quat}, loc=Vector hips offset, pts={...}, diag={...})."""
+    if st is None:
+        st = {}
+    G, gq, A, D = _body(Pp)
+    for b, par in (("Neck", "Chest"), ("Head", "Neck")):
+        d = eul(Pp[b.lower()]); D[b] = d; A[b] = A[par].child(d, HEAD[b])
+    pts = {}; diag = {}
+
+    def spw(nm):
+        v = Pp[nm]
+        if isinstance(v, Dual): return v[2]
+        return clamp(Pp[SPATIAL[nm][1]][0], 0.0, 1.0)
+
+    def rp(nm, floor0=False):
+        v = Pp[nm]; par = SPATIAL[nm][0]
+        if isinstance(v, Dual):
+            w_, l_, s = v
+        else:
+            w_ = l_ = v; s = spw(nm)
+        if floor0 and w_[2] < 0 and not Pp.get("nofloor"):
+            w_ = (w_[0], w_[1], 0.0)
+        if s <= 0: return G.ap(V(w_))
+        if s >= 1: return A[par].ap(V(l_))
+        return G.ap(V(w_)).lerp(A[par].ap(V(l_)), s)
+
+    def rd(nm):
+        v = Pp[nm]; par = SPATIAL[nm][0]
+        if isinstance(v, Dual):
+            w_, l_, s = v
+        else:
+            w_ = l_ = v; s = spw(nm)
+        a = gq @ V(w_); b = A[par].q @ V(l_)
+        r = a if s <= 0 else b if s >= 1 else a.lerp(b, s)
+        if r.length < 1e-6: r = b if b.length > 1e-6 else Vector((0, -1, 0))
+        return r.normalized()
+
+    # ---- legs
+    for sd in ("l", "r"):
+        B = ".L" if sd == "l" else ".R"
+        w = spw(sd + "foot")
+        sole = rp(sd + "foot", floor0=True)
+        fq = gq.slerp(A["Hips"].q, w)
+        er = Pp[sd + "foot_rot"]
+        Rf = fq @ eul(er)
+        ank = sole + fq @ Vector((0, 0, ANK_H))
+        if w < 1:
+            off = SOLE_BALL if er[0] > 0 else SOLE_HEEL
+            ank = ank + (fq @ (rz(er[1]) @ off) - Rf @ off) * (1 - w)
+        H = A["Hips"].ap(HEAD["UpperLeg" + B])
+        E, Wc, d1, d2, s, ratio = _two_bone(H, ank, rd(sd + "knee"), L_UL, L_LL)
+        Ru = qcols(s, (-d1).cross(s), -d1); Rl = qcols(s, (-d2).cross(s), -d2)
+        D["UpperLeg" + B] = A["Hips"].q.inverted() @ Ru
+        D["LowerLeg" + B] = Ru.inverted() @ Rl
+        D["Foot" + B] = Rl.inverted() @ Rf
+        ball = Wc + Rf @ BALL
+        fw = Rf @ Vector((0, -1, 0))
+        pg = math.degrees(math.asin(clamp(-fw.z, -1, 1)))
+        surf = Pp.get("surf_" + sd, -9.0 if Pp.get("nofloor") else 0.0)
+        beta = pg - math.degrees(math.asin(clamp((ball.z - surf - 0.02) / 0.08, -1, 1)))
+        beta = max(clamp(beta, 0, 70), clamp(0.35 * (pg - 10), 0, 22)) + Pp[sd + "toe"][0]     # relaxed toes keep some bend
+        D["Toes" + B] = rx(-beta)
+        Rt = Rf @ rx(-beta)
+        pts[sd + "hip"] = H; pts[sd + "knee"] = E; pts[sd + "ank"] = Wc
+        pts[sd + "heel"] = Wc + Rf @ SOLE_HEEL; pts[sd + "ball"] = Wc + Rf @ Vector((0, -0.14, -ANK_H))
+        pts[sd + "tip"] = ball + Rt @ Vector((0, -0.09, -0.02))
+        diag[sd + "leg"] = ratio
+        diag[sd + "kneebend"] = math.degrees(d1.angle(d2))
+
+    # ---- arms
+    sword = Pp["sword"][0] >= 0.5
+    for sd, sg in (("l", 1), ("r", -1)):
+        B = ".L" if sd == "l" else ".R"
+        tgt = rp(sd + "hand")
+        pole = rd(sd + "elbow")
+        S0 = A["Chest"].ap(HEAD["UpperArm" + B])
+        v = A["Chest"].q.inverted() @ (tgt - S0)
+        el = math.degrees(math.atan2(v.z, math.hypot(v.x, v.y)))
+        az = math.degrees(math.atan2(-v.y, sg * v.x))
+        if az < -120: az = -120 - (az + 120) * 2      # arm behind the back: fade instead of flipping
+        up = clamp(0.35 * (el + 15), 0, 28) + Pp[sd + "sh"][0]
+        fwd = clamp(0.18 * az, -10, 14) * max(math.cos(math.radians(el)), 0) + Pp[sd + "sh"][1]
+        Dsh = ry(-sg * up) @ rz(-sg * fwd)
+        D["Shoulder" + B] = Dsh
+        Ash = A["Chest"].child(Dsh, HEAD["Shoulder" + B])
+        S = Ash.ap(HEAD["UpperArm" + B])
+        if sd == "r" and sword:
+            b = rd("rblade"); edge = rd("redge"); ew = clamp(Pp["redge_w"][0], 0, 1)
+            W = tgt
+            for _ in range(6):
+                E, Wc, d1, d2, s, ratio = _two_bone(S, W, pole, L_UA, L_LA)
+                Rl = qcols(-d2, s.cross(-d2), s)
+                Rh, dg, wr = _sword_hand(Rl, d2, b, edge, ew)
+                W = tgt - Rh @ GRIP_OFF
+            Ru = qcols(-d1, s.cross(-d1), s)
+            D["Weapon.R"] = rz(-dg)
+            grip = Wc + Rh @ GRIP_OFF
+            pts["grip"] = grip; pts["blade"] = b; pts["tip_s"] = grip + b * BLADE_LEN
+            diag["wrist"] = wr; diag["tilt"] = dg
+        else:
+            la = clamp(Pp["labs"][0], 0, 1) if sd == "l" else 0.0
+            Rabs = None
+            if la > 0:      # absolute hand orientation: `lhand` is then the Phone.L socket position
+                n_ = rd("lpalm"); t_ = rd("lthumb"); t_ = (t_ - n_ * t_.dot(n_)).normalized()
+                Rabs = qcols(t_.cross(n_), -t_, -n_)
+                tgt = tgt - (Rabs @ PHONE_OFF) * la
+            E, Wc, d1, d2, s, ratio = _two_bone(S, tgt, pole, L_UA, L_LA)
+            hr = Pp[sd + "hand_rot"]
+
+            def hand_base():
+                q = Rl @ rx(hr[0]) @ ry(sg * hr[1]) @ rz(sg * hr[2])
+                h = clamp(Pp[sd + "hab"][0], 0, 1)
+                if h > 0:
+                    fx = V(Pp[sd + "fing"]).normalized(); nz = V(Pp[sd + "hn"]); nz = -(nz - fx * nz.dot(fx)).normalized()
+                    ax = fx * sg
+                    q = q.slerp(qcols(ax, nz.cross(ax), nz), h)
+                return q
+            if sd == "l":
+                Ru = qcols(d1, (-s).cross(d1), -s); Rl = qcols(d2, (-s).cross(d2), -s)
+                if Rabs is not None:
+                    Rh = hand_base().slerp(Rabs, la)
+                    pts["phone"] = Wc + Rh @ PHONE_OFF; diag["phone_q"] = Rh.copy(); diag["head_xf"] = A["Head"]
+            else:
+                Ru = qcols(-d1, s.cross(-d1), s); Rl = qcols(-d2, s.cross(-d2), s)
+            if Rabs is None:
+                Rh = hand_base()
+            if sd == "r":
+                D["Weapon.R"] = Quaternion()
+        Drel = Rl.inverted() @ Rh
+        tw = 2 * math.atan2(Drel.x, Drel.w)
+        # representative centred on the anatomical neutral (-90 deg): range (-270, 90]
+        while tw > 0.5 * math.pi: tw -= 2 * math.pi
+        while tw <= -1.5 * math.pi: tw += 2 * math.pi
+        Rl2 = Rl @ rx(math.degrees(0.5 * tw))
+        D["UpperArm" + B] = Ash.q.inverted() @ Ru
+        D["LowerArm" + B] = Ru.inverted() @ Rl2
+        D["Hand" + B] = Rl2.inverted() @ Rh
+        pts[sd + "sho"] = S; pts[sd + "elb"] = E; pts[sd + "wri"] = Wc
+        pts[sd + "hnd"] = Wc + Rh @ Vector((sg * 0.07, 0, 0))
+        diag[sd + "arm"] = ratio; diag[sd + "twist"] = math.degrees(tw)
+
+    pts["hips"] = A["Hips"].ap(HEAD["Hips"]); pts["spine"] = A["Spine"].ap(HEAD["Spine"])
+    pts["chest"] = A["Chest"].ap(Vector((0, 0, 1.36))); pts["neck"] = A["Chest"].ap(Vector((0, 0, 1.46)))
+    pts["head"] = A["Head"].ap(Vector((0, -0.01, 1.70)))
+    pts["sheath_a"] = A["Hips"].ap(SHEATH_HEAD - _sd * 0.13); pts["sheath_b"] = A["Hips"].ap(SHEATH_HEAD + _sd * 0.12)
+    loc = A["Hips"].ap(HEAD["Hips"]) - HEAD["Hips"]
+    diag["hq"] = A["Head"].q.copy()
+
+    # ---- optional "rest on the floor": translate the whole figure so its lowest point touches z=0
+    fl = Pp["floor"][0]
+    sph = [("head", 0.11), ("chest", 0.14), ("hips", 0.13), ("lsho", 0.06), ("rsho", 0.06), ("lelb", 0.045),
+           ("relb", 0.045), ("lhnd", 0.04), ("rhnd", 0.04), ("lknee", 0.06), ("rknee", 0.06), ("lheel", 0.0),
+           ("rheel", 0.0), ("lball", 0.0), ("rball", 0.0), ("ltip", 0.0), ("rtip", 0.0), ("lwri", 0.035), ("rwri", 0.035)]
+    minz = min(pts[n].z - r for n, r in sph)
+    if fl > 0:
+        dz = -minz * clamp(fl, 0, 1)
+        loc = loc + Vector((0, 0, dz))
+        for k in pts:
+            if k != "blade":
+                pts[k] = pts[k] + Vector((0, 0, dz))
+        minz += dz
+    diag["minz"] = minz
+    return dict(D=D, loc=loc, pts=pts, diag=diag)
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Keyframe clip: sparse pose keys -> per-frame poses (splines; limb targets tracked in both world and parent space)
+# --------------------------------------------------------------------------------------------------------------------
+class KeyClip:
+    def __init__(self, n, loop=False, ends=(0.0, 0.0)):
+        self.n = n; self.loop = loop; self.ends = ends; self.keys = []; self.post = None
+
+    def key(self, f, pose=None, tan=1.0, **kw):
+        """Key the given params at frame f. `pose` may be a full pose dict; kw are sparse overrides."""
+        d = {}
+        if pose is not None:
+            d.update(pose)
+        for k, v in kw.items():
+            if k not in BASE:
+                raise KeyError(k)
+            d[k] = (v,) if isinstance(v, (int, float)) else tuple(v)
+        self.keys.append((float(f), d, tan))
+        return self
+
+    def build(self):
+        per = self.n if self.loop else None
+        names = set()
+        for _, p, _ in self.keys:
+            names.update(p.keys())
+        tr = {}
+        for nm in names:
+            if nm in SPATIAL:
+                continue
+            tr[nm] = Track(_dedup([(f, p[nm], tan) for f, p, tan in self.keys if nm in p]), period=per, ends=self.ends)
+        cache = {}
+
+        def body_at(f):
+            if f not in cache:
+                cache[f] = _body({nm: (tuple(tr[nm](f)) if nm in tr else BASE[nm]) for nm in BODY})
+            return cache[f]
+        wt, lt = {}, {}
+        for nm, (par, spn, kind) in SPATIAL.items():
+            lw, ll = [], []
+            for f, p, tan in self.keys:
+                if nm not in p:
+                    continue
+                s = float(tr[spn](f)[0]) if spn in tr else BASE[spn][0]
+                G, gq, A, _ = body_at(f)
+                v = V(p[nm])
+                if kind == "p":
+                    if s >= 0.5: l = v; w = G.inv_ap(A[par].ap(v))
+                    else: w = v; l = A[par].inv_ap(G.ap(v))
+                else:
+                    if s >= 0.5: l = v; w = gq.inverted() @ (A[par].q @ v)
+                    else: w = v; l = A[par].q.inverted() @ (gq @ v)
+                lw.append((f, Vi(w), tan)); ll.append((f, Vi(l), tan))
+            if lw:
+                wt[nm] = Track(_dedup(lw), period=per, ends=self.ends); lt[nm] = Track(_dedup(ll), period=per, ends=self.ends)
+
+        def sample(f):
+            Pp = dict(BASE)
+            for nm, t in tr.items():
+                Pp[nm] = tuple(float(x) for x in t(f))
+            for nm in wt:
+                s = clamp(Pp[SPATIAL[nm][1]][0], 0.0, 1.0)
+                Pp[nm] = Dual((tuple(wt[nm](f)), tuple(lt[nm](f)), s))
+            if self.post:
+                Pp = self.post(f, Pp) or Pp
+            return Pp
+        return sample
+
+
+def _dedup(lst):
+    """Keys at the same frame: the later one wins."""
+    d = {}
+    for k in lst:
+        d[k[0]] = k
+    return list(d.values())
+
+
+_SAMPLES = {}
+
+
+def sample_clip(name):
+    """Solved frames 0..N of a clip (cached)."""
+    if name in _SAMPLES:
+        return _SAMPLES[name]
+    info = CLIPS[name]; n = info["frames"]
+    fn = _FUNCS[name]()
+    if isinstance(fn, KeyClip):
+        fn = fn.build()
+    st = {}; out = []
+    for f in range(n + 1):
+        ff = 0 if (info["loop"] and f == n) else f
+        out.append(solve(fn(ff), st))
+    if info["loop"]:
+        out[n] = dict(out[0], D=dict(out[0]["D"]))
+    _SAMPLES[name] = out
+    return out
+
+
+def pose_of(name, frame):
+    """Pose dict of a clip at a frame (plain values resolved to world/local according to their weights)."""
+    info = CLIPS[name]
+    fn = _FUNCS[name]()
+    if isinstance(fn, KeyClip):
+        fn = fn.build()
+    p = fn(frame % info["frames"] if info["loop"] else frame)
+    out = dict(p)
+    for nm in SPATIAL:
+        v = p[nm]
+        if isinstance(v, Dual):
+            out[nm] = v[1] if v[2] >= 0.5 else v[0]
+            out[SPATIAL[nm][1]] = (1.0,) if v[2] >= 0.5 else (0.0,)
+    return out
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Authoring helpers
+# --------------------------------------------------------------------------------------------------------------------
+def arm_fk(sg, swing, out, bend, inw=10.0):
+    """Wrist position (chest space, LFU) for an arm hanging from the shoulder: upper arm swung forward `swing` deg and
+    abducted `out` deg, elbow bent `bend` deg (forearm goes forward/up), forearm angled `inw` deg toward the midline."""
+    sw = math.radians(swing); o = math.radians(out); fb = math.radians(swing + bend); oi = math.radians(out - inw * min(bend / 60.0, 1.5))
+    S = Vector((0.17 * sg, 0, 1.44))
+    du = Vector((sg * math.sin(o), math.sin(sw) * math.cos(o), -math.cos(sw) * math.cos(o)))
+    df = Vector((sg * math.sin(oi), math.sin(fb) * math.cos(oi), -math.cos(fb) * math.cos(oi)))
+    w = S + du * L_UA + df * L_LA
+    return (w.x, w.y, w.z)
+
+
+def arm_pole(sg, swing, out, bend, inw=10.0):
+    """Elbow pole that matches arm_fk exactly (elbow minus the shoulder-wrist midpoint)."""
+    sw = math.radians(swing); o = math.radians(out)
+    e = Vector((sg * math.sin(o), math.sin(sw) * math.cos(o), -math.cos(sw) * math.cos(o))) * L_UA
+    w = Vector(arm_fk(sg, swing, out, bend, inw)) - Vector((0.17 * sg, 0, 1.44))
+    v = (e - w * 0.5).normalized()
+    return (v.x, v.y, v.z)
+
+
+def plant(Pp, nm, pt, w):
+    """Pull a limb target (lhand/rhand = wrist, lfoot/rfoot = sole) to a point given in armature space (LFU), weight w."""
+    if w <= 0: return
+    par = SPATIAL[nm][0]
+    G, gq, A, _ = _body(Pp)
+    v = Pp[nm]
+    wv, lv, s = v if isinstance(v, Dual) else (v, v, clamp(Pp[SPATIAL[nm][1]][0], 0.0, 1.0))
+    cur = G.ap(V(wv)).lerp(A[par].ap(V(lv)), s).lerp(V(pt), clamp(w, 0, 1))
+    Pp[nm] = Dual((Vi(G.inv_ap(cur)), Vi(A[par].inv_ap(cur)), s)); Pp["nofloor"] = 1
+
+
+def window(f, a, b, c, d):
+    """0 before a, smooth rise to 1 at b, 1 until c, smooth fall to 0 at d."""
+    return smooth((f - a) / (b - a)) * (1 - smooth((f - c) / (d - c)))
+
+
+def vault_root(info, f):
+    """Root offset (forward from the obstacle's near edge, up) the game applies at frame f: the quadratic Bezier of player.gd
+    (ground -> ctrl above the top -> 0.12 m above the top, 0.45 m past the far edge)."""
+    o = info["obstacle"]; t = clamp(f / info["frames"], 0, 1); d = o["depth"]
+    x0 = -(0.55 + 0.11 * o["speed"])
+    return (2 * t * (1 - t) * d * 0.5 + (1 - t) ** 2 * x0 + t * t * (d + 0.45),
+            2 * t * (1 - t) * (o["top"] + o["ctrl"]) + t * t * (o["top"] + 0.12))
+
+
+def obstacle_at(info, f):
+    """(near edge fwd, far edge fwd, top height) of the reference obstacle in root space at frame f, or None."""
+    if "obstacle" not in info: return None
+    x, y = vault_root(info, f); o = info["obstacle"]
+    return (-x, o["depth"] - x, o["top"] - y)
+
+
+def obstacle_clearance(name):
+    """Per frame: smallest gap between legs/hips and the reference obstacle top (None where nothing is above it)."""
+    info = CLIPS[name]; out = []
+    segs = [("hips", "hips", 0.12)]
+    for s in "lr":
+        segs += [(s + "hip", s + "knee", 0.07), (s + "knee", s + "ank", 0.05), (s + "heel", s + "ball", 0.0), (s + "ball", s + "tip", 0.0)]
+    for f, sol in enumerate(sample_clip(name)):
+        a, b, t = obstacle_at(info, f); best = None
+        for n1, n2, r in segs:
+            for i in range(9):
+                q = sol["pts"][n1].lerp(sol["pts"][n2], i / 8.0)
+                if a <= -q.y <= b:
+                    g = q.z - r - t
+                    if best is None or g < best[0]: best = (round(g, 3), n1)
+        out.append(best)
+    return out
+
+
+def _legs(ph, c):
+    """Cyclic leg targets. ph=0: LEFT heel strike in front; ph=0.5: RIGHT heel strike."""
+    out = {}
+    st = c["stance"]
+    for sd, sg, off in (("l", 1, 0.0), ("r", -1, 0.5)):
+        p = (ph + off) % 1.0
+        ff, fb = c["f_front"], c["f_back"]
+        if p < st:
+            f = ff + (fb - ff) * (p / st); lift = 0.0
+        else:
+            v = (p - st) / (1 - st)
+            vel = (fb - ff) / st * (1 - st)
+            m0 = vel * c.get("k_off", 0.6); m1 = vel * c.get("k_land", 0.8)
+            v2 = v * v; v3 = v2 * v
+            f = (2 * v3 - 3 * v2 + 1) * fb + (v3 - 2 * v2 + v) * m0 + (-2 * v3 + 3 * v2) * ff + (v3 - v2) * m1
+            lift = c["lift"] * math.sin(math.pi * v ** c.get("lift_pow", 1.0)) ** 2
+        out[sd + "foot"] = (sg * c["width"], f, lift)
+        out[sd + "foot_rot"] = (pcurve(p, c["pitch"]), sg * c.get("toe_out", 6.0), 0.0)
+        out[sd + "knee"] = (sg * c.get("knee_out", 0.10), 1.0, 0.15)
+    return out
+
+
+# ====================================================================================================================
+# PRIORITY A - movement (sword sheathed, both hands free)
+# ====================================================================================================================
+IDLE = P(hips=(0.0, 0.0, -0.022), hips_rot=(1.5, 0, 0), spine=(1.5, 0, 0), chest=(1.0, 0, 0), neck=(-2, 0, 0), head=(-1, 0, 0),
+         lfoot=(0.125, 0.02, 0), lfoot_rot=(0, 11, 0), rfoot=(-0.125, -0.02, 0), rfoot_rot=(0, -11, 0),
+         lhand=(0.285, 0.05, 0.955), rhand=(-0.285, 0.05, 0.955), lhand_rot=(0, 8, 0), rhand_rot=(0, 8, 0))
+
+
+@_clip("idle", 72, True)
+def _idle():
+    def fn(f):
+        w = 2 * math.pi * f / 72.0
+        br = math.sin(w * 2 - 0.6)            # breathing, 2 breaths per loop
+        sw = math.sin(w)                      # slow weight sway
+        p = dict(IDLE)
+        p["hips"] = (0.010 * sw, 0.004 * math.sin(w + 1.0), -0.022 - 0.003 * math.cos(w * 2))
+        p["hips_rot"] = (1.5, 0.8 * math.sin(w + 0.5), -0.8 * sw)
+        p["spine"] = (1.5 - 0.5 * br, -0.5 * math.sin(w + 0.5), 0.6 * sw)
+        p["chest"] = (1.0 - 1.1 * br, -0.3 * math.sin(w + 0.5), 0.3 * sw)
+        p["neck"] = (-2 + 0.6 * br, 0, -0.1 * sw)
+        p["head"] = (-1 + 0.5 * br + 0.4 * math.sin(w + 2.0), 1.0 * math.sin(w - 0.8), 0)
+        sh = 1.6 * math.sin(w * 2 - 0.9)
+        p["lsh"] = (sh, 0); p["rsh"] = (sh, 0)
+        a = 0.006 * math.sin(w * 2 - 1.3); b = 0.006 * math.sin(w - 0.7)
+        p["lhand"] = (0.285 + 0.003 * br, 0.05 + b, 0.955 + a)
+        p["rhand"] = (-0.285 - 0.003 * br, 0.05 - b, 0.955 + a)
+        return p
+    return fn
+
+
+IDLE0 = _idle()(0)          # exact first frame of the idle loop (one-shots start/end here)
+
+
+def _gait(ph, c):
+    w = 2 * math.pi * ph
+    p = P(**_legs(ph, c))
+    p["hips"] = (c["sway"] * math.sin(w + c.get("sway_ph", 0.35)), c.get("surge", 0.0) * math.cos(2 * w - 1.2),
+                 c["hip_z"] - c["bob"] * math.cos(2 * (w - 2 * math.pi * c["bob_ph"])))
+    yaw = -c["pel_yaw"] * math.cos(w - 0.15)
+    rol = -c["pel_roll"] * math.sin(w + 0.2)                 # pelvis drops on the swing side
+    lean = c["lean"]
+    nod = c.get("pel_nod", 0) * math.sin(2 * w + 0.5)
+    p["hips_rot"] = (lean * 0.45 + nod, yaw, rol)
+    cy = c["chest_yaw"] * math.cos(w - 0.35)                 # chest counter-rotates (lags the pelvis a little)
+    cr = c.get("sh_roll", 0.45) * c["pel_roll"] * math.sin(w - 0.05)     # shoulder line tilts against the pelvis
+    cn = c.get("chest_nod", 0) * math.sin(2 * w - 0.3)
+    p["spine"] = (lean * 0.30 - nod * 0.5, (cy - yaw) * 0.45, (cr - rol) * 0.5)
+    p["chest"] = (lean * 0.25 + cn, (cy - yaw) * 0.55, (cr - rol) * 0.5)
+    # head stays level and looks ahead; a small delayed nod is left so it does not look gyro-locked
+    hs = c.get("head_still", 0.9)
+    p["neck"] = (-lean * 0.45 - (nod * 0.5 + cn) * hs * 0.5, -cy * 0.5 * hs, -cr * 0.5 * hs)
+    p["head"] = (-lean * 0.40 - (nod * 0.5 + cn) * hs * 0.5 + c.get("head_nod", 0) * math.sin(2 * w - 1.0), -cy * 0.5 * hs, -cr * 0.5 * hs)
+    # arms: right arm forward at ph=0 (left foot forward)
+    for sd, sg in (("l", 1), ("r", -1)):
+        lag = c.get("arm_lag", 0.25)
+        cw = -sg * math.cos(w - lag)                         # +1 = this arm fully forward
+        k = (cw + 1) * 0.5
+        kb = (1 - sg * math.cos(w - lag - c.get("elb_lag", 0.45))) * 0.5        # forearm follows the upper arm
+        swing = c["arm_back"] + (c["arm_fwd"] - c["arm_back"]) * k
+        bend = c["elb_back"] + (c["elb_fwd"] - c["elb_back"]) * smooth(kb) - c.get("elb_open", 0.0) * math.sin(math.pi * k) ** 2
+        out = c.get("arm_out", 9.0) + c.get("arm_out_back", 0.0) * (1 - k)
+        inw = c.get("arm_in", 10.0)
+        if sd == "l":                                        # keep clear of the sword hilt on the left hip
+            z = math.sin(math.pi * k) ** 2
+            out += c.get("hilt_out", 0.0) * (1 - k * k); inw -= c.get("hilt_in", 0.0) * (0.4 + 0.6 * z) * (1 - 0.5 * k)
+        p[sd + "hand"] = arm_fk(sg, swing, out, bend, inw)
+        p[sd + "elbow"] = arm_pole(sg, swing, out, max(bend, 8.0), inw)
+        drag = math.sin(w - lag - 0.5) * sg                  # wrist trails the forearm
+        p[sd + "hand_rot"] = (c.get("prone", 12.0), c.get("wrist", 8.0) + c.get("wrist_drag", 0.0) * (1 - k), -c.get("wrist_drag", 0.0) * drag)
+        p[sd + "sh"] = (c.get("sh_up", 0.0) * math.cos(2 * w - 0.6), c.get("sh_fwd", 3.0) * cw)
+    return p
+
+
+_WALK = dict(stance=0.56, f_front=0.28, f_back=-0.51, lift=0.035, width=0.085, toe_out=7, k_off=0.5, k_land=0.8,
+             pitch=[(0.0, -19), (0.09, 0, 0), (0.28, 0, 0), (0.45, 22), (0.56, 56), (0.66, 54), (0.83, 4), (0.94, -18)],
+             sway=0.026, hip_z=-0.050, bob=0.019, bob_ph=0.035, pel_yaw=8.0, pel_roll=4.2, pel_nod=1.0, lean=3.0, chest_yaw=7.5, sh_roll=0.5,
+             arm_fwd=25, arm_back=-22, elb_fwd=28, elb_back=9, elb_lag=0.6, arm_out=11, arm_out_back=3, arm_lag=0.3, hilt_out=6, hilt_in=14,
+             head_nod=0.7, chest_nod=0.7, sh_fwd=3.5, sh_up=0.8, wrist=9, wrist_drag=7, prone=15)
+
+
+@_clip("walk", 30, True, speed=round((0.28 + 0.51) / (0.56 * 1.0), 2))
+def _walk():
+    return lambda f: _gait(f / 30.0, _WALK)
+
+
+_RUN = dict(stance=0.30, f_front=0.27, f_back=-0.57, lift=0.30, lift_pow=0.80, width=0.06, toe_out=4, k_off=0.55, k_land=0.45,
+            pitch=[(0.0, -4), (0.05, 0, 0), (0.14, 3, 0), (0.23, 32), (0.30, 66), (0.43, 66), (0.66, 26), (0.86, -2), (0.95, -7)],
+            sway=0.014, hip_z=-0.072, bob=0.036, bob_ph=0.125, pel_yaw=12.0, pel_roll=5.0, pel_nod=1.5, lean=9.0, chest_yaw=14.0, surge=0.012, sh_roll=0.5,
+            arm_fwd=36, arm_back=-50, elb_fwd=108, elb_back=82, elb_open=8, elb_lag=0.5, arm_out=13, arm_out_back=7, arm_in=18, arm_lag=0.2,
+            hilt_out=9, hilt_in=20, head_nod=0.9, chest_nod=1.4, sh_fwd=7.0, sh_up=1.5, knee_out=0.06, wrist=10, wrist_drag=9, prone=14)
+
+
+@_clip("run", 20, True, speed=round((0.27 + 0.57) / (0.30 * 20 / 30.0), 2))
+def _run():
+    return lambda f: _gait(f / 20.0, _RUN)
+
+
+_SPRINT = dict(stance=0.26, f_front=0.28, f_back=-0.61, lift=0.42, lift_pow=0.75, width=0.05, toe_out=2, k_off=0.5, k_land=0.40,
+               pitch=[(0.0, 4), (0.05, 6, 0), (0.13, 11), (0.20, 36), (0.26, 70), (0.40, 74), (0.64, 32), (0.87, 4), (0.96, 1)],
+               sway=0.012, hip_z=-0.078, bob=0.034, bob_ph=0.11, pel_yaw=15.0, pel_roll=5.5, pel_nod=1.5, lean=16.0, chest_yaw=18.0, surge=0.014, sh_roll=0.5,
+               arm_fwd=54, arm_back=-66, elb_fwd=112, elb_back=82, elb_open=12, elb_lag=0.45, arm_out=12, arm_out_back=7, arm_in=18, arm_lag=0.15,
+               hilt_out=9, hilt_in=20, head_nod=1.0, chest_nod=1.6, sh_fwd=10.0, sh_up=2.0, knee_out=0.04, wrist=6, wrist_drag=10, prone=10)
+
+
+@_clip("sprint", 15, True, speed=round((0.28 + 0.61) / (0.26 * 15 / 30.0), 2))
+def _sprint():
+    return lambda f: _gait(f / 15.0, _SPRINT)
+
+
+def ank(l, f, u, rot=(0, 0, 0)):
+    """World-space foot param that puts the ANKLE at (l, f, u) for the given foot_rot (undoes the heel/ball pivot)."""
+    off = SOLE_BALL if rot[0] > 0 else SOLE_HEEL
+    a = V((l, f, u)) - Vector((0, 0, ANK_H)) - (rz(rot[1]) @ off - eul(rot) @ off)
+    return Vi(a)
+
+
+def alive(p, ph, amp=1.0, sway=0.0):
+    """Small breathing / balance overlay for near-static loops (ph 0..1, exactly periodic)."""
+    w = 2 * math.pi * ph; br = math.sin(w); q = dict(p)
+
+    def add(k, d):
+        q[k] = tuple(a + b for a, b in zip(q[k], d))
+    add("spine", (-0.5 * amp * br, 0, 0.4 * sway * math.sin(w + 1))); add("chest", (-1.0 * amp * br, 0, 0))
+    add("neck", (0.6 * amp * br, 0, 0)); add("head", (0.5 * amp * br, 0.8 * sway * math.sin(w - 1), 0))
+    add("lsh", (1.3 * amp * math.sin(w - 0.4), 0)); add("rsh", (1.3 * amp * math.sin(w - 0.4), 0))
+    add("hips", (0.006 * sway * math.sin(w + 0.5), 0, -0.004 * amp * math.cos(w)))
+    return q
+
+
+def air(p):
+    """Mark legs as hips-space (airborne)."""
+    q = dict(p); q["lfoot_sp"] = (1,); q["rfoot_sp"] = (1,); return q
+
+
+RUN0 = _gait(0.0, _RUN)          # left foot contact in front, right arm forward
+RUN5 = _gait(0.5, _RUN)          # right foot contact in front, left arm forward
+WALK0 = _gait(0.0, _WALK)
+
+# ---- skid ----------------------------------------------------------------------------------------------------------
+SKID = P(hips=(0.0, -0.13, -0.175), hips_rot=(-13, 20, 0), spine=(-5, -6, 0), chest=(1, -7, 0), neck=(6, -3, 0), head=(8, -4, 0),
+         lfoot=(0.12, 0.37, 0), lfoot_rot=(-13, 24, 0), rfoot=(-0.17, 0.02, 0), rfoot_rot=(0, 2, 0),
+         lknee=(0.28, 1, 0.1), rknee=(-0.30, 1, 0.1),
+         lhand=(0.50, 0.36, 1.24), rhand=(-0.60, -0.02, 1.30), lelbow=(0.5, -0.4, -1), relbow=(-0.3, -0.7, -1),
+         lhand_rot=(-10, -22, 0), rhand_rot=(-10, -18, 0))
+
+
+@_clip("skid", 15, True, note="hard brake: lead (left) heel dug in, body braced back over the rear leg")
+def _skid():
+    def fn(f):
+        w = 2 * math.pi * f / 15.0
+        p = dict(SKID); S = SKID
+        ch = math.sin(3 * w); s2 = math.sin(w + 0.7)            # ch = fast chatter of the sliding feet, s2 = slow balance
+        def add(k, *d): p[k] = tuple(a + b for a, b in zip(S[k], d))
+        add("hips", 0.008 * s2, 0.008 * math.sin(w), 0.006 * ch + 0.004 * s2)
+        add("hips_rot", 1.2 * ch, 2.0 * s2, 1.2 * s2)
+        add("spine", -0.5 * ch, -0.8 * s2, -0.8 * s2); add("chest", -0.9 * math.sin(3 * w - 0.8), -0.8 * s2, 0)
+        add("head", 0.5 * math.sin(3 * w - 1.4), 0, 0)
+        add("lfoot", 0, 0.006 * ch, 0); add("rfoot", 0, 0.006 * math.sin(3 * w + 1.5), 0)
+        add("lhand", 0.02 * s2, 0.015 * math.sin(w), 0.03 * math.sin(w - 0.6) + 0.008 * math.sin(3 * w - 1))
+        add("rhand", 0.02 * s2, 0.015 * math.sin(w + 1), 0.03 * math.sin(w + 1.6) + 0.008 * math.sin(3 * w - 1.6))
+        return p
+    return fn
+
+
+# ---- crouch (jump preload) / jump / fall / landings ----------------------------------------------------------------
+CROUCH = P(IDLE, hips=(0.0, -0.13, -0.36), hips_rot=(30, 0, 0), spine=(12, 0, 0), chest=(8, 0, 0), neck=(-20, 0, 0), head=(-20, 0, 0),
+           lknee=(0.22, 1, 0.15), rknee=(-0.22, 1, 0.15),
+           lhand=arm_fk(1, -38, 16, 14), rhand=arm_fk(-1, -38, 16, 14), lelbow=(0.5, -1, 0.3), relbow=(-0.5, -1, 0.3))
+RISE = air(P(hips=(0, 0, 0.02), hips_rot=(-2, 0, 0), spine=(-4, 0, 0), chest=(-5, 0, 0), neck=(4, 0, 0), head=(2, 0, 0),
+             lfoot=(0.11, 0.17, 0.30), lfoot_rot=(28, 4, 0), rfoot=(-0.11, -0.12, 0.13), rfoot_rot=(42, -4, 0),
+             lknee=(0.1, 1, 0.5), rknee=(-0.1, 1, 0.2),
+             lhand=(0.27, 0.26, 1.82), rhand=(-0.31, 0.20, 1.74), lelbow=(1, -0.2, -0.3), relbow=(-1, -0.2, -0.3),
+             lhand_rot=(0, 10, 0), rhand_rot=(0, 10, 0)))
+FALL = air(P(hips=(0, 0, 0), hips_rot=(6, 0, 0), spine=(4, 0, 0), chest=(2, 0, 0), neck=(-5, 0, 0), head=(-3, 0, 0),
+             lfoot=(0.15, 0.09, 0.05), lfoot_rot=(24, 8, 0), rfoot=(-0.15, -0.07, 0.09), rfoot_rot=(30, -8, 0),
+             lknee=(0.15, 1, 0.2), rknee=(-0.15, 1, 0.2),
+             lhand=(0.56, 0.14, 1.50), rhand=(-0.56, 0.10, 1.46), lelbow=(0.5, -0.5, -1), relbow=(-0.5, -0.5, -1),
+             lhand_rot=(0, -10, 0), rhand_rot=(0, -10, 0)))
+
+
+@_clip("crouch", 15, False, note="jump preload; deepest at 0.35 s then held (scrub by charge)")
+def _crouch():
+    k = KeyClip(15)
+    k.key(0, IDLE)
+    k.key(5, hips=(0.0, -0.05, -0.16), hips_rot=(13, 0, 0), lhand=arm_fk(1, -10, 12, 25), rhand=arm_fk(-1, -10, 12, 25))
+    k.key(10.5, CROUCH, tan=0.0)
+    k.key(15, P(CROUCH, hips=(0.0, -0.13, -0.365)))
+    return k
+
+
+@_clip("jump", 11, False, ground=False, note="starts in crouch end pose; last frame (rising pose) is held")
+def _jump():
+    k = KeyClip(11, ends=(1.0, 0.0))
+    k.key(0, P(CROUCH, hips=(0.0, -0.13, -0.365)))
+    # full extension on the toes, arms driving forward-up
+    k.key(3, P(hips=(0, 0.02, 0.03), hips_rot=(6, 0, 0), spine=(0, 0, 0), chest=(-3, 0, 0), neck=(-2, 0, 0), head=(-4, 0, 0),
+               lfoot=(0.125, 0.02, 0), lfoot_rot=(58, 11, 0), rfoot=(-0.125, -0.02, 0), rfoot_rot=(58, -11, 0),
+               lhand=(0.26, 0.42, 1.38), rhand=(-0.26, 0.42, 1.38), lelbow=(0.8, -0.5, -0.6), relbow=(-0.8, -0.5, -0.6)))
+    k.key(6, air(P(RISE, hips=(0, 0, 0.04), lfoot=(0.11, 0.06, 0.06), lfoot_rot=(55, 6, 0), rfoot=(-0.11, -0.08, 0.02), rfoot_rot=(60, -6, 0),
+                   lhand=(0.27, 0.30, 1.86), rhand=(-0.30, 0.26, 1.80))))
+    k.key(11, RISE)
+    return k
+
+
+@_clip("fall", 24, True, ground=False)
+def _fall():
+    def fn(f):
+        w = 2 * math.pi * f / 24.0
+        p = dict(FALL)
+        a = math.sin(w); b = math.sin(2 * w + 0.8); c = math.cos(w)
+        p["lhand"] = (0.56 + 0.02 * c, 0.14 + 0.03 * a, 1.50 + 0.05 * a + 0.015 * b)
+        p["rhand"] = (-0.56 - 0.02 * c, 0.10 - 0.03 * a, 1.46 - 0.05 * a + 0.015 * b)
+        p["lfoot"] = (0.15, 0.09 + 0.035 * math.sin(w + 0.6), 0.05 + 0.02 * b)
+        p["rfoot"] = (-0.15, -0.07 - 0.035 * math.sin(w + 0.6), 0.09 - 0.02 * b)
+        p["spine"] = (4 + 1.2 * b, 1.5 * a, 0); p["chest"] = (2 + 0.8 * b, 1.5 * a, 0)
+        p["hips_rot"] = (6 + 1.0 * math.sin(2 * w), -2.0 * a, 0)
+        p["head"] = (-3 - 0.8 * b, -1.5 * a, 0)
+        return p
+    return fn
+
+
+LAND_LOW = P(IDLE, hips=(0.0, -0.06, -0.26), hips_rot=(24, 0, 0), spine=(10, 0, 0), chest=(6, 0, 0), neck=(-13, 0, 0), head=(-15, 0, 0),
+             lknee=(0.2, 1, 0.15), rknee=(-0.2, 1, 0.15),
+             lhand=(0.40, 0.24, 1.06), rhand=(-0.40, 0.24, 1.06), lelbow=(0.7, -0.7, -0.2), relbow=(-0.7, -0.7, -0.2))
+
+
+@_clip("land", 9, False, note="deepest crouch at 0.08 s")
+def _land():
+    k = KeyClip(9, ends=(1.0, 0.0))
+    k.key(0, P(FALL, hips=(0, 0, -0.045), hips_rot=(8, 0, 0), lfoot_sp=0, rfoot_sp=0,
+               lfoot=IDLE["lfoot"], rfoot=IDLE["rfoot"], lfoot_rot=IDLE["lfoot_rot"], rfoot_rot=IDLE["rfoot_rot"]))
+    k.key(2.5, LAND_LOW, tan=0.0)
+    k.key(5.5, hips=(0.0, -0.03, -0.14), hips_rot=(12, 0, 0))
+    k.key(9, IDLE)
+    return k
+
+
+STICK = P(hips=(0.0, -0.13, -0.30), hips_rot=(22, 0, 0), spine=(9, 0, 0), chest=(5, 0, 0), neck=(-14, 0, 0), head=(-14, 0, 0),
+          lfoot=(0.11, 0.04, 0), lfoot_rot=(0, 9, 0), rfoot=(-0.11, 0.04, 0), rfoot_rot=(0, -9, 0),
+          lknee=(0.2, 1, 0.15), rknee=(-0.2, 1, 0.15),
+          lhand=(0.24, 0.40, 1.12), rhand=(-0.24, 0.40, 1.12), lelbow=(0.7, -0.6, -0.5), relbow=(-0.7, -0.6, -0.5),
+          lhand_rot=(0, -12, 0), rhand_rot=(0, -12, 0))
+
+
+@_clip("land_precision", 14, False, note="ends in a low balanced stance (held)")
+def _land_precision():
+    k = KeyClip(14, ends=(1.0, 0.0))
+    k.key(0, P(FALL, hips=(0, -0.02, -0.04), hips_rot=(10, 0, 0), lfoot_sp=0, rfoot_sp=0,
+               lfoot=(0.11, 0.04, 0), rfoot=(-0.11, 0.04, 0), lfoot_rot=(22, 9, 0), rfoot_rot=(22, -9, 0),
+               lhand=(0.40, 0.30, 1.42), rhand=(-0.40, 0.30, 1.42)))
+    k.key(2, lfoot_rot=(0, 9, 0), rfoot_rot=(0, -9, 0))
+    k.key(4.5, P(STICK, hips=(0.0, -0.17, -0.45), hips_rot=(34, 0, 0), spine=(12, 0, 0), chest=(8, 0, 0), neck=(-22, 0, 0), head=(-22, 0, 0),
+                 lhand=(0.22, 0.46, 1.22), rhand=(-0.22, 0.46, 1.22)), tan=0.0)
+    k.key(8, hips=(0.0, -0.15, -0.36), hips_rot=(27, 0, 0), lhand=(0.25, 0.42, 1.10), rhand=(-0.25, 0.42, 1.10))
+    k.key(14, STICK)
+    return k
+
+
+@_clip("stumble", 18, False, note="left hand touches the ground around 0.2 s; ends in run pose (frame 0 of run)")
+def _stumble():
+    k = KeyClip(18, ends=(1.0, 1.0))
+    k.key(0, P(FALL, hips=(0, 0.04, -0.08), hips_rot=(24, -6, 0), spine=(8, 0, 0), chest=(6, 0, 0), neck=(-8, 0, 0), head=(-8, 0, 0),
+               lfoot_sp=0, rfoot_sp=0, lfoot=(0.12, 0.02, 0), lfoot_rot=(0, 8, 0), rfoot=(-0.13, -0.16, 0), rfoot_rot=(20, -8, 0),
+               lhand=(0.50, 0.30, 1.30), rhand=(-0.58, -0.05, 1.55)))
+    k.key(3, hips=(0.03, 0.16, -0.27), hips_rot=(44, 6, 5), spine=(14, 4, 0), chest=(10, 4, 0), neck=(-16, 0, 0), head=(-18, 0, 0),
+          lfoot=(0.12, -0.12, 0), lfoot_rot=(20, 8, 0), rfoot=(-0.14, 0.18, 0.12), rfoot_rot=(10, -6, 0),
+          lhand=(0.34, 0.50, 0.80), lhand_sp=0, lhand_rot=(0, -40, 0), rhand=(-0.62, -0.20, 1.50), lelbow=(0.8, -0.6, 0.3))
+    k.key(6, hips=(0.07, 0.24, -0.50), hips_rot=(64, 12, 12), spine=(18, 6, 0), chest=(14, 6, 0), neck=(-24, -4, 0), head=(-26, -4, 0),
+          lfoot=(0.12, -0.40, 0), lfoot_rot=(48, 8, 0), rfoot=(-0.14, 0.40, 0), rfoot_rot=(0, -6, 0),
+          lhand=(0.30, 0.64, 0.065), lhand_sp=0, lhand_rot=(0, -70, 0), rhand=(-0.50, -0.42, 1.30), lelbow=(0.8, -0.6, 0.3), tan=0.5)
+    k.key(8, hips=(0.06, 0.23, -0.46), hips_rot=(62, 10, 10), lhand=(0.30, 0.57, 0.065), lhand_sp=0, lhand_rot=(0, -70, 0))
+    k.key(3, lhab=0, lfing=(0.2, 1, -0.2), lhn=(0, 0, -1)); k.key(5.5, lhab=1, lfing=(0.3, 1, 0)); k.key(8, lhab=1, lfing=(0.3, 1, 0)); k.key(11, lhab=0, lfing=(0.2, 1, -0.3))
+    k.key(10, hips=(0.03, 0.16, -0.26), hips_rot=(40, 4, 3), spine=(12, 2, 0), chest=(9, 2, 0), neck=(-14, 0, 0), head=(-16, 0, 0),
+          lfoot=(0.11, -0.25, 0.22), lfoot_rot=(40, 6, 0), rfoot=(-0.12, 0.10, 0), rfoot_rot=(0, -6, 0),
+          lhand=(0.40, 0.25, 0.55), lhand_sp=0, lhand_rot=(0, -20, 0), rhand=(-0.45, 0.20, 1.15))
+    k.key(14, hips=(0.01, 0.04, -0.13), hips_rot=(18, -3, 0), spine=(7, 0, 0), chest=(5, 0, 0), neck=(-6, 0, 0), head=(-7, 0, 0),
+          lfoot=(0.08, 0.30, 0.10), lfoot_rot=(-8, 5, 0), rfoot=(-0.09, -0.32, 0), rfoot_rot=(35, -5, 0),
+          lhand=(0.30, -0.12, 1.05), lhand_sp=1, lhand_rot=(0, 6, 0), rhand=(-0.28, 0.28, 1.15), lelbow=(0.5, -1, -0.3))
+    k.key(18, RUN0)
+    return k
+
+
+# ---- bail / get up -------------------------------------------------------------------------------------------------
+PRONE = P(g_rot=(86, 0, 0), g_piv=(0, 0, 0.9), floor=1,
+          hips=(0, 0, 0.035), hips_rot=(-2, 0, 4), spine=(-4, 0, 3), chest=(-6, 0, 2), neck=(-12, 25, 0), head=(-14, 40, 8),
+          lfoot=(0.22, 0.03, 0.0), lfoot_rot=(66, 30, 0), rfoot=(-0.16, 0.02, 0.0), rfoot_rot=(64, -18, 0),
+          lknee=(1, 0.25, 0), rknee=(-1, 0.25, 0),
+          lhand=(0.40, 0.09, 1.72), lhand_sp=1, rhand=(-0.44, 0.09, 1.38), rhand_sp=1,
+          lelbow=(1, 0.15, -0.5), relbow=(-1, 0.15, -0.8), lhand_rot=(0, 0, 0), rhand_rot=(0, 0, 0))
+
+
+@_clip("bail", 24, False, note="ends sprawled chest-down (held); body is centred on the root")
+def _bail():
+    k = KeyClip(24, ends=(1.0, 0.0))
+    k.key(0, P(FALL, floor=1, g_piv=(0, 0, 0.9), hips=(0, 0.03, -0.06), hips_rot=(22, 5, 0), spine=(8, 0, 0), chest=(5, 0, 0),
+               lfoot_sp=0, rfoot_sp=0, lfoot=(0.13, 0.05, 0), lfoot_rot=(0, 8, 0), rfoot=(-0.14, -0.18, 0), rfoot_rot=(25, -8, 0),
+               lhand=(0.45, 0.35, 1.40), rhand=(-0.50, 0.30, 1.45)))
+    k.key(5, g_rot=(38, 0, 0), hips=(0, 0.05, -0.28), hips_rot=(12, 8, 3), spine=(6, 0, 0), chest=(2, 0, 0), neck=(-14, 0, 0), head=(-14, 6, 0),
+          lfoot=(0.15, -0.08, 0), lfoot_rot=(40, 10, 0), rfoot=(-0.15, -0.22, 0.0), rfoot_rot=(50, -8, 0),
+          lhand=(0.30, 0.48, 1.45), rhand=(-0.32, 0.50, 1.40), lelbow=(1, -0.3, -0.4), relbow=(-1, -0.3, -0.4))
+    k.key(10, g_rot=(74, 0, 0), hips=(0, 0.0, -0.10), hips_rot=(4, 4, 4), spine=(0, 0, 2), chest=(-4, 0, 2), neck=(-18, 10, 0), head=(-18, 20, 0),
+          lfoot=(0.18, -0.06, 0.0), lfoot_rot=(60, 12, 0), rfoot=(-0.15, -0.10, 0.0), rfoot_rot=(60, -10, 0),
+          lhand=(0.36, 0.36, 1.50), rhand=(-0.40, 0.38, 1.36), lelbow=(1, 0.0, -0.5), relbow=(-1, 0.0, -0.6))
+    k.key(13, P(PRONE, g_rot=(90, 0, 0), chest=(-2, 0, 2), neck=(-6, 18, 0), head=(-8, 30, 4)), tan=0.6)
+    k.key(16, P(PRONE, g_rot=(83, 0, 0), chest=(-8, 0, 2), lhand=(0.40, 0.10, 1.76)))
+    k.key(20, PRONE, tan=0.0)
+    k.key(24, PRONE)
+    return k
+
+
+@_clip("get_up", 27, False, note="starts in bail end pose, ends in idle")
+def _get_up():
+    k = KeyClip(27)
+    k.key(0, PRONE)
+    # hands under the shoulders
+    k.key(5, P(PRONE, g_rot=(84, 0, 0), hips_rot=(0, 0, 0), spine=(-2, 0, 0), chest=(-4, 0, 0), neck=(-16, 8, 0), head=(-14, 10, 0),
+               lfoot=(0.14, -0.05, 0.02), lfoot_rot=(30, 6, 0), rfoot=(-0.14, -0.05, 0.02), rfoot_rot=(30, -6, 0),
+               lhand=(0.30, 0.13, 1.40), rhand=(-0.30, 0.13, 1.40), lelbow=(1, -0.6, 0.2), relbow=(-1, -0.6, 0.2),
+               lhand_rot=(0, -60, 0), rhand_rot=(0, -60, 0)))
+    # push-up top
+    k.key(10, P(PRONE, g_rot=(68, 0, 0), hips=(0, 0, -0.04), hips_rot=(6, 0, 0), spine=(2, 0, 0), chest=(0, 0, 0), neck=(-20, 0, 0), head=(-18, 0, 0),
+                lfoot=(0.13, -0.02, 0.0), lfoot_rot=(-10, 6, 0), rfoot=(-0.13, -0.02, 0.0), rfoot_rot=(-10, -6, 0),
+                lhand=(0.24, 0.50, 1.36), rhand=(-0.24, 0.50, 1.36), lelbow=(1, -0.5, 0.2), relbow=(-1, -0.5, 0.2),
+                lhand_rot=(0, -75, 0), rhand_rot=(0, -75, 0)))
+    # feet hop in under the hips -> deep squat, hands still near the ground
+    k.key(16, P(IDLE, floor=1, g_rot=(8, 0, 0), g_piv=(0, 0, 0.9), hips=(0.0, -0.12, -0.44), hips_rot=(38, 0, 0), spine=(14, 0, 0), chest=(10, 0, 0),
+                neck=(-24, 0, 0), head=(-24, 0, 0), lknee=(0.3, 1, 0.15), rknee=(-0.3, 1, 0.15),
+                lhand=(0.27, 0.42, 1.00), rhand=(-0.27, 0.42, 1.00), lhand_rot=(0, -30, 0), rhand_rot=(0, -30, 0)))
+    k.key(21, P(IDLE, floor=1, g_piv=(0, 0, 0.9), hips=(0.0, -0.05, -0.18), hips_rot=(16, 0, 0), spine=(6, 0, 0), chest=(4, 0, 0),
+                neck=(-9, 0, 0), head=(-9, 0, 0), lhand=(0.32, 0.16, 1.0), rhand=(-0.32, 0.16, 1.0)))
+    k.key(27, P(IDLE, floor=1, g_piv=(0, 0, 0.9)))
+    return k
+
+
+# ---- roll / slide ---------------------------------------------------------------------------------------------------
+_RP = (0, 0.15, 0.93)            # centre of the tucked ball
+TUCK_G = air(P(floor=1, g_piv=_RP, hips_rot=(0, 0, 0), spine=(34, 0, 0), chest=(30, 0, 0), neck=(27, 10, 0), head=(20, 14, 8),
+               lfoot=(0.095, 0.12, 0.60), lfoot_rot=(28, 4, 0), rfoot=(-0.095, 0.10, 0.61), rfoot_rot=(28, -4, 0),
+               lknee=(0.16, 1, 0.8), rknee=(-0.16, 1, 0.8),
+               lhand=(0.20, 0.41, 0.86), lhand_sp=0, rhand=(-0.19, 0.42, 0.88), rhand_sp=0, lelbow=(1, -0.4, 0.1), relbow=(-1, -0.4, 0.1),
+               lhand_rot=(0, 25, 0), rhand_rot=(0, 25, 0)))
+
+
+@_clip("roll", 18, False, note="baked forward roll (360 deg about the side axis) over the right shoulder, tight tuck")
+def _roll():
+    k = KeyClip(18)
+    base = P(IDLE0, floor=1, g_piv=_RP)
+    k.key(0, base)
+    k.key(2.2, P(base, g_rot=(14, 0, 0), hips=(0, 0.06, -0.40), hips_rot=(46, 0, 0), spine=(24, 0, 0), chest=(18, 0, 0),
+                 neck=(14, 6, 0), head=(12, 8, 4), lknee=(0.28, 1, 0.2), rknee=(-0.28, 1, 0.2), lfoot_rot=(14, 8, 0), rfoot_rot=(14, -8, 0),
+                 lhand=(0.20, 0.58, 0.50), lhand_sp=0, rhand=(-0.12, 0.60, 0.50), rhand_sp=0, lelbow=(1, -0.4, 0.1), relbow=(-1, -0.4, 0.1),
+                 lhand_rot=(0, -20, 0), rhand_rot=(0, -20, 0)))
+    k.key(4.4, P(TUCK_G, g_rot=(88, 8, -16), lfoot=(0.095, 0.06, 0.46), rfoot=(-0.095, 0.04, 0.46),
+                 lhand=(0.22, 0.52, 0.98), rhand=(-0.14, 0.52, 1.02)))
+    k.key(6.2, P(TUCK_G, g_rot=(138, 6, -15)))
+    k.key(9, P(TUCK_G, g_rot=(208, 0, -10)))
+    k.key(11.6, P(TUCK_G, g_rot=(280, -3, -5)))
+    k.key(13.2, P(TUCK_G, g_rot=(326, -1, -1), lfoot=(0.11, 0.13, 0.46), rfoot=(-0.11, 0.10, 0.46), lfoot_rot=(6, 6, 0), rfoot_rot=(6, -6, 0),
+                  neck=(10, 2, 0), head=(4, 2, 0), lhand=(0.26, 0.44, 0.92), rhand=(-0.26, 0.44, 0.92)))
+    k.key(14.8, P(base, g_rot=(354, 0, 0), hips=(0, -0.05, -0.42), hips_rot=(36, 0, 0), spine=(16, 0, 0), chest=(11, 0, 0),
+                  neck=(-14, 0, 0), head=(-16, 0, 0), lknee=(0.28, 1, 0.2), rknee=(-0.28, 1, 0.2),
+                  lhand=(0.32, 0.40, 0.72), lhand_sp=0, rhand=(-0.32, 0.40, 0.72), rhand_sp=0, lelbow=(0.9, -0.6, 0), relbow=(-0.9, -0.6, 0)))
+    k.key(18, P(base, g_rot=(360, 0, 0)))
+    return k
+
+
+SLIDE = P(hips=(0.0, -0.10, -0.63), hips_rot=(-26, 6, -5), spine=(-5, -2, 2), chest=(-4, -2, 2), neck=(14, -2, 0), head=(16, -2, 0),
+          lfoot=ank(0.11, 0.70, 0.13, (-24, 6, 0)), lfoot_rot=(-24, 6, 0), lknee=(0.15, 0.3, 1),
+          rfoot=(-0.20, 0.26, 0), rfoot_rot=(0, -22, 0), rknee=(-0.6, 0.5, 1),
+          lhand=(0.42, -0.36, 0.24), lhand_sp=0, lhand_rot=(0, -45, 0), lelbow=(0.6, -1, 0.5),
+          rhand=(-0.40, 0.10, 0.84), rhand_sp=0, relbow=(-1, -0.5, -0.6), rhand_rot=(0, -10, 0))
+
+
+@_clip("slide", 24, True, note="hips head ~0.35 m above the ground")
+def _slide():
+    def fn(f):
+        w = 2 * math.pi * f / 24.0
+        p = dict(SLIDE)
+        a = math.sin(2 * w); b = math.sin(w + 0.9)
+        p["hips"] = (0.0, -0.10, -0.63 + 0.006 * a)
+        p["hips_rot"] = (-26 + 0.8 * b, 6, -5 + 0.6 * a)
+        p["chest"] = (-4 + 0.8 * math.sin(w - 0.4), -2, 2)
+        p["head"] = (16 + 0.7 * math.sin(w - 1.0), -2, 0)
+        p["rhand"] = (-0.40 + 0.008 * b, 0.10, 0.84 + 0.015 * math.sin(w - 0.8))
+        p["lfoot"] = ank(0.11, 0.70, 0.13 + 0.006 * math.sin(2 * w - 0.5), (-24, 6, 0))
+        return p
+    return fn
+
+
+# ---- air poses (Hips rotation zero; the game rotates the body) ---------------------------------------------------
+AIR_TUCK = air(P(hips=(0, 0, 0), spine=(33, 0, 0), chest=(29, 0, 0), neck=(20, 0, 0), head=(14, 0, 0),
+                 lfoot=(0.09, 0.13, 0.59), lfoot_rot=(40, 3, 0), rfoot=(-0.09, 0.13, 0.59), rfoot_rot=(40, -3, 0),
+                 lknee=(0.12, 1, 0.8), rknee=(-0.12, 1, 0.8),
+                 lhand=(0.19, 0.40, 0.85), lhand_sp=0, rhand=(-0.19, 0.40, 0.85), rhand_sp=0,
+                 lelbow=(1, -0.5, -0.1), relbow=(-1, -0.5, -0.1), lhand_rot=(0, 25, 0), rhand_rot=(0, 25, 0)))
+
+
+@_clip("air_tuck", 30, True, ground=False)
+def _air_tuck():
+    return lambda f: alive(AIR_TUCK, f / 30.0, 0.5)
+
+
+AIR_LAYOUT = air(P(hips=(0, 0, 0), hips_rot=(0, 0, 0), spine=(-5, 0, 0), chest=(-7, 0, 0), neck=(-3, 0, 0), head=(-2, 0, 0),
+                   lfoot=(0.065, -0.07, 0.008), lfoot_rot=(62, 2, 0), rfoot=(-0.065, -0.07, 0.008), rfoot_rot=(62, -2, 0),
+                   lknee=(0.05, 1, 0), rknee=(-0.05, 1, 0),
+                   lhand=(0.68, -0.04, 1.50), rhand=(-0.68, -0.04, 1.50), lelbow=(0, -1, -0.6), relbow=(0, -1, -0.6),
+                   lhand_rot=(0, -4, 0), rhand_rot=(0, -4, 0)))
+
+
+@_clip("air_layout", 30, True, ground=False)
+def _air_layout():
+    def fn(f):
+        w = 2 * math.pi * f / 30.0
+        p = alive(AIR_LAYOUT, f / 30.0, 0.4)
+        p["lhand"] = (0.68, -0.04, 1.50 + 0.012 * math.sin(w)); p["rhand"] = (-0.68, -0.04, 1.50 + 0.012 * math.sin(w + 0.6))
+        return p
+    return fn
+
+
+AIR_KICK = air(P(hips=(0, 0, 0), hips_rot=(0, 0, 0), spine=(5, 0, 0), chest=(5, 0, 0), neck=(2, 0, 0), head=(2, 0, 0),
+                 lfoot=(0.06, 0.472, 0.142), lfoot_rot=(-32, 2, 0), rfoot=(-0.06, 0.472, 0.142), rfoot_rot=(-32, -2, 0),
+                 lknee=(0.05, 0.3, 1), rknee=(-0.05, 0.3, 1),
+                 lhand=(0.42, -0.30, 1.14), rhand=(-0.42, -0.30, 1.14), lelbow=(0.6, -1, 0.4), relbow=(-0.6, -1, 0.4)))
+
+
+@_clip("air_kick", 18, True, ground=False, note="loop pose: both legs straight out in front (pike ~30 deg)")
+def _air_kick():
+    return lambda f: alive(AIR_KICK, f / 18.0, 0.5)
+
+
+DIVE_KICK = air(P(hips=(0, 0, 0), hips_rot=(-12, 8, 0), spine=(2, -3, 0), chest=(4, -3, 0), neck=(6, -2, 0), head=(8, 0, 0),
+                  rfoot=(-0.05, 0.53, 0.20), rfoot_rot=(-22, -3, 0), rknee=(-0.05, 0.3, 1),
+                  lfoot=(0.13, 0.14, 0.52), lfoot_rot=(38, 6, 0), lknee=(0.25, 1, 0.7),
+                  lhand=(0.46, -0.30, 1.22), rhand=(-0.44, -0.34, 1.16), lelbow=(0.6, -1, 0.4), relbow=(-0.6, -1, 0.4)))
+
+
+@_clip("dive_kick", 18, True, ground=False, note="loop pose: right leg extended forward-down heel first, left leg tucked")
+def _dive_kick():
+    return lambda f: alive(DIVE_KICK, f / 18.0, 0.5)
+
+
+@_clip("kick_front", 14, False, note="right-leg push kick at hip height", impact=(0.35, 0.55))
+def _kick_front():
+    k = KeyClip(14, ends=(1.0, 1.0))
+    k.key(0, RUN0)
+    # chamber
+    k.key(3, hips=(0.02, 0.0, -0.05), hips_rot=(-2, 6, 2), spine=(-2, -3, 0), chest=(-2, -3, 0), neck=(2, 0, 0), head=(3, -2, 0),
+          lfoot=(0.05, 0.08, 0), lfoot_rot=(0, 10, 0),
+          rfoot=(-0.10, 0.30, 0.50), rfoot_sp=1, rfoot_rot=(-5, -3, 0), rknee=(-0.12, 1, 0.8),
+          lhand=(0.24, 0.32, 1.18), rhand=(-0.38, -0.16, 1.08), lelbow=(0.7, -0.6, -0.8), relbow=(-0.5, -1, 0.1), tan=0.8)
+    # snap (impact window f4.9 .. f7.7)
+    k.key(5.3, hips=(0.03, 0.05, -0.04), hips_rot=(-12, 8, 3), spine=(-3, -4, 0), chest=(-3, -4, 0), neck=(8, 0, 0), head=(9, -3, 0),
+          lfoot=(0.05, -0.02, 0), lfoot_rot=(0, 12, 0),
+          rfoot=(-0.08, 0.80, 0.80), rfoot_sp=1, rfoot_rot=(-62, -3, 0), rknee=(-0.1, 0.2, 1),
+          lhand=(0.22, 0.36, 1.26), rhand=(-0.44, -0.24, 1.05), lelbow=(0.7, -0.6, -0.8), relbow=(-0.5, -1, 0.1))
+    k.key(7.2, hips=(0.03, 0.08, -0.04), hips_rot=(-13, 8, 3),
+          lfoot=(0.05, -0.12, 0), lfoot_rot=(4, 12, 0),
+          rfoot=(-0.08, 0.83, 0.82), rfoot_sp=1, rfoot_rot=(-64, -3, 0), rknee=(-0.1, 0.2, 1), tan=0.5)
+    # re-chamber and step down into the run stride (right foot contact = run phase 0.5)
+    k.key(9.5, hips=(0.02, 0.02, -0.05), hips_rot=(0, 5, 2), spine=(1, -2, 0), chest=(1, -2, 0), neck=(0, 0, 0), head=(0, 0, 0),
+          lfoot=(0.06, -0.30, 0), lfoot_rot=(28, 8, 0),
+          rfoot=(-0.09, 0.36, 0.42), rfoot_sp=1, rfoot_rot=(0, -3, 0), rknee=(-0.12, 1, 0.8),
+          lhand=(0.26, 0.26, 1.12), rhand=(-0.32, -0.16, 1.05))
+    k.key(14, RUN5)
+    return k
+
+
+# ---- wall moves -----------------------------------------------------------------------------------------------------
+_WALLRUN = dict(_RUN, stance=0.34, f_front=0.25, f_back=-0.50, lift=0.22, hip_z=-0.10, bob=0.020, lean=7.0, pel_yaw=7.0,
+                chest_yaw=5.0, sway=0.0, pel_roll=1.5)
+WALL_TILT = 22.0
+
+
+def _wallrun_left(ph):
+    """Wall on the character's LEFT: body leans right (away), feet strike the wall in line, left hand trails on the wall."""
+    w = 2 * math.pi * ph
+    p = _gait(ph, _WALLRUN)
+    for sd, x in (("l", 0.135), ("r", 0.115)):
+        _, f, z = p[sd + "foot"]; r = p[sd + "foot_rot"]
+        p[sd + "foot"] = (x, f, z); p[sd + "foot_rot"] = (r[0], r[1] + 6, -24)
+        p[sd + "knee"] = (0.02, 1, 0.15)
+    p["g_rot"] = (0, 0, -WALL_TILT); p["g_piv"] = (0, 0, 1.0)
+    s = p["spine"]; c = p["chest"]; n = p["neck"]; h = p["head"]
+    p["spine"] = (s[0], s[1], s[2] + 4); p["chest"] = (c[0], c[1], c[2] + 4)
+    p["neck"] = (n[0], n[1] + 4, n[2] + 5); p["head"] = (h[0], h[1] + 4, h[2] + 7)
+    # left hand trails along the wall (slightly behind, palm to the wall); right arm out for balance
+    p["lhand"] = (0.50 + 0.01 * math.sin(2 * w), -0.12 + 0.05 * math.sin(w + 0.5), 1.16 + 0.03 * math.sin(2 * w + 1.0))
+    p["lelbow"] = (0.2, -1, -0.8); p["lhand_rot"] = (-50, -25, 0)
+    p["rhand"] = (-0.60, 0.10 + 0.06 * math.sin(w + 0.3), 1.22 + 0.04 * math.sin(2 * w + 0.4))
+    p["relbow"] = (-0.3, -0.6, -1); p["rhand_rot"] = (0, -8, 0)
+    return p
+
+
+@_clip("wallrun_left", 15, True, note="wall on the LEFT; body leans 22 deg away; see wall_offset", wall_offset=0.55)
+def _wr_l():
+    return lambda f: _wallrun_left(f / 15.0)
+
+
+@_clip("wallrun_right", 15, True, note="mirror of wallrun_left (wall on the RIGHT)", wall_offset=0.55)
+def _wr_r():
+    return lambda f: mirror(_wallrun_left(((f / 15.0) + 0.5) % 1.0))
+
+
+@_clip("wall_step", 12, False, ground=False, note="right foot plants on a wall 0.45 m in front, 0.9 m up; last pose (arms overhead) is held")
+def _wall_step():
+    k = KeyClip(12, ends=(1.0, 0.0))
+    r1 = (-52, -3, 0)
+    k.key(0, P(hips=(0, 0.03, -0.03), hips_rot=(5, -4, 0), spine=(2, 2, 0), chest=(0, 2, 0), neck=(-6, 0, 0), head=(-10, 0, 0),
+               lfoot=(0.09, -0.20, 0), lfoot_rot=(42, 5, 0),
+               rfoot=ank(-0.09, 0.20, 0.55, (-25, -3, 0)), rfoot_rot=(-25, -3, 0), rknee=(-0.1, 1, 0.8),
+               lhand=arm_fk(1, 40, 10, 75), rhand=arm_fk(-1, 5, 10, 70)))
+    k.key(4, hips=(0, 0.05, 0.02), hips_rot=(-3, 0, 0), spine=(-2, 0, 0), chest=(-4, 0, 0), neck=(-8, 0, 0), head=(-12, 0, 0),
+          lfoot=(0.10, -0.10, 0.06), lfoot_rot=(45, 4, 0),
+          rfoot=ank(-0.09, 0.295, 0.84, r1), rfoot_rot=r1, rknee=(-0.25, 1, 0.8),
+          lhand=(0.22, 0.30, 1.78), rhand=(-0.24, 0.32, 1.62), lelbow=(1, -0.3, -0.3), relbow=(-1, -0.3, -0.3), tan=0.7)
+    k.key(8, hips=(0, 0.06, 0.03), hips_rot=(-4, 0, 0), spine=(-3, 0, 0), chest=(-5, 0, 0), neck=(-10, 0, 0), head=(-14, 0, 0),
+          lfoot=(0.11, 0.02, 0.16), lfoot_rot=(40, 4, 0), lknee=(0.1, 1, 0.5),
+          rfoot=ank(-0.09, 0.30, 0.44, (-30, -3, 0)), rfoot_rot=(-30, -3, 0), rknee=(-0.2, 1, 0.5),
+          lhand=(0.19, 0.24, 1.96), rhand=(-0.20, 0.25, 1.93))
+    k.key(12, hips=(0, 0.06, 0.03), hips_rot=(-3, 0, 0), spine=(-4, 0, 0), chest=(-6, 0, 0), neck=(-12, 0, 0), head=(-16, 0, 0),
+          lfoot=(0.11, 0.10, 0.24), lfoot_rot=(34, 4, 0), lknee=(0.1, 1, 0.5),
+          rfoot=ank(-0.09, 0.34, 0.20, (28, -3, 0)), rfoot_rot=(28, -3, 0), rknee=(-0.1, 1, 0.3),
+          lhand=(0.17, 0.19, 1.99), rhand=(-0.17, 0.19, 1.99), lelbow=(1, -0.3, -0.3), relbow=(-1, -0.3, -0.3),
+          lhand_rot=(0, 20, 0), rhand_rot=(0, 20, 0))
+    return k
+
+
+@_clip("wall_jump", 11, False, ground=False, note="tic-tac: LEFT foot kicks off a wall at the left/front; ends in mirrored rising pose")
+def _wall_jump():
+    k = KeyClip(11, ends=(1.0, 0.0))
+    rr = (-15, 35, -40)
+    k.key(0, P(hips=(-0.04, 0.0, -0.13), hips_rot=(10, -12, -12), spine=(6, 4, 4), chest=(4, 4, 3), neck=(-6, 6, 3), head=(-6, 8, 3),
+               lfoot=ank(0.40, 0.24, 0.56, rr), lfoot_rot=rr, lknee=(0.5, 1, 0.6),
+               rfoot=(-0.13, -0.08, 0.12), rfoot_sp=1, rfoot_rot=(32, -6, 0),
+               lhand=arm_fk(1, 30, 18, 70), rhand=arm_fk(-1, -35, 14, 50)))
+    k.key(3.5, hips=(-0.03, 0.0, 0.0), hips_rot=(2, -8, -17), spine=(0, 3, 6), chest=(-2, 3, 5), neck=(0, 4, 4), head=(0, 6, 3),
+          lfoot=ank(0.60, 0.13, 0.30, (30, 30, -30)), lfoot_rot=(30, 30, -30), lknee=(0.3, 1, 0.3),
+          rfoot=(-0.12, 0.10, 0.22), rfoot_sp=1, rfoot_rot=(30, -5, 0), rknee=(-0.1, 1, 0.5),
+          lhand=(0.32, 0.30, 1.50), rhand=(-0.34, 0.25, 1.40), lelbow=(1, -0.3, -0.5), relbow=(-1, -0.3, -0.5))
+    RM = mirror(RISE)
+    k.key(7, P(RM, hips_rot=(-1, -3, -7), lfoot=(0.13, -0.10, 0.06), lfoot_rot=(50, 6, 0)))
+    k.key(11, RM)
+    return k
+
+
+@_clip("wall_jump_right", 11, False, ground=False, note="mirror of wall_jump: RIGHT foot kicks off a wall at the right/front; ends in rising pose")
+def _wall_jump_right():
+    fn = _wall_jump().build()
+    return lambda f: mirror(fn(f))
+
+
+# ---- ledge hang / mantle -------------------------------------------------------------------------------------------
+_HF = (-55, 12, 0)
+HANG = P(hips=(0, -0.13, 0.025), hips_rot=(14, 0, 0), spine=(2, 0, 0), chest=(-5, 0, 0), neck=(-12, 0, 0), head=(-14, 0, 0),
+         lhand=(0.175, 0.275, 1.925), lhand_sp=0, rhand=(-0.175, 0.275, 1.925), rhand_sp=0,
+         lelbow=(1, -0.25, 0), relbow=(-1, -0.25, 0), lhand_rot=(0, 55, 0), rhand_rot=(0, 55, 0),
+         lfoot=ank(0.14, 0.146, 0.39, _HF), lfoot_rot=_HF, lknee=(0.9, 1, 0.3),
+         rfoot=ank(-0.14, 0.146, 0.19, (-55, -12, 0)), rfoot_rot=(-55, -12, 0), rknee=(-0.9, 1, 0.3))
+
+
+@_clip("ledge_hang", 30, True, ground=False, note="hands 0.35 m apart at 1.95 m above root level, 0.30 m in front; wall plane 0.30 m in front")
+def _ledge_hang():
+    def fn(f):
+        w = 2 * math.pi * f / 30.0
+        p = alive(HANG, f / 30.0, 0.7)
+        p["hips"] = (0.006 * math.sin(w + 0.8), -0.13 - 0.008 * math.sin(w), 0.025 - 0.006 * math.cos(w))
+        p["hips_rot"] = (14 + 0.8 * math.sin(w), 0, 0)
+        return p
+    return fn
+
+
+def mantle_root(k):
+    """(forward, up) root offset of player.gd's climb at clip fraction k (rise 1.95 m, hang 0.36 m from the wall face)."""
+    e = k * k * (3 - 2 * k)
+    return (-0.10 * e * (1 - e) + 0.78 * e * e, 2 * e * (1 - e) * 2.05 + e * e * 1.97)
+
+
+def _ledge_z(f):
+    return 1.95 - mantle_root(f / 21.0)[1]
+
+
+@_clip("mantle", 21, False, ground=False, note="starts in ledge_hang, ends in idle; assumes the game moves the root along root_curve (t, up, forward)",
+       root_curve=[(round(f / 30.0, 3), round(mantle_root(f / 21.0)[1], 3), round(mantle_root(f / 21.0)[0], 3)) for f in range(0, 22, 3)])
+def _mantle():
+    k = KeyClip(21)
+    H0 = _FUNCS["ledge_hang"]()(0)
+    k.key(0, H0)
+    k.key(1.8, P(HANG, hips=(0, -0.13, 0.02), hips_rot=(12, 0, 0),
+               lhand=(0.175, 0.275, _ledge_z(1.8) - 0.025), rhand=(-0.175, 0.275, _ledge_z(1.8) - 0.025), lelbow=(1, -0.5, -0.2), relbow=(-1, -0.5, -0.2),
+               lfoot=ank(0.14, 0.146, 0.31, _HF), rfoot=ank(-0.14, 0.146, 0.12, (-55, -12, 0))))
+    k.key(4.3, P(HANG, hips=(0, -0.12, 0.0), hips_rot=(10, 0, 0), chest=(-2, 0, 0), neck=(-8, 0, 0), head=(-8, 0, 0),
+               lhand=(0.19, 0.28, _ledge_z(4.3) - 0.02), rhand=(-0.19, 0.28, _ledge_z(4.3) - 0.02), lelbow=(1, -0.8, -0.5), relbow=(-1, -0.8, -0.5),
+               lhand_rot=(0, 30, 0), rhand_rot=(0, 30, 0),
+               lfoot=ank(0.13, 0.15, 0.13, (-40, 10, 0)), lfoot_rot=(-40, 10, 0), lknee=(0.5, 1, 0.3),
+               rfoot=ank(-0.12, 0.06, 0.12, (30, -6, 0)), rfoot_rot=(30, -6, 0), rknee=(-0.3, 1, 0.3)))
+    # chest over the ledge, palms on top
+    k.key(6.6, P(hips=(0, -0.17, -0.03), hips_rot=(24, 0, 0), spine=(6, 0, 0), chest=(2, 0, 0), neck=(-14, 0, 0), head=(-14, 0, 0),
+               lhand=(0.22, 0.33, _ledge_z(6.6) + 0.035), lhand_sp=0, rhand=(-0.22, 0.33, _ledge_z(6.6) + 0.035), rhand_sp=0,
+               lelbow=(0.8, -1, 0.5), relbow=(-0.8, -1, 0.5), lhand_rot=(0, -60, 0), rhand_rot=(0, -60, 0),
+               lfoot=ank(0.12, 0.08, 0.16, (30, 8, 0)), lfoot_rot=(30, 8, 0), lknee=(0.3, 1, 0.3),
+               rfoot=ank(-0.12, -0.02, 0.12, (35, -6, 0)), rfoot_rot=(35, -6, 0), rknee=(-0.2, 1, 0.2)))
+    # press: arms straight, left knee coming up
+    k.key(8.0, P(hips=(0.0, -0.10, 0.0), hips_rot=(22, 0, -3), spine=(6, 0, 2), chest=(2, 0, 0), neck=(-12, 0, 0), head=(-12, 0, 0),
+                lhand=(0.23, 0.31, _ledge_z(8.0) + 0.035), lhand_sp=0, rhand=(-0.22, 0.31, _ledge_z(8.0) + 0.035), rhand_sp=0,
+                lelbow=(0.8, -1, 0.3), relbow=(-0.8, -1, 0.3), lhand_rot=(0, -70, 0), rhand_rot=(0, -70, 0),
+                lfoot=ank(0.19, 0.18, 0.72, (10, 14, 0)), lfoot_rot=(10, 14, 0), lknee=(0.8, 1, 0.8),
+                rfoot=ank(-0.12, 0.0, 0.13, (35, -6, 0)), rfoot_rot=(35, -6, 0), rknee=(-0.2, 1, 0.2)))
+    # left foot on top of the ledge, hands leave
+    k.key(9.4, P(hips=(0.03, 0.06, -0.05), hips_rot=(32, 4, -4), spine=(8, 0, 2), chest=(4, 0, 0), neck=(-16, 0, 0), head=(-16, 0, 0),
+                lhand=(0.32, 0.30, 0.98), rhand=(-0.30, 0.32, 0.98), lelbow=(0.8, -1, 0.0), relbow=(-0.8, -1, 0.0),
+                lfoot=(0.17, 0.33, _ledge_z(9.4)), lfoot_rot=(0, 14, 0), lknee=(0.5, 1, 0.5),
+                rfoot=ank(-0.12, 0.02, 0.22, (40, -6, 0)), rfoot_rot=(40, -6, 0), rknee=(-0.2, 1, 0.2)))
+    k.key(11.0, P(hips=(0.03, 0.10, -0.10), hips_rot=(26, 3, -3), spine=(8, 0, 1), chest=(4, 0, 0), neck=(-13, 0, 0), head=(-13, 0, 0),
+                lhand=(0.34, 0.22, 1.02), rhand=(-0.33, 0.24, 1.02), lelbow=(0.7, -1, -0.2), relbow=(-0.7, -1, -0.2),
+                lfoot=(0.15, 0.24, _ledge_z(11.0)), lfoot_rot=(0, 13, 0), lknee=(0.3, 1, 0.3),
+                rfoot=(-0.12, 0.04, 0.50), rfoot_rot=(35, -8, 0), rknee=(-0.2, 1, 0.4)))
+    k.key(13.0, P(IDLE, hips=(0.02, 0.05, -0.09), hips_rot=(16, 1, -1), spine=(6, 0, 0), chest=(3, 0, 0), neck=(-8, 0, 0), head=(-8, 0, 0),
+                lhand=(0.32, 0.14, 1.0), rhand=(-0.32, 0.16, 1.0),
+                lfoot=(0.135, 0.12, _ledge_z(13.0)), lfoot_rot=(0, 12, 0),
+                rfoot=(-0.125, 0.03, 0.30), rfoot_rot=(20, -10, 0)))
+    k.key(15, P(IDLE, hips=(0.01, 0.02, -0.06), hips_rot=(9, 0, 0), lhand=(0.30, 0.08, 0.97), rhand=(-0.30, 0.10, 0.97),
+                lfoot=(0.13, -0.06, _ledge_z(15)), lfoot_rot=(18, 11, 0), rfoot=(-0.125, 0.15, 0.06), rfoot_rot=(-6, -11, 0)))
+    k.key(17, lfoot=(0.13, -0.10, 0.05), lfoot_rot=(28, 11, 0), rfoot=(-0.125, 0.07, 0.0), rfoot_rot=(0, -11, 0))
+    k.key(19, lfoot=(0.126, 0.02, 0.035), lfoot_rot=(4, 11, 0), rfoot=(-0.125, 0.0, 0.0))
+    k.key(21, IDLE0)
+    return k
+
+
+# ---- vaults ---------------------------------------------------------------------------------------------------------
+# Authored against the root path of player.gd for a 1.0 m high, 0.5 m deep obstacle (vault_root / obstacle_at): the root reaches
+# the obstacle top at ~48 % of the clip and stays 0.05-0.15 m above it afterwards. Hands stay fixed on the obstacle while planted.
+_VTOP = 1.0
+_PALM = 0.035                    # wrist height above the surface for a flat palm
+
+
+def _plant_hand(Pp, info, sd, x, side, w, f, yaw=0.0):
+    """Hold a palm flat on the obstacle top at `x` m behind the near edge."""
+    rx_, ry_ = vault_root(info, f)
+    plant(Pp, sd + "hand", (side, x - 0.04 - rx_, _VTOP + _PALM - ry_), w)
+    Pp[sd + "hab"] = (w,); Pp[sd + "fing"] = (yaw, 1, -0.05); Pp[sd + "hn"] = (0, 0, -1)
+
+
+@_clip("vault", 15, False, ground=False, obstacle=dict(top=1.0, depth=0.5, speed=5.5, ctrl=0.55), plant=(0.33, 0.53),
+       note="speed vault: left hand on top, legs pass on the right; run(0.5) -> run(0); obstacle top = root height at mid-clip")
+def _vault():
+    k = KeyClip(15, ends=(1.0, 1.0))
+    gp = (0, 0, 1.0)
+    k.key(0, P(RUN5, g_piv=gp))
+    k.key(2.5, g_rot=(4, 0, 9), g_pos=(0, 0.0, -0.10), hips=(0.01, 0, -0.02), hips_rot=(14, 4, 6), spine=(7, 0, -3), chest=(5, 0, -2),
+          neck=(-9, 0, -2), head=(-9, 0, -3), lhand=(0.32, 0.46, 1.10), lelbow=(0.9, -0.5, -0.2), rhand=(-0.40, -0.12, 1.20), relbow=(-0.5, -0.8, -0.8),
+          lfoot=(0.03, 0.14, 0.42), lfoot_sp=1, lfoot_rot=(25, 0, 0), lknee=(0.0, 1, 0.5),
+          rfoot=(-0.10, -0.42, 0.03), rfoot_sp=1, rfoot_rot=(58, -4, 0))
+    k.key(5, g_rot=(8, 0, 36), g_pos=(-0.04, 0.0, -0.40), hips=(0, 0, 0), hips_rot=(10, 2, 16), spine=(8, 0, -7), chest=(6, -4, -5),
+          neck=(-10, 2, -7), head=(-8, 4, -9), lhand=(0.37, 0.40, 0.90), lelbow=(0.9, -0.7, 0.2), rhand=(-0.52, 0.05, 1.42), relbow=(-0.4, -0.7, -0.8),
+          lfoot=(-0.01, 0.24, 0.56), lfoot_sp=1, lfoot_rot=(18, 0, 0), lknee=(0.0, 1, 0.6),
+          rfoot=(-0.14, -0.20, 0.36), rfoot_sp=1, rfoot_rot=(44, -4, 0), rknee=(-0.15, 1, 0.4))
+    k.key(7.2, g_rot=(6, -4, 54), g_pos=(-0.06, 0.0, -0.63), hips_rot=(6, 0, 24), spine=(7, 2, -11), chest=(5, -2, -8), neck=(-8, 4, -10), head=(-6, 6, -12),
+          lhand=(0.37, 0.10, 0.90), rhand=(-0.55, 0.10, 1.48),
+          lfoot=(-0.02, 0.38, 0.54), lfoot_sp=1, lfoot_rot=(8, 0, 0), lknee=(0.0, 1, 0.7),
+          rfoot=(-0.17, 0.20, 0.50), rfoot_sp=1, rfoot_rot=(22, -4, 0), rknee=(-0.2, 1, 0.5))
+    k.key(9.2, g_rot=(2, -4, 46), g_pos=(-0.05, 0.02, -0.58), hips_rot=(0, 0, 20), spine=(7, 4, -9), chest=(5, 2, -7), neck=(-6, 2, -8), head=(-5, 3, -9),
+          lhand=(0.38, -0.15, 0.95), rhand=(-0.52, 0.16, 1.42),
+          lfoot=(0.0, 0.58, 0.44), lfoot_sp=1, lfoot_rot=(-4, 1, 0), lknee=(0.02, 1, 0.7),
+          rfoot=(-0.15, 0.30, 0.48), rfoot_sp=1, rfoot_rot=(18, -4, 0), rknee=(-0.18, 1, 0.5))
+    k.key(11.3, g_rot=(0, -2, 24), g_pos=(-0.02, 0.01, -0.30), hips_rot=(0, -2, 11), spine=(6, 3, -5), chest=(5, 3, -4), neck=(-5, 0, -4), head=(-5, 0, -4),
+          lhand=(0.38, -0.24, 1.02), lelbow=(0.7, -1, 0.0), rhand=(-0.44, 0.20, 1.30),
+          lfoot=(0.05, 0.60, 0.28), lfoot_sp=1, lfoot_rot=(-8, 3, 0), lknee=(0.05, 1, 0.5),
+          rfoot=(-0.11, 0.08, 0.42), rfoot_sp=1, rfoot_rot=(38, -4, 0), rknee=(-0.12, 1, 0.4))
+    k.key(13.3, g_rot=(0, 0, 7), g_pos=(0, 0, -0.06), hips=(0.0, 0.0, -0.05), hips_rot=(4, -8, 3), spine=(4, 5, -1), chest=(4, 5, -1), neck=(-5, -2, 0), head=(-5, -3, 0),
+          lhand=(0.32, -0.22, 1.10), rhand=(-0.32, 0.24, 1.20), lhand_rot=(10, 10, 0),
+          lfoot=(0.06, 0.42, 0.10), lfoot_sp=1, lfoot_rot=(-8, 4, 0),
+          rfoot=(-0.08, -0.24, 0.32), rfoot_sp=1, rfoot_rot=(58, -4, 0))
+    k.key(15, P(RUN0, g_piv=gp))
+    info = CLIPS["vault"]
+
+    def post(f, Pp):
+        _plant_hand(Pp, info, "l", 0.17, 0.37, window(f, 3.0, 5.0, 8.0, 10.4), f, yaw=0.35)
+    k.post = post
+    return k
+
+
+@_clip("vault_kong", 17, False, ground=False, obstacle=dict(top=1.0, depth=0.5, speed=7.0, ctrl=0.75), plant=(0.29, 0.41),
+       note="both hands plant on top, knees tuck through between the arms; run(0.5) -> run(0); obstacle top below the root from ~40 %")
+def _vault_kong():
+    k = KeyClip(17, ends=(1.0, 1.0))
+    k.key(0, RUN5)
+    arms = dict(lelbow=(1, -0.3, 0.4), relbow=(-1, -0.3, 0.4))
+    k.key(2.6, hips=(0, 0.04, -0.10), hips_rot=(42, 0, 0), spine=(10, 0, 0), chest=(6, 0, 0), neck=(-20, 0, 0), head=(-20, 0, 0),
+          lhand=(0.20, 0.56, 1.34), rhand=(-0.20, 0.54, 1.30), lhand_rot=(0, -10, 0), rhand_rot=(0, -10, 0),
+          lfoot=(0.10, -0.30, 0.18), lfoot_sp=1, lfoot_rot=(55, 4, 0), rfoot=(-0.09, -0.16, 0.05), rfoot_sp=1, rfoot_rot=(62, -4, 0), **arms)
+    k.key(5, hips=(0, 0.06, -0.34), hips_rot=(76, 0, 0), spine=(7, 0, 0), chest=(4, 0, 0), neck=(-28, 0, 0), head=(-28, 0, 0),
+          lhand=(0.20, 0.40, 1.80), rhand=(-0.20, 0.40, 1.80),
+          lfoot=(0.09, -0.10, 0.18), lfoot_sp=1, lfoot_rot=(58, 4, 0), lknee=(0.1, 1, 0.3),
+          rfoot=(-0.09, -0.04, 0.16), rfoot_sp=1, rfoot_rot=(58, -4, 0), rknee=(-0.1, 1, 0.3), **arms)
+    k.key(7, hips=(0, 0.0, -0.50), hips_rot=(66, 0, 0), spine=(16, 0, 0), chest=(12, 0, 0), neck=(-28, 0, 0), head=(-28, 0, 0),
+          lhand=(0.20, 0.40, 1.40), rhand=(-0.20, 0.40, 1.40),
+          lfoot=(0.07, 0.16, 0.48), lfoot_sp=1, lfoot_rot=(35, 2, 0), lknee=(0.04, 1, 0.7),
+          rfoot=(-0.07, 0.17, 0.49), rfoot_sp=1, rfoot_rot=(35, -2, 0), rknee=(-0.04, 1, 0.7), **arms)
+    k.key(8.8, hips=(0, -0.02, -0.50), hips_rot=(30, 0, 0), spine=(22, 0, 0), chest=(17, 0, 0), neck=(-24, 0, 0), head=(-22, 0, 0),
+          lhand=(0.21, 0.10, 1.00), rhand=(-0.21, 0.10, 1.00),
+          lfoot=(0.065, 0.25, 0.62), lfoot_sp=1, lfoot_rot=(12, 2, 0), lknee=(0.02, 1, 0.8),
+          rfoot=(-0.065, 0.25, 0.62), rfoot_sp=1, rfoot_rot=(12, -2, 0), rknee=(-0.02, 1, 0.8), **arms)
+    k.key(10.6, hips=(0, 0.02, -0.38), hips_rot=(4, 0, 0), spine=(16, 0, 0), chest=(11, 0, 0), neck=(-12, 0, 0), head=(-12, 0, 0),
+          lhand=(0.26, -0.20, 1.02), rhand=(-0.26, -0.20, 1.02), lelbow=(0.8, -1, 0.3), relbow=(-0.8, -1, 0.3),
+          lfoot=(0.07, 0.56, 0.52), lfoot_sp=1, lfoot_rot=(-8, 2, 0), lknee=(0.04, 1, 0.8),
+          rfoot=(-0.07, 0.48, 0.56), rfoot_sp=1, rfoot_rot=(-4, -2, 0), rknee=(-0.04, 1, 0.8))
+    k.key(12.8, hips=(0, 0.01, -0.17), hips_rot=(2, -3, 0), spine=(8, 1, 0), chest=(6, 1, 0), neck=(-7, 0, 0), head=(-7, 0, 0),
+          lhand=(0.38, -0.24, 1.14), rhand=(-0.38, -0.02, 1.16), lhand_rot=(10, 8, 0), rhand_rot=(10, 8, 0), lelbow=(0.7, -1, -0.2), relbow=(-0.7, -1, -0.2),
+          lfoot=(0.065, 0.58, 0.26), lfoot_sp=1, lfoot_rot=(-10, 3, 0), lknee=(0.05, 1, 0.5),
+          rfoot=(-0.07, 0.22, 0.44), rfoot_sp=1, rfoot_rot=(20, -3, 0), rknee=(-0.06, 1, 0.5))
+    k.key(15, hips=(0, 0.0, -0.08), hips_rot=(4, -9, 0), spine=(4, 5, 0), chest=(4, 6, 0), neck=(-5, -2, 0), head=(-5, -3, 0),
+          lhand=(0.33, -0.22, 1.10), rhand=(-0.30, 0.24, 1.20),
+          lfoot=(0.06, 0.42, 0.09), lfoot_sp=1, lfoot_rot=(-8, 4, 0),
+          rfoot=(-0.065, -0.16, 0.32), rfoot_sp=1, rfoot_rot=(52, -4, 0))
+    k.key(17, RUN0)
+    info = CLIPS["vault_kong"]
+
+    def post(f, Pp):
+        w = window(f, 2.4, 5.0, 7.0, 9.3)
+        _plant_hand(Pp, info, "l", 0.17, 0.20, w, f, yaw=-0.1); _plant_hand(Pp, info, "r", 0.17, -0.20, w, f, yaw=0.1)
+    k.post = post
+    return k
+
+
+WALK5 = _gait(0.5, _WALK)
+
+
+@_clip("vault_step", 21, False, ground=False, obstacle=dict(top=1.0, depth=0.5, speed=2.5, ctrl=0.55), plant=(0.30, 0.36),
+       note="safety vault: left hand + right foot on top, left leg passes through; walk(0.5) -> walk(0)")
+def _vault_step():
+    k = KeyClip(21, ends=(1.0, 1.0))
+    k.key(0, WALK5)
+    k.key(3.4, hips=(0.03, 0.0, -0.18), hips_rot=(24, 4, 3), spine=(7, 0, -2), chest=(5, 0, -1), neck=(-10, 0, 0), head=(-9, 0, 0),
+          lhand=(0.33, 0.40, 1.20), lelbow=(0.9, -0.6, -0.2), rhand=(-0.38, -0.05, 1.06), relbow=(-0.5, -0.9, -0.5),
+          lfoot=(0.09, -0.30, 0.03), lfoot_sp=1, lfoot_rot=(50, 6, 0),
+          rfoot=(-0.24, 0.16, 0.66), rfoot_sp=1, rfoot_rot=(0, -14, 0), rknee=(-0.5, 1, 0.6))
+    k.key(7, hips=(0.03, 0.02, -0.42), hips_rot=(40, 2, 5), spine=(10, 0, -3), chest=(7, 0, -2), neck=(-15, 0, 0), head=(-14, 0, 0),
+          lhand=(0.34, 0.32, 1.10), rhand=(-0.50, 0.04, 1.28), relbow=(-0.5, -0.7, -0.8),
+          lfoot=(0.09, -0.34, 0.10), lfoot_sp=1, lfoot_rot=(58, 5, 0), lknee=(0.1, 1, 0.2),
+          rfoot=(-0.25, 0.34, 0.40), rfoot_sp=0, rfoot_rot=(0, -22, 0), rknee=(-0.8, 0.9, 0.5))
+    k.key(9, hips=(0.03, 0.02, -0.40), hips_rot=(36, 2, 7), lfoot=(0.06, 0.04, 0.62), lfoot_sp=1, lfoot_rot=(40, 2, 0), lknee=(0.08, 1, 0.5))
+    k.key(10.8, hips=(0.03, 0.0, -0.36), hips_rot=(26, 2, 7), spine=(12, 0, -4), chest=(8, 0, -3), neck=(-16, 0, 0), head=(-15, 0, 0),
+          lhand=(0.34, 0.06, 1.00), rhand=(-0.52, 0.14, 1.40),
+          lfoot=(0.05, 0.22, 0.64), lfoot_sp=1, lfoot_rot=(18, 0, 0), lknee=(0.06, 1, 0.7),
+          rfoot=(-0.25, 0.04, 0.20), rfoot_sp=0, rfoot_rot=(0, -22, 0), rknee=(-0.9, 0.8, 0.5))
+    k.key(13.2, hips=(0.03, 0.04, -0.26), hips_rot=(12, -2, 4), spine=(9, 1, -2), chest=(6, 1, -1), neck=(-12, 0, 0), head=(-11, 0, 0),
+          lhand=(0.35, -0.16, 1.00), lelbow=(0.8, -1, 0.1), rhand=(-0.44, 0.20, 1.30),
+          lfoot=(0.07, 0.48, 0.38), lfoot_sp=1, lfoot_rot=(8, 4, 0), lknee=(0.08, 1, 0.5),
+          rfoot=(-0.24, -0.16, 0.10), rfoot_sp=0, rfoot_rot=(18, -20, 0), rknee=(-0.8, 0.9, 0.4))
+    k.key(16, hips=(0.02, 0.03, -0.13), hips_rot=(7, -5, 1), spine=(6, 2, 0), chest=(4, 3, 0), neck=(-8, 0, 0), head=(-7, 0, 0),
+          lhand=(0.37, -0.20, 1.02), lelbow=(0.7, -1, -0.1), rhand=(-0.32, 0.22, 1.08), lhand_rot=(10, 8, 0),
+          lfoot=(0.085, 0.42, 0.12), lfoot_sp=1, lfoot_rot=(2, 6, 0), lknee=(0.1, 1, 0.3),
+          rfoot=(-0.16, -0.20, 0.26), rfoot_sp=1, rfoot_rot=(45, -12, 0), rknee=(-0.4, 1, 0.3))
+    k.key(18.6, hips=(0.01, 0.0, -0.07), hips_rot=(4, -8, -1), spine=(3, 5, 1), chest=(3, 6, 1), neck=(-4, -2, 0), head=(-4, -3, 0),
+          lhand=(0.33, -0.12, 0.98), rhand=(-0.28, 0.18, 0.99),
+          lfoot=(0.085, 0.31, 0.03), lfoot_sp=0, lfoot_rot=(-12, 7, 0),
+          rfoot=(-0.10, -0.42, 0.06), rfoot_sp=0, rfoot_rot=(52, -8, 0), rknee=(-0.15, 1, 0.2))
+    k.key(21, WALK0)
+    info = CLIPS["vault_step"]
+
+    def post(f, Pp):
+        _plant_hand(Pp, info, "l", 0.17, 0.34, window(f, 4.0, 6.4, 7.6, 9.8), f, yaw=0.3)
+        x, y = vault_root(info, f)
+        plant(Pp, "rfoot", (-0.25, 0.20 - x, _VTOP - y), window(f, 4.2, 7.0, 13.2, 15.4)); Pp["surf_r"] = _VTOP - y
+    k.post = post
+    return k
+
+
+# ---- phone (menu) ---------------------------------------------------------------------------------------------------
+# Phone.L socket: bone +Z = screen normal (= palm normal), +Y = phone "up" (= thumb direction).
+_EYE = Vector((0.016, 0.20, 1.59))            # LFU, approx eye position when looking down a little
+_PH_POS = (0.035, 0.46, 1.57)             # phone socket position (chest space, LFU)
+
+
+def _phone_dirs(tilt=0.0, roll=0.0):
+    p = Vector(_PH_POS)
+    n = (_EYE - p).normalized()             # screen faces the eyes
+    up = Vector((0, 0, 1)); t = (up - n * up.dot(n)).normalized()
+    side = n.cross(t)
+    if tilt:
+        q = Quaternion(side, math.radians(tilt)); n = q @ n; t = q @ t
+    if roll:
+        q = Quaternion(n, math.radians(roll)); t = q @ t
+    return tuple(n), tuple(t)
+
+
+_pn, _pt = _phone_dirs()
+PHONE = P(IDLE, neck=(9, 3, 0), head=(15, 4, 0), spine=(2.5, 0, 0), chest=(2.5, 0, 0),
+          lhand=_PH_POS, labs=1, lpalm=_pn, lthumb=_pt, lelbow=(0.7, -0.5, -1), lsh=(0, 4))
+# pocket opening of the character mesh: about (0.18, 0.03, 0.95), right below the sword hilt -> the hand enters from outside/front
+POCKET = dict(lhand=(0.262, 0.090, 1.000), lelbow=(1, -0.35, 0.1), lhand_rot=(0, 0, 0), labs=0, lhab=1, lfing=(-0.50, -0.30, -0.80), lhn=(-0.85, -0.1, 0.5))
+
+
+def _phone_hold(ph):
+    w = 2 * math.pi * ph
+    p = alive(PHONE, (2 * ph) % 1.0, 0.45, 0.0)
+    p["hips"] = (0.006 * math.sin(w), 0.002 * math.sin(w + 1), -0.022 - 0.002 * math.cos(2 * w))
+    p["head"] = (15 + 0.5 * math.sin(2 * w - 0.5), 4 + 0.5 * math.sin(w), 0)
+    p["lhand"] = (_PH_POS[0], _PH_POS[1], _PH_POS[2] + 0.002 * math.sin(2 * w - 1.0))
+    return p
+
+
+@_clip("phone_hold", 90, True, phone=True, note="looking down at the flip phone in the left hand")
+def _phone_hold_c():
+    return lambda f: _phone_hold(f / 90.0)
+
+
+@_clip("phone_out", 27, False, phone=True, note="left hand takes the phone from the left front pocket; wrist flick at 75% (open lid); ends = phone_hold[0]",
+       events=dict(grab=0.27, flick=0.675))
+def _phone_out():
+    k = KeyClip(27)
+    k.key(0, IDLE0)
+    k.key(4, lhand=(0.315, 0.13, 1.045), lelbow=(0.9, -0.6, 0.0), lhand_rot=(-5, 10, 0), labs=0, lhab=0.5, lfing=(-0.35, 0.0, -0.95), lhn=(-0.9, -0.1, 0.3),
+          head=(6, 10, 0), neck=(4, 6, 0))
+    k.key(7.5, P(IDLE, neck=(6, 8, 0), head=(9, 12, 0), lsh=(2, 0), **POCKET), tan=0.3)
+    k.key(9.5, P(IDLE, neck=(6, 8, 0), head=(9, 12, 0), lsh=(3, 0), **dict(POCKET, lhand=(0.250, 0.078, 0.975))), tan=0.3)
+    k.key(12.5, lhand=(0.30, 0.22, 1.13), lelbow=(0.9, -0.7, -0.3), lhand_rot=(-15, 5, 0), labs=0, lhab=0, lfing=(-0.4, 0.3, -0.8), lhn=(-0.9, -0.1, 0.3),
+          neck=(7, 5, 0), head=(11, 7, 0))
+    n1, t1 = _phone_dirs(tilt=-32, roll=14)
+    k.key(17.5, P(PHONE, lhand=(0.06, 0.42, 1.47), lpalm=n1, lthumb=t1, neck=(8, 3, 0), head=(13, 4, 0)))
+    n2, t2 = _phone_dirs(tilt=14, roll=-4)
+    k.key(20.25, P(PHONE, lhand=(0.035, 0.465, 1.585), lpalm=n2, lthumb=t2))            # flick peak (75%)
+    k.key(23, P(PHONE, lhand=(0.035, 0.459, 1.567)))
+    k.key(27, _phone_hold(0.0))
+    return k
+
+
+@_clip("phone_away", 27, False, phone=True, note="starts = phone_hold[0]; wrist snap at 20% (close lid), in the pocket by 70%, ends in idle",
+       events=dict(snap=0.18, pocket=0.63))
+def _phone_away():
+    k = KeyClip(27)
+    k.key(0, _phone_hold(0.0))
+    n1, t1 = _phone_dirs(tilt=12, roll=0)
+    k.key(3, P(PHONE, lhand=(0.035, 0.465, 1.58), lpalm=n1, lthumb=t1))
+    n2, t2 = _phone_dirs(tilt=-34, roll=10)
+    k.key(5.4, P(PHONE, lhand=(0.045, 0.44, 1.52), lpalm=n2, lthumb=t2, neck=(8, 4, 0), head=(12, 6, 0)))   # snap shut (20%)
+    k.key(11, lhand=(0.30, 0.24, 1.15), lelbow=(0.9, -0.7, -0.3), lhand_rot=(-15, 5, 0), labs=0, lhab=0, lfing=(-0.4, 0.3, -0.8), lhn=(-0.9, -0.1, 0.3), neck=(6, 7, 0), head=(9, 10, 0),
+          spine=(1.5, 0, 0), chest=(1.0, 0, 0), lsh=(1, 0))
+    k.key(16, P(IDLE, neck=(6, 8, 0), head=(9, 12, 0), lsh=(3, 0), **dict(POCKET, lhand=(0.265, 0.105, 1.015))))
+    k.key(19, P(IDLE, neck=(5, 7, 0), head=(7, 10, 0), lsh=(3, 0), **dict(POCKET, lhand=(0.250, 0.078, 0.975))), tan=0.3)
+    k.key(23, lhand=(0.325, 0.09, 1.02), lelbow=(0.8, -0.8, -0.1), lhand_rot=(-5, 10, 0), labs=0, lhab=0.3, lfing=(-0.2, 0, -1), lhn=(-0.9, -0.1, 0.3), neck=(0, 2, 0), head=(1, 3, 0), lsh=(1, 0))
+    k.key(27, IDLE0)
+    return k
+
+
+# ====================================================================================================================
+# PRIORITY B - combat (sword in the right hand; arm/torso motion also used as upper-body overlays)
+# ====================================================================================================================
+COMBAT_IDLE = P(sword=1, hips=(0, 0, -0.07), hips_rot=(3, -16, 0), spine=(2, 6, 0), chest=(2, 6, 0), neck=(-3, 2, 0), head=(-2, 3, 0),
+                lfoot=(0.15, 0.16, 0), lfoot_rot=(0, 8, 0), rfoot=(-0.17, -0.18, 0), rfoot_rot=(0, -38, 0),
+                lknee=(0.15, 1, 0.15), rknee=(-0.45, 1, 0.15),
+                rhand=(-0.24, 0.24, 1.02), rblade=(0.14, 0.78, 0.60), relbow=(-0.6, -1, -0.4),
+                lhand=(0.24, 0.24, 1.16), lelbow=(0.6, -0.6, -1), lhand_rot=(0, -10, 0))
+
+
+def _combat_idle(ph):
+    w = 2 * math.pi * ph
+    p = alive(COMBAT_IDLE, (2 * ph) % 1.0, 1.0, 0.0)
+    p["hips"] = (0.008 * math.sin(w), 0.004 * math.sin(w + 1.2), -0.07 - 0.004 * math.cos(2 * w))
+    p["rblade"] = (0.14 + 0.012 * math.sin(w - 0.6), 0.78, 0.60 + 0.02 * math.sin(2 * w - 1.0))
+    p["rhand"] = (-0.24, 0.24, 1.02 + 0.006 * math.sin(2 * w - 0.5))
+    p["lhand"] = (0.24, 0.24 + 0.006 * math.sin(w), 1.16 + 0.008 * math.sin(2 * w - 1.4))
+    return p
+
+
+@_clip("combat_idle", 60, True, sword=True)
+def _combat_idle_c():
+    return lambda f: _combat_idle(f / 60.0)
+
+
+CI0 = _combat_idle(0.0)
+# attack_1 starts from a neutral arms-at-the-sides pose (can fire mid-run as an upper-body overlay)
+A1_START = P(COMBAT_IDLE, hips=(0, 0, -0.05), hips_rot=(3, -8, 0), spine=(2, 3, 0), chest=(2, 3, 0), neck=(-3, 1, 0), head=(-2, 1, 0),
+             rhand=(-0.30, 0.10, 1.02), rblade=(-0.08, 0.92, -0.36), relbow=(-0.5, -1, -0.3),
+             lhand=(0.28, 0.12, 1.05), lelbow=(0.5, -1, -0.3), lhand_rot=(0, 6, 0))
+A1_END = P(A1_START, hips=(0.02, 0.05, -0.07), hips_rot=(4, 10, 0), spine=(3, 10, 0), chest=(3, 11, 0), neck=(-2, -8, 0), head=(-2, -12, 0),
+           rhand=(0.24, 0.28, 1.04), rhand_sp=0, rblade=(0.76, 0.28, -0.58), relbow=(-0.6, -0.6, -1),
+           lhand=(0.34, -0.14, 1.05), rfoot_rot=(16, -30, 0))
+A2_END = P(A1_START, hips=(-0.02, 0.0, -0.06), hips_rot=(1, -10, 0), spine=(-1, -10, 0), chest=(-2, -10, 0), neck=(0, 8, 0), head=(0, 12, 0),
+           rhand=(-0.53, 0.06, 1.40), rhand_sp=0, rblade=(-0.74, -0.20, 0.64), relbow=(-0.5, -1, -0.6),
+           lhand=(0.24, 0.26, 1.16))
+
+
+@_clip("attack_1", 14, False, sword=True, strike=(0.30, 0.55), views=("side", "front", "top"),
+       note="horizontal slash right->left; starts neutral, ends in follow-through with the sword on the left")
+def _attack_1():
+    k = KeyClip(14)
+    k.key(0, A1_START)
+    k.key(3, hips=(-0.02, -0.03, -0.06), hips_rot=(0, -14, 0), spine=(0, -10, 0), chest=(-2, -10, 0), neck=(0, 10, 0), head=(0, 14, 0),
+          rhand=(-0.52, -0.05, 1.30), rhand_sp=0, rblade=(-0.50, -0.68, 0.52), relbow=(-0.5, -1, -0.6), lhand=(0.22, 0.32, 1.22), tan=0.6)
+    k.key(4.2, rhand=(-0.56, 0.14, 1.31), rhand_sp=0, rblade=(-0.97, -0.18, 0.14), hips_rot=(2, -9, 0), spine=(2, -7, 0), chest=(2, -6, 0))
+    k.key(6, rhand=(-0.14, 0.44, 1.27), rhand_sp=0, rblade=(-0.28, 0.95, 0.03), relbow=(-1, -0.4, -0.5),
+          hips=(0.01, 0.05, -0.07), hips_rot=(5, 2, 0), spine=(3, 2, 0), chest=(3, 3, 0), neck=(-2, 0, 0), head=(-2, 0, 0), lhand=(0.32, 0.0, 1.12))
+    k.key(7.7, rhand=(0.20, 0.38, 1.22), rhand_sp=0, rblade=(0.78, 0.60, -0.12),
+          hips=(0.02, 0.07, -0.08), hips_rot=(6, 9, 0), spine=(4, 9, 0), chest=(4, 10, 0), neck=(-2, -8, 0), head=(-2, -12, 0),
+          lhand=(0.36, -0.16, 1.08), rfoot_rot=(16, -30, 0))
+    k.key(10, rhand=(0.26, 0.30, 1.08), rhand_sp=0, rblade=(0.80, 0.30, -0.50), relbow=(-0.6, -0.6, -1),
+          hips_rot=(5, 12, 0), spine=(4, 12, 0), chest=(3, 13, 0), tan=0.6)
+    k.key(14, A1_END)
+    return k
+
+
+@_clip("attack_2", 14, False, sword=True, strike=(0.25, 0.50), views=("side", "front", "top"),
+       note="backhand slash left->right; starts in attack_1 end pose, ends with the sword out right/up")
+def _attack_2():
+    k = KeyClip(14)
+    k.key(0, A1_END)
+    k.key(2.5, rhand=(0.30, 0.20, 1.14), rhand_sp=0, rblade=(0.90, -0.05, -0.42), hips_rot=(3, 13, 0), spine=(2, 13, 0), chest=(2, 14, 0), tan=0.6)
+    k.key(3.5, rhand=(0.27, 0.36, 1.22), rhand_sp=0, rblade=(0.95, 0.28, -0.12))
+    k.key(5.2, rhand=(-0.08, 0.50, 1.30), rhand_sp=0, rblade=(0.06, 0.99, 0.08), relbow=(-0.3, -0.5, -1),
+          hips=(0.0, 0.04, -0.07), hips_rot=(3, 0, 0), spine=(2, -2, 0), chest=(2, -3, 0), neck=(0, 0, 0), head=(0, 2, 0), lhand=(0.30, 0.10, 1.15))
+    k.key(7, rhand=(-0.46, 0.30, 1.36), rhand_sp=0, rblade=(-0.86, 0.44, 0.26), relbow=(-0.4, -1, -0.6),
+          hips_rot=(2, -8, 0), spine=(0, -9, 0), chest=(-1, -10, 0), neck=(0, 8, 0), head=(0, 12, 0), lhand=(0.26, 0.26, 1.18), rfoot_rot=(0, -38, 0))
+    k.key(10, rhand=(-0.56, 0.08, 1.43), rhand_sp=0, rblade=(-0.80, -0.12, 0.58), hips_rot=(1, -12, 0), spine=(-1, -12, 0), chest=(-2, -12, 0), tan=0.6)
+    k.key(14, A2_END)
+    return k
+
+
+@_clip("attack_3", 18, False, sword=True, strike=(0.35, 0.55), views=("side", "front", "top"),
+       note="overhead -> heavy downward diagonal with a lunge; starts in attack_2 end pose, recovers to combat_idle[0]")
+def _attack_3():
+    k = KeyClip(18)
+    k.key(0, A2_END)
+    k.key(4, rhand=(-0.24, -0.04, 1.86), rhand_sp=0, rblade=(-0.18, -0.62, 0.76), relbow=(-1, -0.5, 0.2),
+          hips=(-0.02, -0.04, -0.04), hips_rot=(-4, -10, 0), spine=(-3, -6, 0), chest=(-4, -6, 0), neck=(4, 8, 0), head=(4, 10, 0),
+          lhand=(0.20, 0.34, 1.28), lfoot=(0.15, 0.24, 0.07), lfoot_rot=(-5, 8, 0), tan=0.7)
+    k.key(6.3, rhand=(-0.20, 0.20, 1.86), rhand_sp=0, rblade=(-0.10, 0.10, 0.99),
+          lfoot=(0.15, 0.44, 0.03), hips=(0, 0.06, -0.08), hips_rot=(4, -4, 0), spine=(2, -2, 0), chest=(2, -2, 0))
+    k.key(8, rhand=(-0.04, 0.60, 1.42), rhand_sp=0, rblade=(0.10, 0.82, 0.56), relbow=(-0.8, -0.3, -0.8),
+          lfoot=(0.15, 0.50, 0), lfoot_rot=(0, 8, 0), hips=(0.02, 0.17, -0.17), hips_rot=(14, 6, 0), spine=(8, 6, 0), chest=(6, 7, 0),
+          neck=(-8, -6, 0), head=(-10, -8, 0), lhand=(0.34, -0.10, 1.10))
+    k.key(9.9, rhand=(0.10, 0.64, 0.86), rhand_sp=0, rblade=(0.26, 0.86, -0.44),
+          hips=(0.03, 0.21, -0.22), hips_rot=(20, 10, 0), spine=(9, 8, 0), chest=(7, 9, 0), neck=(-12, -8, 0), head=(-14, -10, 0),
+          rfoot_rot=(30, -25, 0), lhand=(0.38, -0.22, 1.05))
+    k.key(12.5, rhand=(0.14, 0.60, 0.78), rhand_sp=0, rblade=(0.30, 0.80, -0.52), hips=(0.03, 0.21, -0.23), lfoot=(0.15, 0.50, 0), tan=0.4)
+    k.key(15.5, lfoot=(0.15, 0.32, 0.05), rfoot_rot=(8, -34, 0))
+    k.key(18, CI0)
+    return k
+
+
+FALL_S = P(FALL, sword=1, rhand=(-0.50, 0.12, 1.40), rblade=(-0.45, 0.25, 0.86), relbow=(-0.5, -0.5, -1))
+
+
+@_clip("air_attack", 15, False, sword=True, ground=False, strike=(0.30, 0.55),
+       note="airborne overhead chop; starts/ends in the fall pose (sword in hand)")
+def _air_attack():
+    k = KeyClip(15)
+    f0 = dict(_fall()(0)); f0.update(sword=(1,), rhand=FALL_S["rhand"], rblade=FALL_S["rblade"], relbow=FALL_S["relbow"])
+    k.key(0, f0)
+    k.key(3.5, rhand=(-0.16, -0.02, 1.90), rblade=(-0.10, -0.55, 0.83), relbow=(-1, -0.4, 0.2),
+          hips_rot=(-6, 0, 0), spine=(-6, -4, 0), chest=(-6, -4, 0), neck=(6, 0, 0), head=(4, 0, 0),
+          lfoot=(0.14, 0.14, 0.32), lfoot_rot=(30, 5, 0), rfoot=(-0.14, 0.0, 0.24), rfoot_rot=(35, -5, 0), lhand=(0.30, 0.32, 1.40), tan=0.7)
+    k.key(4.5, rhand=(-0.14, 0.18, 1.90), rblade=(-0.06, 0.10, 0.99))
+    k.key(6.4, rhand=(-0.06, 0.58, 1.56), rhand_sp=0, rblade=(0.03, 0.88, 0.47), relbow=(-0.8, -0.3, -0.8),
+          hips_rot=(4, 0, 0), spine=(7, 2, 0), chest=(7, 3, 0), lfoot=(0.15, 0.10, 0.42), rfoot=(-0.15, 0.0, 0.36), lhand=(0.38, -0.08, 1.20))
+    k.key(8.25, rhand=(-0.03, 0.62, 1.13), rhand_sp=0, rblade=(0.05, 0.99, -0.12), relbow=(-0.8, -0.4, -0.5),
+          hips_rot=(10, 0, 0), spine=(12, 4, 0), chest=(10, 5, 0), neck=(-9, -2, 0), head=(-10, -3, 0), lhand=(0.42, -0.24, 1.18),
+          lfoot=(0.15, 0.02, 0.40), rfoot=(-0.15, -0.08, 0.34))
+    k.key(10.5, rhand=(-0.04, 0.60, 1.02), rhand_sp=0, rblade=(0.06, 0.95, -0.28), tan=0.5)
+    k.key(15, f0)
+    return k
+
+
+@_clip("hit", 12, False, sword=True, note="flinch from a frontal hit; combat_idle[0] -> combat_idle[0]")
+def _hit():
+    k = KeyClip(12)
+    k.key(0, CI0)
+    k.key(2, hips=(0.01, -0.07, -0.09), hips_rot=(-6, -20, 2), spine=(-9, 4, 2), chest=(-10, 2, 2), neck=(10, 2, 0), head=(14, 3, -4),
+          lhand=(0.34, 0.18, 1.22), rhand=(-0.34, 0.18, 1.00), rblade=(-0.05, 0.70, 0.71), tan=0.8)
+    k.key(4.5, hips=(0.01, -0.09, -0.10), hips_rot=(-5, -19, 2), spine=(-7, 5, 2), chest=(-7, 3, 1), neck=(-8, 0, 0), head=(-12, 2, 3))
+    k.key(8, hips=(0, -0.03, -0.08), hips_rot=(3, -16, 0), spine=(1, 6, 0), chest=(1, 6, 0), neck=(-2, 2, 0), head=(0, 3, 0),
+          lhand=(0.26, 0.23, 1.17), rhand=(-0.25, 0.23, 1.02), rblade=(0.12, 0.78, 0.61))
+    k.key(12, CI0)
+    return k
+
+
+BLOCK = P(COMBAT_IDLE, hips=(0, -0.02, -0.11), hips_rot=(4, -14, 0), head=(0, 3, 0),
+          rhand=(-0.16, 0.36, 1.10), rblade=(0.52, 0.22, 0.82), relbow=(-0.7, -0.7, -0.8),
+          lhand=(0.12, 0.22, 1.24), lelbow=(0.8, -0.5, -0.8), lhand_rot=(0, -20, 0))
+
+
+def _block(ph):
+    w = 2 * math.pi * ph
+    p = alive(BLOCK, ph, 0.9, 0.0)
+    p["rblade"] = (0.52 + 0.01 * math.sin(w - 0.8), 0.22, 0.82)
+    p["hips"] = (0.004 * math.sin(w), -0.02, -0.11 - 0.004 * math.cos(w))
+    return p
+
+
+@_clip("block", 30, True, sword=True, note="guard: blade diagonal across the front (tip up-left), left hand braced near the chest")
+def _block_c():
+    return lambda f: _block(f / 30.0)
+
+
+@_clip("parry", 11, False, sword=True, note="block[0] -> sharp outward flick right/up (peak ~0.1 s) -> block[0]")
+def _parry():
+    k = KeyClip(11)
+    B0 = _block(0.0)
+    k.key(0, B0)
+    k.key(3, rhand=(-0.38, 0.42, 1.25), rblade=(-0.32, 0.30, 0.90), relbow=(-0.7, -0.7, -0.8), hips_rot=(4, -18, 0), spine=(2, 3, 0), chest=(1, 2, 0),
+          lhand=(0.14, 0.20, 1.20), tan=0.0)
+    k.key(4.5, rhand=(-0.37, 0.41, 1.24), rblade=(-0.28, 0.30, 0.91))
+    k.key(11, B0)
+    return k
+
+
+# ====================================================================================================================
+# PRIORITY C
+# ====================================================================================================================
+@_clip("heavy_attack", 27, False, sword=True, strike=(0.45, 0.60), views=("side", "front", "top"),
+       note="wind-up (0-40%) then lunging thrust; combat_idle[0] -> combat_idle[0]")
+def _heavy_attack():
+    k = KeyClip(27)
+    k.key(0, CI0)
+    k.key(0, redge=(0.75, 0, -0.5), redge_w=0); k.key(4, redge=(0.75, 0, -0.5), redge_w=0.5); k.key(21, redge=(0.75, 0, -0.5), redge_w=0.5); k.key(27, redge=(0.75, 0, -0.5), redge_w=0)
+    k.key(6, rhand=(-0.36, -0.12, 1.15), rhand_sp=0, rblade=(0.04, 0.99, 0.12), relbow=(-0.7, -1, 0.25),
+          hips=(-0.03, -0.10, -0.12), hips_rot=(2, -30, 0), spine=(0, -12, 0), chest=(0, -12, 0), neck=(0, 20, 0), head=(0, 26, 0),
+          lhand=(0.33, 0.42, 1.36))
+    k.key(10.8, rhand=(-0.37, -0.15, 1.15), rhand_sp=0, rblade=(0.03, 0.99, 0.10), relbow=(-0.7, -1, 0.25), hips=(-0.03, -0.12, -0.13), tan=0.3)
+    k.key(12.4, rhand=(-0.30, 0.14, 1.18), rhand_sp=0, rblade=(0.03, 1, 0.05), relbow=(-1, -0.6, 0.15), lhand=(0.50, 0.16, 1.16), lelbow=(0.6, -0.9, -0.5), lfoot=(0.15, 0.34, 0.05), lfoot_rot=(-5, 8, 0))
+    k.key(14.5, rhand=(-0.14, 0.74, 1.21), rhand_sp=0, relbow=(-1, -0.3, 0.1), lelbow=(0.6, -1, 0.1), lfoot=(0.15, 0.55, 0), lfoot_rot=(0, 8, 0),
+          hips=(0.02, 0.22, -0.20), hips_rot=(14, 14, 0), spine=(8, 10, 0), chest=(6, 12, 0), neck=(-10, -14, 0), head=(-10, -18, 0),
+          lhand=(0.36, -0.25, 1.10))
+    k.key(16.2, rhand=(-0.05, 1.02, 1.20), rhand_sp=0, rblade=(0.04, 1, -0.02), relbow=(-1, -0.2, 0.1),
+          hips=(0.03, 0.30, -0.24), hips_rot=(18, 20, 0), spine=(8, 12, 0), chest=(6, 14, 0), rfoot_rot=(35, -30, 0))
+    k.key(19, rhand=(-0.05, 1.02, 1.19), rhand_sp=0, relbow=(-1, -0.3, 0.05), rblade=(0.04, 1, -0.03), lfoot=(0.15, 0.55, 0), tan=0.3)
+    k.key(23.5, lfoot=(0.15, 0.34, 0.05), rfoot_rot=(8, -36, 0))
+    k.key(27, CI0)
+    return k
+
+
+SPR0 = _gait(0.0, _SPRINT)
+
+
+@_clip("sprint_attack", 18, False, sword=True, ground=False, strike=(0.30, 0.55), views=("side", "front", "top"),
+       note="leaping horizontal slash right->left out of a sprint; sprint(0) -> run(0.5) legs, sword in hand")
+def _sprint_attack():
+    k = KeyClip(18, ends=(0.6, 0.6))
+    k.key(0, P(SPR0, sword=1, rhand=(-0.42, -0.20, 1.12), rblade=(-0.25, -0.85, -0.30), relbow=(-0.5, -1, -0.2), chest=(4, 2, 0), spine=(5, 2, 0)))
+    # push off the left foot, right knee drives, blade wound up behind the right shoulder
+    k.key(3.4, hips=(0, 0.04, 0.0), hips_rot=(8, -16, 0), spine=(3, -10, 0), chest=(1, -12, 0), neck=(-4, 16, 0), head=(-4, 20, 0),
+          rhand=(-0.50, -0.10, 1.38), rhand_sp=0, rblade=(-0.62, -0.66, 0.42), relbow=(-0.5, -1, -0.5), lhand=(0.22, 0.38, 1.30), lelbow=(0.7, -0.6, -0.6),
+          lfoot=(0.06, -0.42, 0.05), lfoot_rot=(66, 2, 0), lfoot_sp=0,
+          rfoot=(-0.08, 0.22, 0.50), rfoot_sp=1, rfoot_rot=(18, -2, 0), rknee=(-0.06, 1, 0.6), tan=0.8)
+    k.key(5.2, rhand=(-0.56, 0.16, 1.38), rhand_sp=0, rblade=(-0.97, -0.10, 0.18), hips_rot=(8, -9, 0), spine=(5, -6, 0), chest=(4, -7, 0))
+    k.key(7.4, rhand=(-0.14, 0.52, 1.30), rhand_sp=0, rblade=(-0.24, 0.96, 0.04), relbow=(-1, -0.4, -0.5),
+          hips=(0, 0.04, 0.06), hips_rot=(12, 6, 0), spine=(7, 5, 0), chest=(6, 6, 0), neck=(-9, -6, 0), head=(-9, -8, 0), lhand=(0.36, 0.0, 1.20),
+          lfoot=(0.08, -0.34, 0.30), lfoot_sp=1, lfoot_rot=(66, 3, 0), rfoot=(-0.08, 0.38, 0.40), rfoot_sp=1, rfoot_rot=(4, -2, 0))
+    k.key(9.6, rhand=(0.20, 0.44, 1.22), rhand_sp=0, rblade=(0.80, 0.58, -0.10),
+          hips=(0, 0.04, 0.02), hips_rot=(12, 14, 0), spine=(7, 11, 0), chest=(6, 13, 0), neck=(-9, -14, 0), head=(-8, -18, 0), lhand=(0.42, -0.22, 1.16),
+          lfoot=(0.08, -0.30, 0.32), lfoot_sp=1, lfoot_rot=(62, 3, 0), rfoot=(-0.08, 0.46, 0.24), rfoot_sp=1, rfoot_rot=(-4, -2, 0))
+    k.key(12.5, rhand=(0.22, 0.38, 1.12), rhand_sp=0, rblade=(0.84, 0.38, -0.36), relbow=(-0.6, -0.6, -1),
+          hips=(0, 0.02, -0.06), hips_rot=(10, 14, 0), spine=(6, 11, 0), chest=(5, 12, 0), lhand=(0.42, -0.20, 1.14),
+          rfoot=(-0.07, 0.40, 0.08), rfoot_sp=0, rfoot_rot=(-6, -3, 0), lfoot=(0.07, -0.44, 0.34), lfoot_sp=0, lfoot_rot=(62, 3, 0))
+    k.key(18, P(RUN5, sword=1, hips_rot=(4, 10, 0), spine=(3, 4, 0), chest=(3, 4, 0), neck=(-4, -7, 0), head=(-4, -9, 0),
+                rhand=(0.20, 0.32, 1.06), rhand_sp=0, rblade=(0.72, 0.42, -0.55), relbow=(-0.6, -0.6, -1),
+                lhand=(0.38, 0.02, 1.14), lelbow=(0.7, -0.8, -0.5)))
+    return k
+
+
+@_clip("dodge_back", 14, False, sword=True, note="backstep hop; combat_idle[0] -> combat_idle[0]")
+def _dodge_back():
+    k = KeyClip(14)
+    k.key(0, CI0)
+    k.key(2, hips=(0, 0.03, -0.14), hips_rot=(8, -16, 0))
+    k.key(5.5, hips=(0, -0.06, 0.03), hips_rot=(-8, -16, 0), spine=(-5, 6, 0), chest=(-4, 6, 0), neck=(4, 2, 0), head=(5, 3, 0),
+          lfoot=(0.15, 0.10, 0.14), lfoot_rot=(25, 8, 0), rfoot=(-0.17, -0.24, 0.10), rfoot_rot=(20, -38, 0),
+          lhand=(0.34, 0.30, 1.25), rhand=(-0.30, 0.30, 1.08))
+    k.key(9, hips=(0, -0.03, -0.16), hips_rot=(12, -16, 0), spine=(5, 6, 0), chest=(4, 6, 0), neck=(-6, 2, 0), head=(-6, 3, 0),
+          lfoot=(0.15, 0.16, 0), lfoot_rot=(0, 8, 0), rfoot=(-0.17, -0.18, 0), rfoot_rot=(0, -38, 0), tan=0.5)
+    k.key(14, CI0)
+    return k
+
+
+# ====================================================================================================================
+# Blender side: apply to an armature, NLA tracks, export settings
+# ====================================================================================================================
+def build_all(arm, clips=None):
+    """Create one action per clip on `arm` + one NLA track per clip (named like the clip). Leaves the pose reset."""
+    sc = bpy.context.scene
+    sc.render.fps = FPS; sc.render.fps_base = 1.0
+    rest = {b.name: b.matrix_local.to_quaternion() for b in arm.data.bones}
+    ad = arm.animation_data_create()
+    names = list(clips) if clips else list(_DEFS)
+    acts = []
+    for name in names:
+        frames = sample_clip(name)
+        old = bpy.data.actions.get(name)
+        if old:
+            bpy.data.actions.remove(old)
+        act = bpy.data.actions.new(name)
+        act.use_fake_user = True
+        ad.action = act
+        prev = {}
+        for f, sol in enumerate(frames):
+            for bn in KEYED:
+                pb = arm.pose.bones[bn]
+                q = rest[bn].inverted() @ sol["D"][bn] @ rest[bn]
+                if bn in prev and prev[bn].dot(q) < 0:
+                    q.negate()
+                prev[bn] = q.copy()
+                pb.rotation_quaternion = q
+                pb.keyframe_insert("rotation_quaternion", frame=f)
+            hp = arm.pose.bones["Hips"]
+            hp.location = rest["Hips"].inverted() @ sol["loc"]
+            hp.keyframe_insert("location", frame=f)
+        acts.append((name, act))
+    ad.action = None
+    for tr in list(ad.nla_tracks):
+        if tr.name in names:
+            ad.nla_tracks.remove(tr)
+    for name, act in acts:
+        tr = ad.nla_tracks.new()
+        tr.name = name
+        s = tr.strips.new(name, 0, act)
+        s.name = name
+        s.action_frame_start = 0; s.action_frame_end = CLIPS[name]["frames"]
+        s.frame_start = 0; s.frame_end = CLIPS[name]["frames"]
+        s.extrapolation = 'NOTHING'; s.blend_type = 'REPLACE'
+        s.use_auto_blend = False; s.blend_in = 0; s.blend_out = 0
+    reset_pose(arm)
+    return [a for _, a in acts]
+
+
+def reset_pose(arm):
+    for pb in arm.pose.bones:
+        pb.rotation_quaternion = Quaternion(); pb.location = Vector((0, 0, 0)); pb.scale = Vector((1, 1, 1))
+
+
+def export_settings():
+    """kwargs for bpy.ops.export_scene.gltf (add filepath=...). Scene fps must be 30 (build_all sets it).
+    With these settings the exporter bakes EVERY bone (also Root / sockets / cloth bones, as constant rest tracks);
+    call postprocess_glb(path) afterwards to strip those tracks so physics bones stay un-animated."""
+    return dict(
+        export_format='GLB', export_yup=True, export_apply=False,
+        export_skins=True, export_def_bones=False, export_rest_position_armature=True,
+        export_animations=True, export_animation_mode='NLA_TRACKS', export_nla_strips=True,
+        export_force_sampling=True, export_frame_step=1, export_frame_range=False,
+        export_sampling_interpolation_fallback='LINEAR',
+        export_optimize_animation_size=False, export_optimize_animation_keep_anim_armature=True,
+        export_optimize_animation_keep_anim_object=False,
+        export_anim_single_armature=True, export_reset_pose_bones=True, export_bake_animation=False,
+        export_negative_frame='SLIDE', export_anim_slide_to_zero=False, export_current_frame=False,
+        export_morph=False, export_cameras=False, export_lights=False,
+    )
+
+
+# ====================================================================================================================
+# Test harness (proxy character, contact sheets, diagnostics, export + re-import check)
+# ====================================================================================================================
+def _mat(name, col):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes.get("Principled BSDF")
+    if b:
+        b.inputs["Base Color"].default_value = (*col, 1)
+        b.inputs["Roughness"].default_value = 0.8
+    m.diffuse_color = (*col, 1)
+    return m
+
+
+def postprocess_glb(path, out_path=None):
+    """Remove animation channels the game must not get: every channel of non-keyed bones (Root, Sheath.L, Phone.L, cloth
+    bones, the armature object), all scale channels and all translation channels except Hips. Unused data is dropped
+    from the binary buffer. Returns (channels_before, channels_after)."""
+    import json, struct
+    with open(path, "rb") as fh:
+        magic, ver, total = struct.unpack("<4sII", fh.read(12))
+        ln, _ = struct.unpack("<II", fh.read(8)); js = json.loads(fh.read(ln))
+        ln2, _ = struct.unpack("<II", fh.read(8)); bin_ = fh.read(ln2)
+    keyed = set(KEYED); before = after = 0
+    for an in js.get("animations", []):
+        ch2 = []
+        for ch in an["channels"]:
+            before += 1
+            nm = js["nodes"][ch["target"]["node"]].get("name"); pth = ch["target"]["path"]
+            if nm in keyed and (pth == "rotation" or (pth == "translation" and nm == "Hips")):
+                ch2.append(ch)
+        used = sorted({c["sampler"] for c in ch2}); remap = {s: i for i, s in enumerate(used)}
+        an["samplers"] = [an["samplers"][s] for s in used]
+        for c in ch2:
+            c["sampler"] = remap[c["sampler"]]
+        an["channels"] = ch2; after += len(ch2)
+    # ---- compact accessors / bufferViews / buffer
+    acc_used = set()
+    for me in js.get("meshes", []):
+        for pr in me["primitives"]:
+            acc_used.update(pr.get("attributes", {}).values())
+            if "indices" in pr: acc_used.add(pr["indices"])
+            for tg in pr.get("targets", []): acc_used.update(tg.values())
+    for sk in js.get("skins", []):
+        if "inverseBindMatrices" in sk: acc_used.add(sk["inverseBindMatrices"])
+    for an in js.get("animations", []):
+        for s in an["samplers"]: acc_used.update((s["input"], s["output"]))
+    amap = {a: i for i, a in enumerate(sorted(acc_used))}
+    js["accessors"] = [js["accessors"][a] for a in sorted(acc_used)]
+    for me in js.get("meshes", []):
+        for pr in me["primitives"]:
+            pr["attributes"] = {k: amap[v] for k, v in pr["attributes"].items()}
+            if "indices" in pr: pr["indices"] = amap[pr["indices"]]
+            if "targets" in pr: pr["targets"] = [{k: amap[v] for k, v in tg.items()} for tg in pr["targets"]]
+    for sk in js.get("skins", []):
+        if "inverseBindMatrices" in sk: sk["inverseBindMatrices"] = amap[sk["inverseBindMatrices"]]
+    for an in js.get("animations", []):
+        for s in an["samplers"]:
+            s["input"] = amap[s["input"]]; s["output"] = amap[s["output"]]
+    bv_used = {a["bufferView"] for a in js["accessors"] if "bufferView" in a}
+    bv_used.update(im["bufferView"] for im in js.get("images", []) if "bufferView" in im)
+    order = sorted(bv_used); bmap = {b: i for i, b in enumerate(order)}
+    newbin = bytearray(); views = []
+    for b in order:
+        v = dict(js["bufferViews"][b]); o = v.get("byteOffset", 0)
+        while len(newbin) % 4: newbin.append(0)
+        data = bin_[o:o + v["byteLength"]]
+        v["byteOffset"] = len(newbin); v["buffer"] = 0; newbin += data; views.append(v)
+    while len(newbin) % 4: newbin.append(0)
+    js["bufferViews"] = views
+    for a in js["accessors"]:
+        if "bufferView" in a: a["bufferView"] = bmap[a["bufferView"]]
+    for im in js.get("images", []):
+        if "bufferView" in im: im["bufferView"] = bmap[im["bufferView"]]
+    js["buffers"] = [dict(byteLength=len(newbin))]
+    jb = json.dumps(js, separators=(",", ":")).encode("utf-8")
+    jb += b" " * ((4 - len(jb) % 4) % 4)
+    with open(out_path or path, "wb") as fh:
+        fh.write(struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(jb) + 8 + len(newbin)))
+        fh.write(struct.pack("<I4s", len(jb), b"JSON")); fh.write(jb)
+        fh.write(struct.pack("<I4s", len(newbin), b"BIN\x00")); fh.write(bytes(newbin))
+    return before, after
+
+
+def build_proxy(arm):
+    """Rigid box proxy skinned to the rig (one mesh) + proxy swords parented to Weapon.R / Sheath.L.
+    Colours: LEFT limbs blue, RIGHT limbs red, torso grey, head skin with dark nose (front), sword yellow."""
+    import bmesh
+    mats = [_mat("P_torso", (0.45, 0.45, 0.48)), _mat("P_left", (0.15, 0.35, 0.9)), _mat("P_right", (0.9, 0.2, 0.15)),
+            _mat("P_skin", (0.9, 0.7, 0.55)), _mat("P_dark", (0.08, 0.08, 0.08)), _mat("P_sword", (0.95, 0.85, 0.1))]
+    bm = bmesh.new()
+    groups = []          # (bone, [vert indices])
+
+    def box(bone, lo, hi, mat):
+        i0 = len(bm.verts)
+        vs = [bm.verts.new((x, y, z)) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+        for a, b, c, d in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
+            f = bm.faces.new((vs[a], vs[b], vs[c], vs[d])); f.material_index = mat
+        groups.append((bone, list(range(i0, i0 + 8))))
+
+    box("Hips", (-0.15, -0.09, 0.88), (0.15, 0.10, 1.09), 0)
+    box("Spine", (-0.13, -0.085, 1.10), (0.13, 0.09, 1.265), 0)
+    box("Chest", (-0.17, -0.10, 1.275), (0.17, 0.10, 1.49), 0)
+    box("Neck", (-0.045, -0.045, 1.49), (0.045, 0.05, 1.59), 3)
+    box("Head", (-0.085, -0.10, 1.595), (0.085, 0.10, 1.80), 3)
+    box("Head", (-0.02, -0.135, 1.66), (0.02, -0.10, 1.71), 4)           # nose = front
+    for sg, B, m in ((1, ".L", 1), (-1, ".R", 2)):
+        def X(a, b): return (min(sg * a, sg * b), max(sg * a, sg * b))
+        x = X(0.04, 0.17); box("Shoulder" + B, (x[0], -0.05, 1.41), (x[1], 0.05, 1.49), m)
+        x = X(0.175, 0.445); box("UpperArm" + B, (x[0], -0.045, 1.395), (x[1], 0.045, 1.485), m)
+        x = X(0.40, 0.45); box("UpperArm" + B, (x[0], 0.045, 1.42), (x[1], 0.07, 1.46), 4)          # elbow nub (back)
+        x = X(0.455, 0.705); box("LowerArm" + B, (x[0], -0.036, 1.405), (x[1], 0.036, 1.475), m)
+        x = X(0.715, 0.82); box("Hand" + B, (x[0], -0.045, 1.425), (x[1], 0.045, 1.455), 3)         # flat palm (down)
+        x = X(0.035, 0.165); box("UpperLeg" + B, (x[0], -0.07, 0.53), (x[1], 0.075, 0.95), m)
+        x = X(0.05, 0.15); box("LowerLeg" + B, (x[0], -0.055, 0.10), (x[1], 0.06, 0.51), m)
+        x = X(0.07, 0.13); box("LowerLeg" + B, (x[0], -0.08, 0.47), (x[1], -0.055, 0.55), 4)        # kneecap (front)
+        x = X(0.055, 0.145); box("Foot" + B, (x[0], -0.14, 0.0), (x[1], 0.06, 0.085), 4)
+        x = X(0.055, 0.145); box("Toes" + B, (x[0], -0.23, 0.0), (x[1], -0.145, 0.045), m)
+    me = bpy.data.meshes.new("ProxyBody")
+    bm.to_mesh(me); bm.free()
+    for m in mats:
+        me.materials.append(m)
+    ob = bpy.data.objects.new("ProxyBody", me)
+    bpy.context.scene.collection.objects.link(ob)
+    for bone, idx in groups:
+        vg = ob.vertex_groups.get(bone) or ob.vertex_groups.new(name=bone)
+        vg.add(idx, 1.0, 'REPLACE')
+    ob.parent = arm
+    md = ob.modifiers.new("Armature", 'ARMATURE'); md.object = arm
+
+    def sword(name, bone):
+        bm2 = bmesh.new()
+
+        def b2(lo, hi):
+            vs = [bm2.verts.new((x, y, z)) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+            for a, b, c, d in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
+                bm2.faces.new((vs[a], vs[b], vs[c], vs[d]))
+        # bone space: +Y blade, Z = edge direction, X = flat normal
+        b2((-0.006, 0.0, -0.025), (0.006, BLADE_LEN, 0.025))
+        b2((-0.014, -0.10, -0.014), (0.014, 0.0, 0.014))
+        b2((-0.012, -0.005, -0.08), (0.012, 0.015, 0.08))
+        m2 = bpy.data.meshes.new(name); bm2.to_mesh(m2); bm2.free()
+        m2.materials.append(mats[5])
+        o = bpy.data.objects.new(name, m2)
+        bpy.context.scene.collection.objects.link(o)
+        o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = bone
+        bl = arm.data.bones[bone].length
+        o.matrix_parent_inverse = Matrix.Translation((0, -bl, 0))      # bone-parent origin is the tail -> move to head
+        return o
+    s1 = sword("ProxySword", "Weapon.R")
+    s2 = sword("ProxySheathed", "Sheath.L") if "Sheath.L" in arm.data.bones else None
+    ph = None
+    if "Phone.L" in arm.data.bones:      # flip phone: lower half 0.05 x 0.10 x 0.02 + open lid; bone +Y up, +Z screen normal
+        bm3 = bmesh.new()
+
+        def b3(lo, hi, mi):
+            vs = [bm3.verts.new((x, y, z)) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+            for a, b, c, d in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
+                bm3.faces.new((vs[a], vs[b], vs[c], vs[d])).material_index = mi
+        b3((-0.025, -0.05, -0.02), (0.025, 0.05, 0.0), 0)
+        b3((-0.025, 0.05, -0.012), (0.025, 0.15, 0.0), 0)
+        b3((-0.02, 0.06, 0.0), (0.02, 0.14, 0.003), 1)          # screen (bright) on the +Z side
+        m3 = bpy.data.meshes.new("ProxyPhone"); bm3.to_mesh(m3); bm3.free()
+        m3.materials.append(mats[4]); m3.materials.append(_mat("P_screen", (0.2, 1.0, 0.4)))
+        ph = bpy.data.objects.new("ProxyPhone", m3)
+        bpy.context.scene.collection.objects.link(ph)
+        ph.parent = arm; ph.parent_type = 'BONE'; ph.parent_bone = "Phone.L"
+        ph.matrix_parent_inverse = Matrix.Translation((0, -arm.data.bones["Phone.L"].length, 0))
+    return ob, s1, s2, ph
+
+
+def check_clip(name, verbose=True):
+    """Numeric self-checks. Returns list of warning strings."""
+    info = CLIPS[name]; fr = sample_clip(name); n = info["frames"]
+    warns = []
+
+    def rng(k):
+        v = [s["diag"].get(k, 0.0) for s in fr]; return min(v), max(v)
+    for k in ("lleg", "rleg", "larm", "rarm"):
+        lo, hi = rng(k)
+        if hi > 1.0:
+            f = max(range(len(fr)), key=lambda i: fr[i]["diag"][k])
+            warns.append(f"{k} over-reach {hi:.3f} @f{f}")
+    lo, hi = rng("minz")
+    if lo < -0.02 and info.get('ground', True):
+        f = min(range(len(fr)), key=lambda i: fr[i]["diag"]["minz"])
+        warns.append(f"body below ground {lo:.3f} @f{f}")
+    for sd in "lr":
+        lo, hi = rng(sd + "twist")
+        if lo < -200 or hi > 20:          # 0 = full pronation (rest), -90 = neutral, -180 = full supination
+            warns.append(f"{sd} forearm twist {lo:.0f}..{hi:.0f}")
+    body = [("head", "head", 0.115), ("neck", "chest", 0.14), ("chest", "spine", 0.14), ("spine", "hips", 0.13),
+            ("lhip", "rhip", 0.10), ("lhip", "lknee", 0.075), ("lknee", "lank", 0.055), ("rhip", "rknee", 0.075),
+            ("rknee", "rank", 0.055), ("lsho", "lelb", 0.045), ("lelb", "lwri", 0.04), ("lwri", "lhnd", 0.04),
+            ("rsho", "relb", 0.045), ("lank", "lball", 0.04), ("rank", "rball", 0.04)]
+    if info["sword"]:
+        lo, hi = rng("wrist")
+        if hi > 58:
+            f = max(range(len(fr)), key=lambda i: fr[i]["diag"]["wrist"])
+            warns.append(f"wrist bend {hi:.0f} deg @f{f}")
+        worst = (9, 0, "")
+        for f, s in enumerate(fr):
+            p = s["pts"]; a = p["grip"] + p["blade"] * 0.10; b = p["tip_s"]
+            for n1, n2, r in body:
+                d = _seg_dist(a, b, p[n1], p[n2]) - r
+                if d < worst[0]:
+                    worst = (d, f, n1 + "-" + n2)
+            if b.z < 0.0 and worst[0] > -0.5:
+                warns.append(f"sword tip below ground {b.z:.2f} @f{f}")
+        if worst[0] < 0.0:
+            warns.append(f"SWORD hits {worst[2]} by {-worst[0]:.3f} @f{worst[1]}")
+        info["_sword_clear"] = round(worst[0], 3)
+    else:
+        worst = (9, 0, "")
+        for f, s in enumerate(fr):
+            p = s["pts"]
+            for n1, n2, r in (("lelb", "lwri", 0.04), ("lwri", "lhnd", 0.045), ("relb", "rwri", 0.04), ("rwri", "rhnd", 0.045)):
+                d = _seg_dist(p["sheath_a"], p["sheath_b"], p[n1], p[n2]) - r - 0.025
+                if d < worst[0]:
+                    worst = (d, f, n1 + "-" + n2)
+        if worst[0] < 0.0:
+            warns.append(f"arm {worst[2]} hits sheathed hilt by {-worst[0]:.3f} @f{worst[1]}")
+    # limbs through torso (hands / forearms / knees vs torso capsules and head)
+    worst = (9, 0, "")
+    for f, s in enumerate(fr):
+        p = s["pts"]
+        for a1, a2, ra in (("lelb", "lwri", 0.035), ("relb", "rwri", 0.035), ("lwri", "lhnd", 0.04), ("rwri", "rhnd", 0.04),
+                           ("lknee", "lank", 0.05), ("rknee", "rank", 0.05)):
+            for n1, n2, r in (("head", "head", 0.10), ("neck", "chest", 0.12), ("chest", "spine", 0.12), ("spine", "hips", 0.11)):
+                d = _seg_dist(p[a1], p[a2], p[n1], p[n2]) - r - ra
+                if d < worst[0]:
+                    worst = (d, f, a1 + "-" + a2 + " vs " + n1)
+    if worst[0] < -0.03:
+        warns.append(f"limb in torso: {worst[2]} by {-worst[0]:.3f} @f{worst[1]}")
+    if "obstacle" in info:
+        cl = [(g[0], f, g[1]) for f, g in enumerate(obstacle_clearance(name)) if g]
+        info["_clear"] = min(cl)
+        if min(cl)[0] < 0: warns.append("legs cut the obstacle: %.3f @f%d %s" % min(cl))
+    # smoothness: per-bone angular step and jerkiness (second difference), incl. loop seam
+    rest_names = KEYED
+    maxstep = (0, "", 0); maxacc = (0, "", 0)
+    N = len(fr)
+
+    def ang(a, b): return math.degrees(a.rotation_difference(b).angle)
+    for bn in rest_names:
+        steps = [ang(fr[i]["D"][bn], fr[i + 1]["D"][bn]) for i in range(N - 1)]
+        steps = [s if s <= 180 else 360 - s for s in steps]
+        for i, s in enumerate(steps):
+            if s > maxstep[0]: maxstep = (s, bn, i)
+        seq = steps + ([steps[0]] if info["loop"] else [])
+        for i in range(len(seq) - 1):
+            a = abs(seq[i + 1] - seq[i])
+            if a > maxacc[0]: maxacc = (a, bn, i + 1)
+    info["_maxstep"] = maxstep; info["_maxacc"] = maxacc
+    if info["loop"]:
+        for bn in rest_names:
+            if ang(fr[0]["D"][bn], fr[n]["D"][bn]) > 1e-3:
+                warns.append(f"loop mismatch {bn}")
+    if verbose:
+        print(f"[{name}] {n}f {'loop' if info['loop'] else 'shot'}  legs {rng('lleg')[1]:.2f}/{rng('rleg')[1]:.2f} arms "
+              f"{rng('larm')[1]:.2f}/{rng('rarm')[1]:.2f} minz {rng('minz')[0]:.3f}  maxstep {maxstep[0]:.0f}deg {maxstep[1]}@{maxstep[2]}"
+              f"  maxacc {maxacc[0]:.0f} {maxacc[1]}@{maxacc[2]}"
+              + (f"  sword_clear {info.get('_sword_clear')} wrist<= {rng('wrist')[1]:.0f}" if info["sword"] else "")
+              + ("" if not warns else "\n     WARN: " + "; ".join(warns)))
+    return warns
+
+
+def _obstacle_ghost(info, f, off):
+    a, b, t = obstacle_at(info, f)
+    import bmesh
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    me = bpy.data.meshes.new("Obst"); bm.to_mesh(me); bm.free()
+    me.materials.append(bpy.data.materials.get("P_obst") or _mat("P_obst", (0.75, 0.6, 0.35)))
+    o = bpy.data.objects.new("Ghost", me); o.scale = (0.9, b - a, 0.08); o.location = off + Vector((0, -(a + b) / 2, t - 0.04))
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def _ghosts(arm, objs, name, frames, axis, spacing):
+    """Posed static copies of the proxy at the given frames, laid out along an axis. Returns created objects."""
+    sc = bpy.context.scene
+    out = []
+    k = len(frames)
+    for i, f in enumerate(frames):
+        sc.frame_set(int(f))
+        dg = bpy.context.evaluated_depsgraph_get()
+        off = Vector(axis) * ((i - (k - 1) / 2.0) * spacing)
+        for o in objs:
+            ev = o.evaluated_get(dg)
+            me = bpy.data.meshes.new_from_object(ev)
+            g = bpy.data.objects.new("Ghost", me)
+            g.matrix_world = Matrix.Translation(off) @ ev.matrix_world
+            sc.collection.objects.link(g)
+            out.append(g)
+        if "obstacle" in CLIPS[name]:
+            out.append(_obstacle_ghost(CLIPS[name], f, off))
+    return out
+
+
+def render_sheet(arm, proxy, name, frames=None, views=None, outdir=None, res=(640, 400), samples=4, per=3):
+    """Contact sheet: rows = views (side from the character's right, front, optional top), columns = frames."""
+    import render_util
+    from PIL import Image
+    sc = bpy.context.scene
+    info = CLIPS[name]; n = info["frames"]
+    if frames is None:
+        k = 6
+        frames = [round(i * n / k) for i in range(k)] if info["loop"] else [round(i * n / (k - 1)) for i in range(k)]
+    views = views or info.get("views") or ("side", "front")
+    outdir = outdir or os.path.join(_HERE, "renders", "anim")
+    os.makedirs(outdir, exist_ok=True)
+    body, sw, sh, phn = proxy
+    objs = [body] + ([sw] if info["sword"] else ([sh] if sh else [])) + ([phn] if (phn and info.get("phone")) else [])
+    ad = arm.animation_data
+    ad.use_nla = False
+    ad.action = bpy.data.actions[name]
+    if ad.action.slots:
+        ad.action_slot = ad.action.slots[0]
+    for o in (body, sw, sh, phn):
+        if o: o.hide_render = True
+    if "SheetGround" not in bpy.data.objects:
+        import bmesh
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+        me = bpy.data.meshes.new("SheetGround"); bm.to_mesh(me); bm.free()
+        me.materials.append(_mat("P_ground", (0.55, 0.6, 0.5)))
+        g = bpy.data.objects.new("SheetGround", me); g.scale = (60, 60, 0.2); g.location = (0, 0, -0.1)
+        sc.collection.objects.link(g)
+    spacing = 1.75
+    rows = []
+    cam = render_util._camera(render_util._setup(res, samples))
+    cam.data.type = 'ORTHO'; cam.data.ortho_scale = spacing * per
+    tmp = os.path.join(_HERE, "out_anim", f"_tmp_{os.getpid()}.png")
+    for view in views:
+        tiles = []
+        for c0 in range(0, len(frames), per):
+            chunk = frames[c0:c0 + per]
+            while len(chunk) < per:
+                chunk = chunk + [chunk[-1]]
+            if view == "side":
+                gh = _ghosts(arm, objs, name, chunk, (0, -1, 0), spacing)
+                render_util.render_from(tmp, (-12, 0, 2.15), (0, 0, 1.1), res=res, samples=samples)
+            elif view == "front":
+                gh = _ghosts(arm, objs, name, chunk, (1, 0, 0), spacing)
+                render_util.render_from(tmp, (0, -12, 2.15), (0, 0, 1.1), res=res, samples=samples)
+            elif view == "back":
+                gh = _ghosts(arm, objs, name, chunk, (-1, 0, 0), spacing)
+                render_util.render_from(tmp, (0, 12, 2.15), (0, 0, 1.1), res=res, samples=samples)
+            else:   # top: character faces screen-down, its left is screen-right
+                gh = _ghosts(arm, objs, name, chunk, (1, 0, 0), spacing)
+                render_util.render_from(tmp, (0, 0.0, 12), (0, -0.001, 1.0), res=res, samples=samples)
+            tiles.append(Image.open(tmp).convert("RGB").copy())
+            for g in gh:
+                if g.data is None: continue
+                me = g.data; bpy.data.objects.remove(g, do_unlink=True); bpy.data.meshes.remove(me)
+        row = Image.new("RGB", (res[0] * len(tiles), res[1]))
+        for i, t in enumerate(tiles):
+            row.paste(t, (i * res[0], 0))
+        rows.append(row)
+    sheet = Image.new("RGB", (rows[0].width, sum(r.height for r in rows)))
+    y = 0
+    for r in rows:
+        sheet.paste(r, (0, y)); y += r.height
+    path = os.path.join(outdir, f"{name}.png")
+    sheet.save(path)
+    ad.action = None; ad.use_nla = True
+    for o in (body, sw, sh, phn):
+        if o: o.hide_render = False
+    reset_pose(arm)
+    print("sheet", path, "frames", frames)
+    return path
+
+
+def phone_report():
+    """Print the Phone.L socket transform relative to the head / eyes in phone_hold frame 0."""
+    s = sample_clip("phone_hold")[0]
+    H = s["diag"]["head_xf"]; q = s["diag"]["phone_q"]; pos = s["pts"]["phone"]
+    up = q @ Vector((0, -1, 0)); nrm = q @ Vector((0, 0, -1))          # Phone.L local +Y / +Z in armature space
+    eye = H.ap(Vector((0, -0.10, 1.68)))
+    rel = H.q.inverted() @ (pos - H.ap(HEAD["Head"]))
+    r = lambda v: tuple(round(c, 3) for c in v)
+    print("phone_hold[0]  Phone.L head (armature, Blender xyz):", r(pos), " eye approx:", r(eye))
+    print("   distance eye->phone %.3f m, phone is %.3f m below the eye" % ((pos - eye).length, eye.z - pos.z))
+    print("   Phone.L +Z (screen normal):", r(nrm), " angle to the eye direction: %.1f deg" % math.degrees(nrm.angle(eye - pos)))
+    print("   Phone.L +Y (phone up):", r(up), " (angle to world up %.1f deg)" % math.degrees(up.angle(Vector((0, 0, 1)))))
+    print("   phone position in Head-bone space (x left, y back, z up; origin = Head bone head):", r(rel))
+    print("   phone +Z / +Y in Head-bone space:", r(H.q.inverted() @ nrm), r(H.q.inverted() @ up))
+
+
+def _glb_report(path):
+    """Parse the GLB JSON: animation name -> (duration, n_channels, set of animated node names)."""
+    import json, struct
+    with open(path, "rb") as fh:
+        fh.read(12)
+        ln, _ = struct.unpack("<II", fh.read(8))
+        js = json.loads(fh.read(ln))
+    out = {}
+    for an in js.get("animations", []):
+        tmax = 0.0; nodes = set(); nk = 0
+        for ch in an["channels"]:
+            smp = an["samplers"][ch["sampler"]]
+            acc = js["accessors"][smp["input"]]
+            tmax = max(tmax, acc["max"][0]); nk = max(nk, acc["count"])
+            nodes.add(js["nodes"][ch["target"]["node"]]["name"])
+        out[an["name"]] = (tmax, len(an["channels"]), nodes, nk)
+    return out
+
+
+def main(argv):
+    only = [a for a in argv if not a.startswith("--")]
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    arm = rig_spec.build_armature()
+    proxy = build_proxy(arm)
+    names = only or list(_DEFS)
+    build_all(arm, names)
+    bad = 0
+    for nm in names:
+        bad += len(check_clip(nm))
+    print("total warnings:", bad)
+    if "phone_hold" in names:
+        phone_report()
+    if "--no-render" not in argv:
+        for nm in names:
+            render_sheet(arm, proxy, nm)
+    if "--no-export" in argv:
+        return
+    out = os.path.join(_HERE, "out_anim", "anim_test.glb")
+    for o in bpy.data.objects:
+        o.select_set(o == arm or o in proxy)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.export_scene.gltf(filepath=out, use_selection=True, **export_settings())
+    raw_kb = os.path.getsize(out) / 1024
+    print("postprocess_glb: channels before/after =", postprocess_glb(out), f" size {raw_kb:.0f} kB -> {os.path.getsize(out) / 1024:.0f} kB")
+    rep = _glb_report(out)
+    print(f"exported {out}  ({os.path.getsize(out) / 1024:.0f} kB), {len(rep)} animations")
+    skip_bad = set()
+    for nm, (dur, nch, nodes, nk) in rep.items():
+        miss = [b for b in KEYED if b not in nodes]
+        if nch != len(KEYED) + 1:
+            miss.append(f"channel count {nch} != {len(KEYED) + 1}")
+        extra = [b for b in nodes if b in NO_KEY]
+        if miss or extra:
+            skip_bad.add(nm)
+        print(f"  glb  {nm:16s} {dur:.4f}s  channels={nch} keys={nk}" + (f" MISSING {miss}" if miss else "") + (f" UNWANTED {extra}" if extra else ""))
+    # ---- re-import in a fresh scene
+    ref = {nm: sample_clip(nm) for nm in names}
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene.render.fps = FPS
+    bpy.ops.import_scene.gltf(filepath=out)
+    arm2 = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+    print("re-imported armature:", arm2.name, "bones:", len(arm2.data.bones))
+    ok = True
+    for act in sorted(bpy.data.actions, key=lambda a: a.name):
+        fr = act.frame_range
+        nm = act.name.split("_" + arm2.name)[0] if act.name not in CLIPS else act.name
+        print(f"  reimport  {act.name:24s} frames {fr[0]:.0f}..{fr[1]:.0f}  = {(fr[1] - fr[0]) / FPS:.4f}s", end="")
+        if nm in ref:
+            ad = arm2.animation_data or arm2.animation_data_create()
+            ad.use_nla = False
+            ad.action = act
+            if act.slots:
+                ad.action_slot = act.slots[0]
+            err = 0.0
+            for f in sorted({0, CLIPS[nm]["frames"] // 3, CLIPS[nm]["frames"] // 2, CLIPS[nm]["frames"]}):
+                bpy.context.scene.frame_set(int(f + fr[0]))
+                bpy.context.view_layer.update()
+                pts = ref[nm][f]["pts"]
+                for bn, key in (("Hand.L", "lwri"), ("Hand.R", "rwri"), ("Foot.L", "lank"), ("Foot.R", "rank"), ("LowerLeg.L", "lknee"), ("Hips", "hips")):
+                    p = arm2.matrix_world @ arm2.pose.bones[bn].head
+                    err = max(err, (p - pts[key]).length)
+            print(f"   max joint error vs solver {err * 1000:.1f} mm" + ("  << MISMATCH" if err > 0.005 else ""))
+            ok = ok and err <= 0.005 and abs((fr[1] - fr[0]) - CLIPS[nm]["frames"]) < 0.01
+        else:
+            print()
+    print("RE-IMPORT CHECK:", "OK" if ok and not skip_bad and len(rep) == len(names) else "PROBLEMS")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
