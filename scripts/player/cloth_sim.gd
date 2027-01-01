@@ -47,6 +47,7 @@ var _down := PackedInt32Array()
 var _left := PackedInt32Array()
 var _right := PackedInt32Array()
 var _tether := PackedFloat32Array()
+var _link := PackedFloat32Array()
 var _tether_to := PackedInt32Array()
 var _c_a := PackedInt32Array()
 var _c_b := PackedInt32Array()
@@ -142,6 +143,7 @@ func _add_piece(sk: Skeleton3D, g: Dictionary) -> void:
 		for r in range(1, i / cols + 1):
 			length += rest[r * cols + col].distance_to(rest[(r - 1) * cols + col])
 		_tether.append(length * 1.02)
+		_link.append(rest[i].distance_to(rest[i - cols]) if i >= cols else 0.0)
 	var add := func(a: int, b: int, k: float) -> void:
 		_c_a.append(a); _c_b.append(b); _c_k.append(k)
 		_c_len.append(rest[a - base].distance_to(rest[b - base]))
@@ -245,6 +247,16 @@ func _process_modification_with_delta(delta: float) -> void:
 		_solve_constraints()
 		_build_pairs()
 		_collide(1.0)
+	# hard limit from the seam downwards: no link is ever visibly longer than 15 % over its length
+	for i in _n:
+		var u := _up[i]
+		if u >= 0 and _pinned[i] == 0:
+			var link := _pos[i] - _pos[u]
+			var most := _link[i] * 1.15
+			if link.length_squared() > most * most:
+				_pos[i] = _pos[u] + link.normalized() * most
+	_build_pairs()
+	_collide(1.0)
 	for c in _cap_bones.size():
 		_cap_a0[c] = _cap_a1[c]
 		_cap_b0[c] = _cap_b1[c]

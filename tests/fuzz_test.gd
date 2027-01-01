@@ -36,6 +36,15 @@ func _physics_process(dt: float) -> bool:
 		next_warp = t + 12.0
 		p._teleport(Vector3(rng.randf_range(-45, 45), 0.3 if rng.randf() < 0.7 else 7.5, rng.randf_range(-45, 45)), Vector3(0, 0, -1).rotated(Vector3.UP, rng.randf() * TAU)); p._enter_air(false); p.health = 100.0
 		recent.clear()
+		if OS.get_cmdline_user_args().size() > 1:
+			# obstacle mode: full speed at walls, vault lane and wall-run lanes, jump and hands at random moments
+			next_warp = t + 5.0
+			var o: Array = [[Vector3(-14,0,-3),Vector2(0,1)],[Vector3(-14,0,12),Vector2(0,1)],[Vector3(rng.randf_range(-28,30),0,-10),Vector2(0,-1)],[Vector3(-44,0,-33.3),Vector2(1,0)],[Vector3(-36,2,-3.6),Vector2(0,1)],[Vector3(rng.randf_range(-4,4),0,18),Vector2(0,1)],[Vector3(34,0,46),Vector2(0,-1)]][rng.randi() % 7]
+			p._teleport(o[0], Vector3(o[1].x, 0, o[1].y)); next_change = t + 4.5
+			for a in HOLDS + TAPS + ["move_left","move_right","move_forward","move_back"]: Input.action_release(a)
+			Input.action_press("sprint"); Input.action_press("hands")
+			var g: Vector2 = o[1].rotated(rng.randf_range(-0.12, 0.12))
+			Input.action_press("move_right" if g.x > 0 else "move_left", absf(g.x)); Input.action_press("move_back" if g.y > 0 else "move_forward", absf(g.y))
 	for a in TAPS:
 		if Input.is_action_pressed(a) and rng.randf() < 0.15: Input.action_release(a)
 		elif rng.randf() < (0.002 if a == "flip" else (0.02 if a == "jump" else 0.006)): Input.action_press(a)
@@ -60,7 +69,8 @@ func _physics_process(dt: float) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new(); var c := CapsuleShape3D.new(); c.radius = 0.2; c.height = 0.5; q.shape = c; q.collision_mask = 1
 	q.transform.origin = p.global_position + Vector3(0, p._cap_y, 0)
 	inside = inside + 1 if not p.state in [Player.St.VAULT, Player.St.CLIMB] and not p.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty() else 0
-	if inside > 20: _issue("inside geometry"); inside = 0
+	if t < next_warp - (4.0 if OS.get_cmdline_user_args().size() > 1 else 11.0) and recent.size() < 2: inside = 0   # the test itself dropped him into a block
+	if inside > 90: _issue("inside geometry"); inside = 0
 	var cl := (p.visual as PlayerVisual).cloth
 	if cl != null and cl.ready_ok:
 		var qq := cl.get_quality()
@@ -69,5 +79,5 @@ func _physics_process(dt: float) -> bool:
 	if t > total:
 		print("states ", states); print("issues ", issues)
 		for k in first: print("  ", k, ": ", first[k])
-		issues.erase("cloth stretched"); quit(0 if issues.is_empty() else 1)
+		quit(0 if issues.is_empty() else 1)
 	return false

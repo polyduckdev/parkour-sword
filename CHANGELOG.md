@@ -1,4 +1,5 @@
 # Versions
+- **v0.8** - cloth stretches less in hard direction changes; extra stress test for vaults, climbs and wall runs.
 - **v0.7** - 20 minute random-input stress test; cloth no longer gets into the body in rolls and crashes; low ledges are climbed directly instead of hanging with the feet in the floor.
 - **v0.6** - combo meter that chains moves into lines; real trick names (Barani, Cork, Back full ...); phone shuts flush; exact blade lengths for hits.
 - **v0.5** - light and brightness tuned with the real Vulkan renderer (v0.1 - v0.4 look too dark on a PC graphics card); Blender files of player, house and test pieces included.
