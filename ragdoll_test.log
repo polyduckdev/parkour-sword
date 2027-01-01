@@ -1,0 +1,5 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+cases 232 { "ragdoll": 129, "down_max": 1.21966666666667, "total_max": 3.67066666666666, "sink_rest": 0.00695168459788, "sink_any": 0.24681282043457, "length": 0.00000739097595, "limit": 0.1068571805954, "gap": 0.06591748446226, "pop": 0.20010088384151, "jitter": 0.03967421129346, "supine": 52, "prone": 76, "start_pop": 0.0, "gain": 1.37198107795907, "gain_at": "random 116", "jitter_at": "random 26 Toes.L 0.72", "down_at": "random 144", "down_sum": 130.8446, "pop_at": "random 165 Toes.L 0.17" }
+cost: lying 0.208 ms, impact 0.327 ms per tick (18 contacts), pose 0.014 ms per frame
+DONE fails=0

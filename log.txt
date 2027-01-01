@@ -1,0 +1,60 @@
+== hoodie, old clips
+walk     v=0.8  ball slip mean 0.085 max 1.391 m/s (84)  contact 53%  low -0.000  joint step 4
+jog      v=3.1  ball slip mean 0.247 max 1.715 m/s (43)  contact 28%  low 0.000  joint step 13
+run      v=5.4  ball slip mean 0.229 max 2.046 m/s (39)  contact 25%  low -0.000  joint step 15
+sprint   v=8.5  ball slip mean 1.164 max 4.543 m/s (57)  contact 27%  low -0.000  joint step 24
+stop     v=4.7  ball slip mean 0.192 max 4.271 m/s (35)  contact 24%  low -0.000  joint step 27
+start    v=2.9  ball slip mean 0.147 max 0.806 m/s (29)  contact 30%  low 0.000  joint step 14
+turn180  v=4.2  ball slip mean 0.683 max 6.673 m/s (32)  contact 27%  low -0.000  joint step 16
+stop2    v=2.0  ball slip mean 0.103 max 1.353 m/s (44)  contact 37%  low -0.000  joint step 17
+turn90   v=4.1  ball slip mean 0.228 max 2.948 m/s (26)  contact 31%  low 0.000  joint step 16
+stop3    v=1.5  ball slip mean 0.064 max 3.998 m/s (73)  contact 51%  low -0.000  joint step 16
+ok visual_test 2s
+ok quality_test 2s
+ok move_test 1s
+ok combo_test 2s
+ok zone_test 15s
+ok box_slide_test 342s
+ok ragdoll_test 20s
+exit 0
+foot slide idle: 0.010 m/s over 141 frames
+foot slide walk: 0.121 m/s over 86 frames
+foot slide run: 0.302 m/s over 41 frames
+foot slide sprint: 1.254 m/s over 60 frames
+largest joint step 64.7 deg  |  steps > 45 deg: 4 8.55s:UpperLeg.L:65:loco 8.58s:UpperLeg.L:46:loco 12.08s:UpperArm.R:50:loco 12.10s:UpperArm.R:60:loco
+assets/models/player_hoodie.glb 91 clips 4880352
+1.2G	.godot
+== hoodie, new clips
+walk     v=0.8  ball slip mean 0.085 max 1.391 m/s (84)  contact 53%  low -0.000  joint step 4
+jog      v=3.1  ball slip mean 0.247 max 1.715 m/s (43)  contact 28%  low 0.000  joint step 13
+run      v=5.4  ball slip mean 0.229 max 2.046 m/s (39)  contact 25%  low -0.000  joint step 15
+sprint   v=8.5  ball slip mean 1.164 max 4.543 m/s (57)  contact 27%  low -0.000  joint step 24
+stop     v=4.7  ball slip mean 0.192 max 4.271 m/s (35)  contact 24%  low -0.000  joint step 27
+start    v=2.9  ball slip mean 0.147 max 0.806 m/s (29)  contact 30%  low 0.000  joint step 14
+turn180  v=4.2  ball slip mean 0.683 max 6.673 m/s (32)  contact 27%  low -0.000  joint step 16
+stop2    v=2.0  ball slip mean 0.103 max 1.353 m/s (44)  contact 37%  low -0.000  joint step 17
+turn90   v=4.1  ball slip mean 0.228 max 2.948 m/s (26)  contact 31%  low 0.000  joint step 16
+stop3    v=1.5  ball slip mean 0.064 max 3.998 m/s (73)  contact 51%  low -0.000  joint step 16
+ok visual_test 2s
+ok quality_test 2s
+ok move_test 1s
+ok combo_test 2s
+exit 0
+WORST { "stretch": 1.34184182846124, "penetration": 0.00111570954323 } phone ["opened 7.55", "closed 8.45"] weapons [&"sword", &"longsword", &"katana", &"falchion", &"rapier", &"gladius", &"knife"] clips 92
+== knight
+walk     v=0.8  ball slip mean 0.085 max 1.391 m/s (84)  contact 53%  low -0.000  joint step 4
+jog      v=3.1  ball slip mean 0.247 max 1.715 m/s (43)  contact 28%  low 0.000  joint step 13
+run      v=5.4  ball slip mean 0.229 max 2.046 m/s (39)  contact 25%  low -0.000  joint step 15
+sprint   v=8.5  ball slip mean 1.164 max 4.543 m/s (57)  contact 27%  low -0.000  joint step 24
+stop     v=4.7  ball slip mean 0.192 max 4.271 m/s (35)  contact 24%  low -0.000  joint step 27
+start    v=2.9  ball slip mean 0.147 max 0.806 m/s (29)  contact 30%  low 0.000  joint step 14
+turn180  v=4.2  ball slip mean 0.683 max 6.673 m/s (32)  contact 27%  low -0.000  joint step 16
+stop2    v=2.0  ball slip mean 0.103 max 1.353 m/s (44)  contact 37%  low -0.000  joint step 17
+turn90   v=4.1  ball slip mean 0.228 max 2.948 m/s (26)  contact 31%  low 0.000  joint step 16
+stop3    v=1.5  ball slip mean 0.064 max 3.998 m/s (73)  contact 51%  low -0.000  joint step 16
+ok visual_test 2s
+ok quality_test 3s
+ok move_test 2s
+ok combo_test 2s
+exit 0
+WORST { "stretch": 1.200869448139, "penetration": 0.0 } phone ["opened 7.55", "closed 8.45"] weapons [&"sword", &"longsword", &"katana", &"falchion", &"rapier", &"gladius", &"knife"] clips 92
