@@ -346,6 +346,7 @@ def build_tscn(pieces):
     A("[gd_scene format=3]")
     A("")
     A('[ext_resource type="Shader" path="res://assets/sky.gdshader" id="sky_shader"]')
+    A('[ext_resource type="Script" path="res://scripts/ui/combo.gd" id="combo"]')
     for m in models:
         A(f'[ext_resource type="PackedScene" path="res://assets/models/{m}.glb" id="m_{m}"]')
     A('[ext_resource type="PackedScene" path="res://scenes/dummy.tscn" id="s_dummy"]')
@@ -421,6 +422,9 @@ def build_tscn(pieces):
     A("")
     A('[node name="SpawnPoint" type="Marker3D" parent="."]')
     A("gizmo_extents = 1.0")
+    A("")
+    A('[node name="Combo" type="CanvasLayer" parent="."]')
+    A('script = ExtResource("combo")')
     A("")
     A('[node name="Surroundings" type="StaticBody3D" parent="."]')
     A(f"transform = {xform(0, -0.53, 0)}")

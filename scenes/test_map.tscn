@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Shader" path="res://assets/sky.gdshader" id="sky_shader"]
+[ext_resource type="Script" path="res://scripts/ui/combo.gd" id="combo"]
 [ext_resource type="PackedScene" path="res://assets/models/floor_tile.glb" id="m_floor_tile"]
 [ext_resource type="PackedScene" path="res://assets/models/beam.glb" id="m_beam"]
 [ext_resource type="PackedScene" path="res://assets/models/block_1.glb" id="m_block_1"]
@@ -91,6 +92,9 @@ directional_shadow_max_distance = 140.0
 
 [node name="SpawnPoint" type="Marker3D" parent="."]
 gizmo_extents = 1.0
+
+[node name="Combo" type="CanvasLayer" parent="."]
+script = ExtResource("combo")
 
 [node name="Surroundings" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.53, 0)

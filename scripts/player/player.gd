@@ -653,6 +653,19 @@ func _flip_name(rot: int) -> String:
 	return (pre + base) if pre == "" else (pre + base.to_lower())
 
 
+## Names used by freerunners for single flips with twist; anything else gets its degrees.
+func _twist_flip_name(rot: int, halves: int) -> String:
+	const NAMES := {
+		"front1": "Barani", "front2": "Front full", "front3": "Rudi", "front4": "Front double full",
+		"back1": "Back half", "back2": "Back full", "back3": "Back full and a half", "back4": "Double full",
+		"side_l1": "Side half left", "side_l2": "Cork left", "side_r1": "Side half right", "side_r2": "Cork right",
+	}
+	var key := "%s%d" % [flip_kind, halves]
+	if rot == 1 and NAMES.has(key):
+		return NAMES[key]
+	return "%s %d" % [_flip_name(rot), halves * 180]
+
+
 func _check_air_contacts() -> bool:
 	var hv := Vector3(velocity.x, 0.0, velocity.z)
 	var hs := hv.length()
@@ -841,7 +854,7 @@ func _land(impact: float, pre_h: Vector3) -> void:
 	if had_flip and rot >= 1:
 		text = _flip_name(rot)
 		if tw_turns != 0:
-			text += " %d" % (absi(tw_turns) * 180)
+			text = _twist_flip_name(rot, absi(tw_turns))
 	elif tw_turns != 0:
 		text = "%d spin" % (absi(tw_turns) * 180)
 

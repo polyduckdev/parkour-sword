@@ -10,11 +10,11 @@ const LOWER := ["Root", "Hips", "UpperLeg", "LowerLeg", "Foot", "Toes"]
 ## weapon -> [model path, blade tip distance from the grip]
 const WEAPONS := {
 	&"sword": ["res://assets/models/sword.glb", 0.92],
-	&"longsword": ["res://assets/models/weapons/longsword.glb", 0.92],
-	&"katana": ["res://assets/models/weapons/katana.glb", 0.85],
-	&"falchion": ["res://assets/models/weapons/falchion.glb", 0.80],
-	&"rapier": ["res://assets/models/weapons/rapier.glb", 0.98],
-	&"gladius": ["res://assets/models/weapons/gladius.glb", 0.58],
+	&"longsword": ["res://assets/models/weapons/longsword.glb", 0.905],
+	&"katana": ["res://assets/models/weapons/katana.glb", 0.87],
+	&"falchion": ["res://assets/models/weapons/falchion.glb", 0.817],
+	&"rapier": ["res://assets/models/weapons/rapier.glb", 1.0],
+	&"gladius": ["res://assets/models/weapons/gladius.glb", 0.597],
 	&"knife": ["res://assets/models/knife.glb", 0.22],
 }
 
@@ -47,7 +47,7 @@ var _lid: Node3D
 var _screen: Node3D
 var _lid_open := 0.0
 var _blade_node: AnimationNodeOneShot
-const LID_CLOSED := deg_to_rad(165.0)
+const LID_CLOSED := deg_to_rad(179.0)
 var _foot_l := -1
 var _foot_r := -1
 
