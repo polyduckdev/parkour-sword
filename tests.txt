@@ -1,0 +1,19 @@
+ok move_test 1s
+ok zone_test 13s
+ok combo_test 1s
+ok box_slide_test 295s
+ok visual_test 1s
+ok quality_test 2s
+ok graphics_test 4s
+ok game_test 1s
+ok menu_test 14s
+ok ragdoll_test 18s
+ok rooftop_test 26s
+ok fuzz_test:1 47s
+start of the finished game: exit 0, errors: 1
+total 1754520
+drwxr-xr-x  2 runner runner       4096 Jan  1 20:41 .
+drwxr-xr-x 16 runner runner       4096 Jan  1 20:40 ..
+-rw-r--r--  1 runner runner 1157309024 Jan  1 20:40 ParkourSword.exe
+-rw-r--r--  1 runner runner  639298769 Jan  1 20:41 ParkourSword_v0.10-preview_Windows.zip
+https://github.com/polyduckdev/parkour-sword/releases/tag/v0.10-preview
