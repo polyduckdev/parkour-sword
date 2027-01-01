@@ -1,0 +1,22 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+path="res://.godot/imported/concrete_height.png-e56a07ac8ce06759fec91ce075af4d36.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://assets/textures/world/concrete_height.png"
+dest_files=["res://.godot/imported/concrete_height.png-e56a07ac8ce06759fec91ce075af4d36.ctex"]
+
+[params]
+
+compress/mode=3
+compress/high_quality=false
+compress/normal_map=2
+mipmaps/generate=true
+detect_3d/compress_to=0
+roughness/mode=1

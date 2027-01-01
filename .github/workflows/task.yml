@@ -1,0 +1,40 @@
+# Heavy single jobs (baking, modelling, pictures): runs tools/ci/task.sh of the pushed branch and keeps what it puts in out/.
+name: Task
+on:
+  push:
+    branches: [ci/task]
+permissions:
+  contents: write
+run-name: ${{ github.event.head_commit.message }}
+jobs:
+  task:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/ci/setup.sh
+      - uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: import-${{ github.sha }}
+          restore-keys: import-
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          sudo apt-get update -q; sudo apt-get install -qy xvfb libegl1 libgl1 libxi6 libxkbcommon0 libsm6 mesa-vulkan-drivers > /dev/null
+          pip install -q bpy==5.3.1 numpy pillow scipy opencv-python-headless || pip install -q bpy==5.3.1 --extra-index-url https://download.blender.org/pypi/
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: mkdir -p out && bash tools/ci/task.sh
+      - if: always() && hashFiles('ci_imported.txt') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .godot
+          key: import-${{ github.sha }}
+      - if: always()
+        name: Send the results back on a branch of their own
+        run: |
+          cd out && find . -size +90M -delete && git init -q -b r && git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "results of run $GITHUB_RUN_ID" --allow-empty
+          git push -q "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" "HEAD:refs/heads/ci/out-$GITHUB_RUN_ID"

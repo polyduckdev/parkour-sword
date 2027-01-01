@@ -1,0 +1,22 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+path="res://.godot/imported/shield_height.png-c91f722cdf6094af02a073ff66c7a7c7.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://assets/textures/world/shield_height.png"
+dest_files=["res://.godot/imported/shield_height.png-c91f722cdf6094af02a073ff66c7a7c7.ctex"]
+
+[params]
+
+compress/mode=3
+compress/high_quality=false
+compress/normal_map=2
+mipmaps/generate=true
+detect_3d/compress_to=0
+roughness/mode=1

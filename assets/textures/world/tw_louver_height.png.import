@@ -1,0 +1,22 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+path="res://.godot/imported/tw_louver_height.png-c699d57373eaee9ecd9dd873f812391e.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://assets/textures/world/tw_louver_height.png"
+dest_files=["res://.godot/imported/tw_louver_height.png-c699d57373eaee9ecd9dd873f812391e.ctex"]
+
+[params]
+
+compress/mode=3
+compress/high_quality=false
+compress/normal_map=2
+mipmaps/generate=true
+detect_3d/compress_to=0
+roughness/mode=1

@@ -1,0 +1,54 @@
+{
+ "source": "Kloofendal 48d Partly Cloudy (Pure Sky), Poly Haven, Greg Zaal / Jarod Guest, CC0 1.0",
+ "resolution": [
+  6144,
+  3072
+ ],
+ "sun": {
+  "direction_to_sun": [
+   -0.3775,
+   0.7418,
+   0.55428
+  ],
+  "elevation_deg": 47.89,
+  "directional_light_rotation_deg": [
+   -47.89,
+   -34.26,
+   0
+  ],
+  "color_linear": [
+   0.9922,
+   1.0,
+   0.9119
+  ],
+  "color_srgb": "#fefff5",
+  "irradiance_linear": [
+   4.487,
+   4.523,
+   4.124
+  ],
+  "angular_size_deg": 0.53,
+  "light_energy_physical": 1.39,
+  "suggested_light_energy": 2.0,
+  "note": "sun disc is removed from the map; the DirectionalLight3D supplies it. Sky shader rotation must stay 0 for this direction"
+ },
+ "sky": {
+  "irradiance_on_ground_linear": [
+   1.26,
+   1.452,
+   2.114
+  ],
+  "sun_to_sky_ratio": 2.02,
+  "horizon_color_linear": [
+   0.5399,
+   0.597,
+   0.6987
+  ],
+  "horizon_color_srgb_normalised": "#e4eeff",
+  "ground_haze_linear": [
+   0.3672,
+   0.3938,
+   0.4264
+  ]
+ }
+}

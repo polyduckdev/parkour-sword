@@ -1,0 +1,296 @@
+[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+uid="uid://dhlntuvaqkrbx"
+path="res://.godot/imported/tw_fence.glb-6e39df47636589d76c72002273098fbd.scn"
+
+[deps]
+
+source_file="res://assets/models/towers/tw_fence.glb"
+dest_files=["res://.godot/imported/tw_fence.glb-6e39df47636589d76c72002273098fbd.scn"]
+
+[params]
+
+nodes/root_type=""
+nodes/root_name=""
+nodes/root_script=null
+mesh_library/use_node_names_as_mesh_names=false
+array_mesh/deduplicate_surfaces=true
+nodes/apply_root_scale=true
+nodes/root_scale=1.0
+nodes/import_as_skeleton_bones=false
+nodes/use_name_suffixes=true
+nodes/use_node_type_suffixes=true
+meshes/ensure_tangents=true
+meshes/generate_lods=true
+meshes/create_shadow_meshes=true
+meshes/light_baking=1
+meshes/lightmap_texel_size=0.2
+meshes/force_disable_compression=false
+skins/use_named_skins=true
+animation/import=true
+animation/fps=30
+animation/trimming=false
+animation/remove_immutable_tracks=true
+animation/import_rest_as_RESET=false
+import_script/path=""
+materials/extract=0
+materials/extract_format=0
+materials/extract_path=""
+_subresources={
+"materials": {
+"tw_bag": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_bag.tres"
+},
+"tw_bedsheet": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_bedsheet.tres"
+},
+"tw_bitumen": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_bitumen.tres"
+},
+"tw_bottle": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_bottle.tres"
+},
+"tw_cardboard": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_cardboard.tres"
+},
+"tw_cassette": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_cassette.tres"
+},
+"tw_cat": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_cat.tres"
+},
+"tw_cateye": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_cateye.tres"
+},
+"tw_chain": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_chain.tres"
+},
+"tw_charwood": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_charwood.tres"
+},
+"tw_checker": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_checker.tres"
+},
+"tw_city_band": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_city_band.tres"
+},
+"tw_city_brick": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_city_brick.tres"
+},
+"tw_city_car": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_city_car.tres"
+},
+"tw_city_flat": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_city_flat.tres"
+},
+"tw_city_glass": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_city_glass.tres"
+},
+"tw_city_green": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_city_green.tres"
+},
+"tw_city_grid": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_city_grid.tres"
+},
+"tw_city_line": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_city_line.tres"
+},
+"tw_city_metal": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_city_metal.tres"
+},
+"tw_city_plain": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_city_plain.tres"
+},
+"tw_city_road": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_city_road.tres"
+},
+"tw_city_roof": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_city_roof.tres"
+},
+"tw_cloth": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_cloth.tres"
+},
+"tw_concrete": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_concrete.tres"
+},
+"tw_curtain": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_curtain.tres"
+},
+"tw_darkcloth": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_darkcloth.tres"
+},
+"tw_darksteel": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_darksteel.tres"
+},
+"tw_deck": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_deck.tres"
+},
+"tw_denim": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_denim.tres"
+},
+"tw_ember": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_ember.tres"
+},
+"tw_fabric": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_fabric.tres"
+},
+"tw_fur": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_fur.tres"
+},
+"tw_glass": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_glass.tres"
+},
+"tw_gold": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_gold.tres"
+},
+"tw_grating": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_grating.tres"
+},
+"tw_grating_solid": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_grating_solid.tres"
+},
+"tw_gravel": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_gravel.tres"
+},
+"tw_green": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_green.tres"
+},
+"tw_grey": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_grey.tres"
+},
+"tw_helipad": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_helipad.tres"
+},
+"tw_louver": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_louver.tres"
+},
+"tw_panel": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_panel.tres"
+},
+"tw_paver": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_paver.tres"
+},
+"tw_pigeon": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_pigeon.tres"
+},
+"tw_pigeonneck": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_pigeonneck.tres"
+},
+"tw_ply": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_ply.tres"
+},
+"tw_red": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_red.tres"
+},
+"tw_red_cloth": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_red_cloth.tres"
+},
+"tw_render": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_render.tres"
+},
+"tw_roofglass": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_roofglass.tres"
+},
+"tw_rust": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_rust.tres"
+},
+"tw_rust_blue": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_rust_blue.tres"
+},
+"tw_screen": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_screen.tres"
+},
+"tw_sheet": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_sheet.tres"
+},
+"tw_steel": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_steel.tres"
+},
+"tw_tape": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_tape.tres"
+},
+"tw_tarp": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_tarp.tres"
+},
+"tw_teal": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_teal.tres"
+},
+"tw_tubelight": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_tubelight.tres"
+},
+"tw_white": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_white.tres"
+},
+"tw_yellow": {
+"use_external/enabled": true,
+"use_external/path": "res://assets/materials/tower/tw_yellow.tres"
+}
+}
+}
+gltf/naming_version=2
+gltf/embedded_image_handling=1
+gltf/texture_map_mode=1

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Generates scenes/test_map.tscn (text scene, editable in the Godot editor afterwards) and docs/MAP.md.
+"""Generates scenes/test_map.tscn (text scene, editable in the Godot editor afterwards) and docs/TEST_MAP.md.
 
-    python3 tools/build_test_map.py            # writes <repo>/scenes/test_map.tscn + <repo>/docs/MAP.md
+    python3 tools/build_test_map.py            # writes <repo>/scenes/test_map.tscn + <repo>/docs/TEST_MAP.md
     python3 tools/build_test_map.py --check    # only run the layout checks, write nothing
     python3 tools/build_test_map.py --json F   # additionally dump every placed piece (world AABB) to F (used by tests)
 
@@ -634,9 +634,9 @@ def main():
     os.makedirs(os.path.join(ROOT, "docs"), exist_ok=True)
     with open(os.path.join(ROOT, "scenes", "test_map.tscn"), "w") as f:
         f.write(build_tscn(pieces))
-    with open(os.path.join(ROOT, "docs", "MAP.md"), "w") as f:
+    with open(os.path.join(ROOT, "docs", "TEST_MAP.md"), "w") as f:
         f.write(build_map_md(pieces, notes))
-    print("wrote scenes/test_map.tscn and docs/MAP.md")
+    print("wrote scenes/test_map.tscn and docs/TEST_MAP.md")
 
 
 if __name__ == "__main__":

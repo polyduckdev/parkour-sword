@@ -21,6 +21,7 @@ Settings="*res://scripts/core/settings.gd"
 Sfx="*res://scripts/core/sfx.gd"
 SurfaceDepth="*res://scripts/world/surface_depth.gd"
 Graphics="*res://scripts/core/graphics.gd"
+CameraLook="*res://scripts/core/camera_look.gd"
 
 [display]
 
@@ -211,3 +212,9 @@ common/physics_interpolation=true
 [rendering]
 
 anti_aliasing/quality/msaa_3d=2
+anti_aliasing/screen_space_roughness_limiter/enabled=true
+anti_aliasing/screen_space_roughness_limiter/amount=0.35
+textures/default_filters/anisotropic_filtering_level=4
+reflections/reflection_atlas/reflection_size=256
+reflections/reflection_atlas/reflection_count=16
+occlusion_culling/use_occlusion_culling=true

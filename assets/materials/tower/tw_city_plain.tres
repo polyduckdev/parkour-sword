@@ -1,0 +1,22 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/world/tw_render_color.png" id="0"]
+[ext_resource type="Texture2D" path="res://assets/textures/world/tw_render_normal.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/world/tw_render_orm.png" id="2"]
+
+[resource]
+resource_name = "tw_city_plain"
+albedo_color = Color(1.15, 1.15, 1.15, 1)
+albedo_texture = ExtResource("0")
+normal_enabled = true
+normal_texture = ExtResource("1")
+uv1_scale = Vector3(1, 1, 1)
+texture_filter = 5
+metallic = 0
+roughness_texture = ExtResource("2")
+roughness_texture_channel = 1
+roughness = 1.0
+ao_enabled = true
+ao_texture = ExtResource("2")
+ao_texture_channel = 0
+vertex_color_use_as_albedo = true

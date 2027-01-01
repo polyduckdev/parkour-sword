@@ -1,0 +1,22 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+path="res://.godot/imported/rt_soil_height.png-6e91e709a4be52e8f816fc78b5ff0aaa.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://assets/textures/roof/rt_soil_height.png"
+dest_files=["res://.godot/imported/rt_soil_height.png-6e91e709a4be52e8f816fc78b5ff0aaa.ctex"]
+
+[params]
+
+compress/mode=3
+compress/high_quality=false
+compress/normal_map=2
+mipmaps/generate=true
+detect_3d/compress_to=0
+roughness/mode=1

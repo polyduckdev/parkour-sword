@@ -1,0 +1,15 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/roof/rt_sack_color.jpg" id="0"]
+[ext_resource type="Texture2D" path="res://assets/textures/roof/rt_sack_normal.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/roof/rt_sack_orm.jpg" id="2"]
+
+[resource]
+resource_name = "tw_bedsheet"
+albedo_color = Color(1.5, 1.45, 1.35, 1)
+albedo_texture = ExtResource("0")
+normal_enabled = true
+normal_texture = ExtResource("1")
+orm_texture = ExtResource("2")
+uv1_scale = Vector3(2, 2, 1)
+texture_filter = 5

@@ -1,0 +1,22 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+path="res://.godot/imported/dummy_torso_height.png-7e38d7b647d9e838d35b096c0dfba6e4.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://assets/textures/world/dummy_torso_height.png"
+dest_files=["res://.godot/imported/dummy_torso_height.png-7e38d7b647d9e838d35b096c0dfba6e4.ctex"]
+
+[params]
+
+compress/mode=3
+compress/high_quality=false
+compress/normal_map=2
+mipmaps/generate=true
+detect_3d/compress_to=0
+roughness/mode=1

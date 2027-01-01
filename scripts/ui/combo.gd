@@ -3,12 +3,15 @@ extends CanvasLayer
 ## Chains tricks into a line, like in a skate game: every clean move within the time window adds to it,
 ## different moves are worth more than repeating one, sketchy landings cost time, a bail ends the line.
 
+## A line of two or more tricks was finished without a bail.
+signal line_finished(total: int, tricks: Array)
+
 const WINDOW := 3.2
 const MAX_NAMES := 5
 const WORTH := {
-	"Speed vault": 100, "Kong vault": 180, "Vault up": 80, "Step vault": 40, "Pop-up": 90, "Cat grab": 60, "Bar catch": 60, "Flip to bar": 500, "Lache": 180, "Giant": 250, "Bar kick": 260, "Wall step": 90,
+	"Speed vault": 100, "Kong vault": 180, "Vault up": 80, "Step vault": 40, "Drop vault": 40, "Step up": 30, "Hurdle": 90, "Box slide": 130, "High vault": 200, "360 vault": 260, "Flip vault": 300, "Wall sprint": 120, "Wall flip": 250, "Pop-up": 90, "Cat grab": 60, "Bar catch": 60, "Flip to bar": 500, "Lache": 180, "Giant": 250, "Bar kick": 260, "Wall step": 90,
 	"Tic-tac": 120, "Wall run": 150, "Wall kick-off": 140, "Roll": 80, "Precision": 120, "Slide sweep": 200, "Kick": 80,
-	"Running kick": 120, "Slide kick": 180, "Dive kick": 220, "Flip kick": 400, "Flip slash": 420, "Air slash": 180,
+	"Running kick": 120, "Roundhouse": 110, "Spin kick": 180, "Slide kick": 180, "Dive kick": 220, "Flip kick": 400, "Flip slash": 420, "Cleaver flip": 450, "Back flip cut": 450, "Windmill": 450, "Cork slash": 600, "Lunge cut": 180, "Wall-kick slash": 340, "Vault slash": 280, "Box slide slash": 260, "Bar slash": 340, "Roll slash": 220, "Switch cut": 300, "Full chain": 400, "Spin slash": 200, "Twist slash": 380, "Air slash": 180,
 	"Death from above": 600, "Silent drop": 650, "Heel drop": 550, "Head stomp": 350, "Stomp chain": 500,
 	"Wall-run slash": 320, "Slide slash": 200,
 }
@@ -40,6 +43,7 @@ func _ready() -> void:
 	_bar.color = Color(0.25, 0.77, 1.0)
 	box.add_child(_bar)
 	box.modulate.a = 0.0
+	box.visible = false                # no score display on screen; the best line only shows in the phone's stats
 
 
 func _label(parent: Control, size: int) -> Label:
@@ -98,6 +102,7 @@ func _finish(ok: bool) -> void:
 		_title.text = "%d" % total
 		_sub.text = "New best line!" if total > best else "Line of %d" % names.size()
 		best = maxi(best, total)
+		line_finished.emit(total, names.duplicate())
 		_show = 2.0
 	elif not ok:
 		_title.text = "Line lost"

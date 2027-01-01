@@ -1,0 +1,19 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/world/tw_grating_color.png" id="0"]
+[ext_resource type="Texture2D" path="res://assets/textures/world/tw_grating_normal.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/world/tw_grating_orm.png" id="2"]
+
+[resource]
+resource_name = "tw_grating"
+albedo_color = Color(1, 1, 1, 1)
+albedo_texture = ExtResource("0")
+normal_enabled = true
+normal_texture = ExtResource("1")
+orm_texture = ExtResource("2")
+uv1_scale = Vector3(3.33333, 3.33333, 1)
+texture_filter = 5
+transparency = 2
+alpha_scissor_threshold = 0.45
+cull_mode = 2
+alpha_antialiasing_mode = 1

@@ -7,30 +7,41 @@ extends Node
 ##   Sfx.set_wind(speed_mps, spin_speed)         call every frame: air rush + cloth flutter follow the speed
 ##   Sfx.set_exertion(x)                         call every frame: 0 calm .. 1 out of breath -> breathing rate / level
 ##
-## All *.wav in res://assets/audio/ are loaded at start. "name_1.wav, name_2.wav, ..." are takes of one sound: play(&"name")
+## All *.wav and *.ogg in res://assets/audio/ are loaded at start. "name_1.wav, name_2.wav, ..." are takes of one sound: play(&"name")
 ## picks one at random (never the same twice in a row). Unknown names are ignored silently. Safe in headless mode and
 ## when called every frame.
 
 const AUDIO_DIR := "res://assets/audio/"
-const POOL_3D := 16
+const POOL_3D := 24
 const POOL_2D := 8
 
 ## Mix: default level per sound in dB (all files are normalised to the same loudness, the balance lives here).
+## Order of loudness: falls and hits - landings - hands, swings - steps - cloth - breath, wind, ambience.
 const MIX := {
-	&"footstep": -8.0, &"footstep_sprint": -8.0, &"footstep_walk": -8.0, &"scuff": -12.0,
-	&"jump": -9.0, &"land_soft": -7.0, &"land_stick": -5.0, &"land_hard": -1.0, &"roll": -5.0,
-	&"slide_loop": -2.0, &"skid": -8.0,
-	&"whoosh_light": -10.0, &"whoosh_heavy": -7.0, &"cloth_whip": -11.0,
-	&"blade_hit": -2.0, &"kick_hit": -2.0, &"dummy_break": -3.0,
-	&"grab": -5.0, &"vault_slap": -6.0, &"wall_step": -7.0, &"climb": -8.0,
-	&"bail": -1.0, &"stumble": -7.0,
-	&"effort_jump": -15.0, &"effort_climb": -13.0, &"effort_land": -12.0,
-	&"breath_in": -16.0, &"breath_out": -16.0,
-	&"wind_loop": 0.0, &"cloth_loop": 0.0,
-	&"ui_move": -14.0, &"ui_accept": -10.0, &"ui_back": -11.0, &"trick_clean": -9.0, &"trick_sketchy": -10.0,
+	&"footstep": -10.0, &"footstep_sprint": -9.0, &"footstep_walk": -11.0, &"scuff": -13.0, &"skid": -9.0,
+	&"jump": -9.0, &"land_soft": -7.0, &"land_stick": -5.0, &"land_hard": -1.0, &"roll": -5.0, &"stumble": -7.0,
+	&"bail": 0.0, &"body_thud": -4.0, &"get_up": -13.0,
+	&"grab": -5.0, &"vault_slap": -6.0, &"climb": -10.0, &"shimmy": -11.0, &"step_up": -8.0,
+	&"wall_step": -8.0, &"wall_kick": -5.0, &"bar_catch": -4.0, &"bar_swing": -12.0,
+	&"slide_start": -6.0, &"slide_loop": -4.0, &"slide_box_loop": -6.0,
+	&"cloth_whip": -14.0, &"whoosh_flip": -10.0, &"whoosh_twist": -11.0,
+	&"swing_light": -8.0, &"swing_heavy": -5.0, &"swing_spin": -6.0, &"kick_whoosh": -10.0,
+	&"sword_draw": -12.0, &"sword_return": -15.0,
+	&"blade_hit": -2.0, &"plunge_hit": 0.0, &"kick_hit": -2.0, &"stomp_hit": -1.0, &"drop_impact": -1.0, &"dummy_break": -2.0,
+	&"blade_stone": -9.0, &"blade_wood": -6.0, &"blade_metal": -11.0,
+	&"effort_jump": -20.0, &"effort_climb": -21.0, &"effort_land": -19.0,
+	&"breath_in": -18.0, &"breath_out": -17.0,
+	&"wind_loop": 0.0, &"cloth_loop": -2.0, &"ambience_loop": -21.0,
+	&"city_loop": -20.0, &"roof_wind_loop": -18.0, &"slide_metal_loop": -6.0, &"slide_gravel_loop": -5.0,
+	&"phone_lid_open": 3.0, &"phone_lid_close": 4.0, &"phone_hinge": -12.0, &"phone_pocket": -15.0,      # the menu lowers all but hinge and pocket itself
+	&"phone_move": -5.0, &"phone_tick": -4.0, &"phone_select": -5.0, &"phone_back": -5.0, &"phone_page": -5.0, &"phone_toggle": -5.0,
+	&"phone_error": -5.0, &"phone_boot": -6.0, &"phone_off": -6.0,
 }
-## Sounds that are always played exactly as they are (no random pitch / level).
-const NO_VARIATION := [&"ui_move", &"ui_accept", &"ui_back", &"trick_clean", &"trick_sketchy"]
+## Name used in the code -> recorded sound.
+const ALIAS := {&"whoosh_light": &"swing_light", &"whoosh_heavy": &"swing_heavy", &"land_heavy": &"drop_impact",
+	&"phone_key": &"phone_move", &"phone_ok": &"phone_select", &"phone_open": &"phone_lid_open", &"phone_shut": &"phone_lid_close"}
+## The speaker of the phone: always the same pitch and level, also in slow motion.
+const SPEAKER: Array[StringName] = [&"phone_move", &"phone_tick", &"phone_select", &"phone_back", &"phone_page", &"phone_toggle", &"phone_error", &"phone_boot", &"phone_off"]
 ## Only used when `auto_efforts` is on: breath effort layered on top of a movement sound.
 const AUTO_EFFORT := {
 	&"jump": &"effort_jump", &"vault_slap": &"effort_jump", &"climb": &"effort_climb",
@@ -43,7 +54,7 @@ const EFFORT_CHANCE := {&"effort_jump": [0.55, 1.0], &"effort_climb": [0.9, 1.0]
 const EFFORT_COOLDOWN := 0.35
 
 ## Random pitch spread (+-) and level spread (+- dB) applied to every one-shot so repeats never sound identical.
-@export var pitch_variation := 0.055
+@export var pitch_variation := 0.035
 @export var volume_variation_db := 1.3
 ## Off (default): the game triggers effort_jump / effort_climb / effort_land itself (the player controller does).
 ## On: Sfx adds them to jump / vault_slap / climb / land_hard / bail by itself.
@@ -58,6 +69,11 @@ const EFFORT_COOLDOWN := 0.35
 @export var wind_full_speed := 22.0
 ## Slow motion lowers the pitch a little (0 = not at all, 1 = fully follows Engine.time_scale).
 @export_range(0.0, 1.0) var slowmo_pitch := 0.5
+
+## Adds the sounds that follow from what the player's body does (see player_foley.gd).
+var foley: PlayerFoley
+## Test hook: called with (sound) for every one-shot that really starts.
+var on_play := Callable()
 
 var _streams := {}              # StringName -> Array[AudioStream]
 var _last_take := {}            # StringName -> int
@@ -91,8 +107,13 @@ var _last_effort_ms := -10000
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS          # UI sounds must work while the game is paused
-	if AudioServer.get_bus_index(&"SFX") != -1:
-		_bus = &"SFX"
+	_bus = &"SFX"
+	if AudioServer.get_bus_index(_bus) == -1:        # the "Effects volume" setting works on this bus
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, _bus)
+		var settings := get_node_or_null(^"/root/Settings")
+		if settings != null and settings.has_method(&"_set_bus"):
+			settings.call(&"_set_bus", _bus, float(settings.get(&"sfx_volume")))
 	_load_all()
 	for i in POOL_3D:
 		var p := AudioStreamPlayer3D.new()
@@ -111,11 +132,28 @@ func _ready() -> void:
 	_cloth_player = _make_2d()
 	_breath_player = _make_2d()
 	_voice_player = _make_2d()
+	foley = PlayerFoley.new()
+	foley.name = "PlayerFoley"
+	foley.sfx = self
+	add_child(foley)
+	_protect_bus()
+
+
+## Many layers at once (landing + hit + break) must not clip: a limiter at the end of the effects bus.
+func _protect_bus() -> void:
+	var bus := AudioServer.get_bus_index(_bus)
+	for i in AudioServer.get_bus_effect_count(bus):
+		if AudioServer.get_bus_effect(bus, i) is AudioEffectHardLimiter:
+			return
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -1.0
+	AudioServer.add_bus_effect(bus, limiter)
 
 
 # ======================================================================================================== one-shots
 ## Plays a sound. `pos`: Vector3 = at that world position, anything else (null) = not positional.
 func play(sound: StringName, pos: Variant = null, volume_db: float = 0.0, pitch: float = 1.0) -> void:
+	sound = ALIAS.get(sound, sound)
 	if sound == &"footstep" and _wind_age < 0.25:
 		# plain "footstep": pick the walk / run / sprint takes from the speed last reported through set_wind()
 		if _wind_target < 2.8 and _streams.has(&"footstep_walk"):
@@ -123,6 +161,16 @@ func play(sound: StringName, pos: Variant = null, volume_db: float = 0.0, pitch:
 		elif _wind_target > 7.0 and _streams.has(&"footstep_sprint"):
 			sound = &"footstep_sprint"
 			pitch *= 1.03
+	if pos is Vector3 and foley != null and (PlayerFoley.ON_FEET.has(sound) or PlayerFoley.ON_HANDS.has(sound)):
+		var ground := foley.surface(sound, pos)
+		if ground != &"concrete":
+			var own := StringName("%s_%s" % [sound, ground])
+			if _streams.has(own):
+				if MIX.has(sound) and not MIX.has(own):
+					volume_db += float(MIX[sound])
+				sound = own
+			elif PlayerFoley.ON_FEET.has(sound):
+				play(StringName("footstep_%s" % ground), pos, float(MIX.get(sound, 0.0)) - 3.0, pitch)
 	var takes: Array = _streams.get(sound, [])
 	if takes.is_empty() or String(sound).ends_with("_loop"):      # loops only through loop_start()
 		return
@@ -138,13 +186,14 @@ func play(sound: StringName, pos: Variant = null, volume_db: float = 0.0, pitch:
 	if now - int(_last_play_ms.get(sound, -1000)) < 25:
 		return
 	_last_play_ms[sound] = now
+	if on_play.is_valid():
+		on_play.call(sound)
 	var stream := _pick(sound, takes)
 	var vol := volume_db + float(MIX.get(_base_name(sound), 0.0))
 	var p := pitch
-	if not NO_VARIATION.has(sound):
+	if not SPEAKER.has(sound):
 		vol += randf_range(-volume_variation_db, volume_variation_db)
-		p *= randf_range(1.0 - pitch_variation, 1.0 + pitch_variation)
-	p = clampf(p * _time_pitch(), 0.05, 4.0)
+		p = clampf(p * randf_range(1.0 - pitch_variation, 1.0 + pitch_variation) * _time_pitch(), 0.05, 4.0)
 	if is_effort:
 		_play_voice(stream, vol, p)
 	elif pos is Vector3:
@@ -179,6 +228,9 @@ func play(sound: StringName, pos: Variant = null, volume_db: float = 0.0, pitch:
 ## Footstep matched to the horizontal speed in m/s: soft heel-toe steps when walking, heel + scuff when running,
 ## hard forefoot strikes when sprinting; louder and slightly higher with speed.
 func footstep(pos: Variant, speed_mps: float, volume_db: float = 0.0) -> void:
+	if foley != null and foley.on_wall():
+		play(&"wall_step", pos, volume_db - 3.0)
+		return
 	var sound := &"footstep"
 	if speed_mps < 2.8:
 		sound = &"footstep_walk"
@@ -206,6 +258,9 @@ func loop_start(sound: StringName, owner_key: Variant, pos: Variant = null, volu
 	var takes: Array = _streams.get(sound, [])
 	if takes.is_empty():
 		return
+	if foley != null and typeof(owner_key) == TYPE_STRING_NAME and owner_key == &"player_slide":
+		sound = foley.slide_on(sound)                # the same slide sounds different on steel and on gravel
+		takes = _streams.get(sound, takes)
 	if _loops.has(owner_key):
 		var existing: Node = _loops[owner_key]
 		if is_instance_valid(existing) and existing.get(&"stream") == takes[0]:
@@ -426,11 +481,13 @@ func _load_all() -> void:
 	for f in dir.get_files():
 		# exported games only list "x.wav.import"
 		var file := f.trim_suffix(".import")
-		if file.get_extension().to_lower() == "wav":
+		if file.get_extension().to_lower() in ["wav", "ogg"]:
 			files[file] = true
 	var names := files.keys()
 	names.sort()
 	for file: String in names:
+		if not ResourceLoader.exists(AUDIO_DIR + file):        # new file, not imported yet
+			continue
 		var stream := load(AUDIO_DIR + file) as AudioStream
 		if stream == null:
 			continue
@@ -440,6 +497,8 @@ func _load_all() -> void:
 			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			wav.loop_begin = 0
 			wav.loop_end = int(round(wav.get_length() * wav.mix_rate))
+		elif stream is AudioStreamOggVorbis:
+			(stream as AudioStreamOggVorbis).loop = key.ends_with("_loop")
 		_streams[StringName(key)] = [stream]
 		var cut := key.rfind("_")
 		if cut > 0 and key.substr(cut + 1).is_valid_int():

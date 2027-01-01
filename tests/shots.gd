@@ -18,6 +18,9 @@ var all := {
 	"moves": {"ev":[[0.0,"move_forward",1],[0.0,"sprint",1],[1.0,"slide",1],[1.7,"slide",0],[2.0,"jump",1],[2.1,"jump",0],[2.1,"kick",1],[2.2,"kick",0],[2.6,"slide",1],[2.9,"slide",0]], "at":[1.1,1.3,1.5,1.8,2.1,2.25,2.4,2.55,2.75,2.9,3.05,3.3]},
 	"wallrun": {"ev":[[0.0,"move_forward",1],[0.0,"sprint",1],[1.2,"jump",1],[1.3,"jump",0],[1.3,"hands",1],[2.1,"jump",1],[2.2,"jump",0]], "at":[1.3,1.4,1.5,1.6,1.7,1.8,1.9,2.0,2.1,2.15,2.25,2.4], "box":[Vector3(-1.1,2.5,-16), Vector3(1,5,30)]},
 	"bar": {"node":"res://scenes/swing_bar.tscn", "npos":Vector3(0,0,-7), "side":true, "bot":"bar", "ev":[[0.0,"move_forward",1],[1.45,"jump",1],[1.55,"jump",0],[1.5,"hands",1]], "at":[1.55,1.7,1.8,1.9,2.05,2.2,2.35,2.5,2.7,2.9,3.1,3.3,3.5,3.7,3.9,4.1]},
+	"float": {"ev":[[0.0,"move_forward",1],[1.5,"move_forward",0]], "side":true, "back":true, "at":[0.02,0.3,0.6,0.9,1.2,1.45,1.55,1.7,1.9,2.2,2.5,2.8,3.0,3.2,3.4,3.6]},
+	"chain": {"ev":[[0.2,"blade",1],[0.25,"blade",0],[0.45,"blade",1],[0.5,"blade",0],[0.8,"blade",1],[0.85,"blade",0],[1.1,"blade",1],[1.15,"blade",0],[1.4,"blade",1],[1.45,"blade",0],[1.8,"blade",1],[1.85,"blade",0],[2.15,"blade",1],[2.2,"blade",0]], "at":[0.1,0.25,0.32,0.4,0.5,0.65,0.8,0.95,1.1,1.25,1.45,1.6,1.8,2.0,2.3,2.5]},
+	"spin": {"ev":[[0.0,"move_forward",1],[0.8,"twist_left",1],[1.0,"twist_left",0],[1.9,"jump",1],[2.0,"jump",0],[2.0,"twist_left",1],[2.45,"twist_left",0]], "side":true, "at":[0.8,0.87,0.93,1.0,1.07,1.13,1.2,1.3,1.95,2.05,2.12,2.2,2.3,2.4,2.5,2.7]},
 	"stab": {"node":"res://scenes/dummy.tscn", "npos":Vector3(0,0,-4.2), "up":3.0, "side":true, "bot":"blade", "box":[Vector3(0,1.5,0), Vector3(3,3,3)], "ev":[[0.0,"move_forward",1]], "at":DROP_AT},
 	"stomp": {"node":"res://scenes/dummy.tscn", "npos":Vector3(0,0,-4.2), "up":3.0, "side":true, "bot":"kick", "box":[Vector3(0,1.5,0), Vector3(3,3,3)], "ev":[[0.0,"move_forward",1]], "at":DROP_AT},
 	"heel": {"node":"res://scenes/dummy.tscn", "npos":Vector3(0,0,-5.2), "up":3.0, "side":true, "bot":"heel", "box":[Vector3(0,1.5,0), Vector3(3,3,3)], "ev":[[0.0,"move_forward",1],[0.55,"flip",1],[0.75,"flip",0]], "at":DROP_AT},
@@ -58,7 +61,7 @@ func _process(dt: float) -> bool:
 		if t > 0.0 and t < 0.05: player.set_phone(true)
 		if t > 1.4 and player.phone_state == Player.Ph.HOLD: player.set_phone(false)
 	var c := player.get_global_transform_interpolated().origin + Vector3(0, 0.95, 0)
-	cam.look_at_from_position(c + Vector3(-2.9 if sc.has("side") else 2.9, 0.5, 1.3 if not sc.has("phone") else -2.6), c)
+	cam.look_at_from_position(c + Vector3(-2.9 if sc.has("side") else 2.9, 0.5, (1.3 if not sc.has("phone") else -2.6) if not sc.has("back") else 2.2), c)
 	if n < sc.at.size() and t >= sc.at[n]:
 		_grab(n); n += 1
 	if n >= sc.at.size() and t > sc.at[-1] + 0.2:
