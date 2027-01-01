@@ -1,0 +1,5 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+states { &"ground": 221.650000000069, &"air": 246.639333333422, &"bail": 34.2579999999994, &"getup": 33.966666666666, &"roll": 45.5999999999987, &"slide": 10.3913333333334, &"vault": 3.88333333333332, &"boxslide": 0.55, &"hang": 0.86666666666667, &"climb": 1.61666666666667, &"wallrun": 0.58333333333333 }
+issues { "cloth in body": 1 }
+  cloth in body: t=490.5 pos=(-19.0, 1.0, -21.47) v=(1.1, 0.0, -1.8) state=getup (0.1s) recent=ground@(-20.7, 1.0, -22.1) air@(-20.6, 1.0, -22.0) bail@(-19.5, 1.0, -21.5) getup@(-19.1, 1.0, -21.4)
