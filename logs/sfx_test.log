@@ -1,0 +1,158 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+ok   487 streams loaded
+ok   bail: 6 takes
+ok   bar_catch: 5 takes
+ok   bar_swing: 6 takes
+ok   blade_hit: 8 takes
+ok   blade_metal: 4 takes
+ok   blade_stone: 5 takes
+ok   blade_wood: 5 takes
+ok   body_thud: 8 takes
+ok   breath_in: 5 takes
+ok   breath_out: 5 takes
+ok   climb: 5 takes
+ok   cloth_whip: 8 takes
+ok   drop_impact: 4 takes
+ok   dummy_break: 4 takes
+ok   effort_climb: 4 takes
+ok   effort_jump: 6 takes
+ok   effort_land: 4 takes
+ok   footstep: 8 takes
+ok   footstep_gravel: 8 takes
+ok   footstep_metal: 6 takes
+ok   footstep_sprint: 8 takes
+ok   footstep_sprint_gravel: 6 takes
+ok   footstep_sprint_wood: 6 takes
+ok   footstep_walk: 6 takes
+ok   footstep_walk_gravel: 6 takes
+ok   footstep_walk_wood: 5 takes
+ok   footstep_wood: 8 takes
+ok   get_up: 4 takes
+ok   grab: 6 takes
+ok   grab_metal: 6 takes
+ok   jump: 6 takes
+ok   kick_hit: 8 takes
+ok   kick_whoosh: 5 takes
+ok   land_hard: 6 takes
+ok   land_hard_gravel: 5 takes
+ok   land_hard_metal: 5 takes
+ok   land_hard_wood: 4 takes
+ok   land_soft: 6 takes
+ok   land_soft_gravel: 5 takes
+ok   land_soft_metal: 5 takes
+ok   land_soft_wood: 5 takes
+ok   land_stick: 6 takes
+ok   land_stick_wood: 4 takes
+ok   phone_back: 3 takes
+ok   phone_error: 3 takes
+ok   phone_hinge: 4 takes
+ok   phone_lid_close: 4 takes
+ok   phone_lid_open: 4 takes
+ok   phone_move: 4 takes
+ok   phone_page: 3 takes
+ok   phone_pocket: 3 takes
+ok   phone_select: 3 takes
+ok   phone_tick: 4 takes
+ok   phone_toggle: 3 takes
+ok   plunge_hit: 4 takes
+ok   roll: 5 takes
+ok   scuff: 6 takes
+ok   shimmy: 8 takes
+ok   skid: 5 takes
+ok   slide_start: 4 takes
+ok   step_up: 5 takes
+ok   stomp_hit: 5 takes
+ok   stumble: 4 takes
+ok   swing_heavy: 6 takes
+ok   swing_light: 8 takes
+ok   swing_spin: 4 takes
+ok   sword_draw: 5 takes
+ok   sword_return: 4 takes
+ok   vault_slap: 8 takes
+ok   vault_slap_metal: 6 takes
+ok   vault_slap_wood: 5 takes
+ok   wall_kick: 5 takes
+ok   wall_step: 8 takes
+ok   whoosh_flip: 6 takes
+ok   whoosh_twist: 5 takes
+ok   slide_loop loops
+ok   slide_box_loop loops
+ok   slide_metal_loop loops
+ok   slide_gravel_loop loops
+ok   wind_loop loops
+ok   cloth_loop loops
+ok   ambience_loop loops
+ok   city_loop loops
+ok   roof_wind_loop loops
+ok   44 different sounds are called by name
+WARNING: PhoneMenu: get_phone_screen_transform() axes do not match the Screen mesh (+Z out, +Y up expected); using the mesh bounds instead.
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] _checked_screen_transform (res://scripts/ui/phone_menu.gd:859)
+         [1] _screen_transform (res://scripts/ui/phone_menu.gd:834)
+         [2] _update_cover (res://scripts/ui/phone_menu.gd:264)
+         [3] _process (res://scripts/ui/phone_menu.gd:488)
+ok   ambience is running
+ok   walk                   { "footstep_walk": 2 }
+ok   run                    { "footstep": 2 }
+ok   sprint                 { "footstep_sprint": 2 }
+ok   skid                   { "skid": 1 }
+ok   hard turn              { "scuff": 1 }
+ok   jump, land             { "jump": 1, "land_soft": 1 }
+ok   hard landing           { "land_hard": 1, "effort_land": 1 }
+ok   precision              { "jump": 1, "land_stick": 1 }
+ok   roll                   { "roll": 1 }
+ok   slide loop is running
+ok   slide loop has stopped
+ok   slide                  { "slide_start": 1, "footstep": 1, "footstep_walk": 1 }
+ok   box slide loop
+ok   flip                   { "whoosh_flip": 2 }
+ok   twist slash            { "swing_spin": 1, "whoosh_twist": 1 }
+ok   ground spin            { "swing_spin": 1 }
+ok   draw + 6 strikes       { "sword_draw": 1, "swing_light": 6, "swing_heavy": 2 }
+ok   sword goes back        { "sword_return": 1 }
+ok   kicks                  { "kick_whoosh": 3, "cloth_whip": 2, "whoosh_twist": 1 }
+ok   fall, get up           { "bail": 1, "body_thud": 1, "get_up": 1 }
+ok   ragdoll falls 2 m      { "bail": 1, "body_thud": 3, "get_up": 1 }
+ok   its thuds come from the contacts of the limbs
+ok   ragdoll limb           { "body_thud": 1 }
+ok   blade on dummy         { "sword_draw": 1, "swing_light": 2, "blade_hit": 2 }
+ok   kick on dummy          { "kick_whoosh": 1, "kick_hit": 1 }
+ok   plunge, stomp, break   { "blade_hit": 1, "plunge_hit": 1, "kick_hit": 1, "dummy_break": 1, "stomp_hit": 1 }
+ok   wall step, tic-tac     { "wall_step": 1, "wall_kick": 1 }
+ok   wall run, kick off     { "wall_step": 1, "wall_kick": 1 }
+ok   hang, climb            { "grab": 1, "climb": 1, "effort_climb": 1 }
+ok   shimmy                 { "shimmy": 1 }
+ok   no sound for good or bad tricks
+ok   26 strikes swing
+ok   step on a crate        { "footstep_walk_wood": 1 }
+ok   crate sounds like wood
+ok   run + vault            { "vault_slap": 1, "cloth_whip": 1, "jump": 1 }
+ok   bar                    { "bar_catch": 1, "bar_swing": 2, "whoosh_flip": 1 }
+ok   phone                  { "phone_pocket": 2, "phone_hinge": 2 }
+ok   the catch of the lid clicks once when opening, once when closing
+ok   menu: move             { "phone_move": 1 }
+ok   menu: select           { "phone_select": 1 }
+ok   menu: back             { "phone_back": 1 }
+ok   menu: page             { "phone_page": 1 }
+ok   menu: toggle           { "phone_toggle": 1 }
+ok   menu: tick             { "phone_tick": 1 }
+ok   menu: error            { "phone_error": 1 }
+ok   menu: boot             { "phone_boot": 1 }
+ok   menu: off              { "phone_off": 1 }
+ok   menu: lid_open         { "phone_lid_open": 1 }
+ok   menu: lid_close        { "phone_lid_close": 1 }
+ok   phone tones: effects slider, steady pitch
+ok   effects bus exists, limiter: 1
+ok   effects volume reaches the bus
+ok   foley knows the skyscraper level
+ok   distant city is running
+ok   wind above the roofs is running
+ok   bitumen roof: concrete
+ok   gravel roof: gravel
+ok   paved path on gravel: concrete
+ok   wooden deck: wood
+ok   steel grating: metal
+FAIL run on gravel          { "footstep_walk_gravel": 1 }   MISSING ["footstep_gravel"]
+END 1 problems

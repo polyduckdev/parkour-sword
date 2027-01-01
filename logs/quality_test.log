@@ -1,0 +1,11 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+foot slide idle: 0.010 m/s over 141 frames
+foot slide walk: 0.121 m/s over 86 frames
+foot slide run: 0.302 m/s over 41 frames
+foot slide sprint: 1.254 m/s over 60 frames
+largest joint step 64.7 deg  |  steps > 45 deg: 4 8.55s:UpperLeg.L:65:loco 8.58s:UpperLeg.L:46:loco 12.08s:UpperArm.R:50:loco 12.10s:UpperArm.R:60:loco
+WARNING: 22 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 11 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

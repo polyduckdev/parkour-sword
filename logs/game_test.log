@@ -1,0 +1,11 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+WARNING: PhoneMenu: get_phone_screen_transform() axes do not match the Screen mesh (+Z out, +Y up expected); using the mesh bounds instead.
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] _checked_screen_transform (res://scripts/ui/phone_menu.gd:859)
+         [1] _screen_transform (res://scripts/ui/phone_menu.gd:834)
+         [2] _update_cover (res://scripts/ui/phone_menu.gd:264)
+         [3] _process (res://scripts/ui/phone_menu.gd:488)
+t=4.5 state=ground pos=(0.0, 0.0, 0.0) phone=0 paused=false fps_nodes=787
+t=8.1 state=ground pos=(0.0, 0.0, 0.0) phone=3 paused=true fps_nodes=793
