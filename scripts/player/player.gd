@@ -852,6 +852,7 @@ func _land(impact: float, pre_h: Vector3) -> void:
 		_enter_bail(dmg)
 		trick_event.emit((text + " - bail") if text != "" else "Bail", Q_BAIL)
 		landed.emit(impact, &"bail")
+		rumble(0.8, 1.0, 0.35)
 		return
 	if stumble:
 		speed = hs * 0.4
@@ -901,12 +902,15 @@ func _land(impact: float, pre_h: Vector3) -> void:
 		if had_flip or tw_turns != 0:
 			_sfx(&"trick_clean" if quality == Q_CLEAN else &"trick_sketchy")
 	landed.emit(impact, kind)
+	if impact > 4.0:
+		rumble(0.2, clampf((impact - 3.0) / 7.0, 0.1, 0.8), 0.15)
 	if impact > 3.0:
 		_dust(clampf(impact / 7.0, 0.4, 1.3))
 	if _cam != null and is_instance_valid(_cam) and _cam.has_method(&"shake") and impact > land_soft:
 		_cam.call(&"shake", clampf((impact - land_soft) * 0.03, 0.02, 0.18), 0.25)
 
 var _stumble_time := 0.0
+var _hit_stop := 0.0
 var _wall_miss := 0.0
 var _fresh_tuck := false
 
@@ -1111,6 +1115,7 @@ func _enter_hang(led: Dictionary) -> void:
 
 var _hang_rise := 0.0
 var _vault_speed := 0.0
+var vault_plant := Vector3.ZERO      # where the hands touch the obstacle
 
 
 func _st_hang(dt: float) -> void:
@@ -1251,6 +1256,7 @@ func _try_vault() -> bool:
 		_: dur = clampf(dist / maxf(speed, 3.0), 0.34, 0.6)
 	_move_dur = dur
 	_vault_speed = speed
+	vault_plant = top + fwd * clampf(depth * 0.4, 0.08, 0.3)
 	_move_time = 0.0
 	move_kind = kind
 	heading = fwd
@@ -1523,9 +1529,27 @@ func _deal_hit(target: Node, dmg: float, dir: Vector3, kind: StringName, pos: Ve
 	if target.has_method(&"take_hit"):
 		target.call(&"take_hit", info)
 	hit_landed.emit(target, info)
+	rumble(0.35, clampf(dmg / 60.0, 0.25, 0.9), 0.12)
+	_hit_stop = clampf(0.03 + dmg * 0.0006, 0.03, 0.07)
 	_sfx(&"blade_hit" if kind == &"blade" else &"kick_hit", pos)
 	if _cam != null and is_instance_valid(_cam) and _cam.has_method(&"shake"):
 		_cam.call(&"shake", clampf(dmg * 0.002, 0.03, 0.12), 0.15)
+
+
+func rumble(weak: float, strong: float, time: float) -> void:
+	if last_input_device == &"gamepad":
+		for d in Input.get_connected_joypads():
+			Input.start_joy_vibration(d, weak, strong, time)
+
+
+## Very short freeze on impact: gives hits weight without touching the controls.
+func _process(dt: float) -> void:
+	var base := 0.4 if slowmo else 1.0
+	if _hit_stop > 0.0:
+		_hit_stop -= dt / maxf(Engine.time_scale, 0.01)
+		Engine.time_scale = base * 0.06
+	elif Engine.time_scale != base and phone_state == Ph.AWAY:
+		Engine.time_scale = base
 
 
 func _enemy_of(obj: Object) -> Node:

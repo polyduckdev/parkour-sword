@@ -8,7 +8,7 @@ extends SkeletonModifier3D
 ## - body capsules are interpolated through the substeps, so a fast limb cannot jump over the cloth
 ## - only a part of the character's motion reaches the cloth (velocity scale), and teleports reset it
 
-const SUBSTEPS := 5
+const SUBSTEPS := 8
 const MAX_DT := 1.0 / 30.0
 const GRAVITY := Vector3(0, -9.81, 0)
 ## Particles keep this distance from the body capsules (cloth thickness + skin).
@@ -31,6 +31,7 @@ const CAPSULES := [
 	["UpperLeg.L", "LowerLeg.L", 0.090, 0.0], ["UpperLeg.R", "LowerLeg.R", 0.090, 0.0],
 	["LowerLeg.L", "Foot.L", 0.068, 0.0], ["LowerLeg.R", "Foot.R", 0.068, 0.0],
 	["UpperArm.L", "LowerArm.L", 0.062, 0.0], ["UpperArm.R", "LowerArm.R", 0.062, 0.0],
+	["Sheath.L", "", 0.030, 0.95],
 	["LowerArm.L", "Hand.L", 0.052, 0.0], ["LowerArm.R", "Hand.R", 0.052, 0.0],
 ]
 

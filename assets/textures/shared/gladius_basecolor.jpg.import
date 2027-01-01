@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cjwcxjvke8q68"
-path="res://.godot/imported/phone_basecolor.jpg-1ba8c13bac334ea73dc3025453472417.ctex"
+uid="uid://taq4s1pvln8h"
+path="res://.godot/imported/gladius_basecolor.jpg-077ed441458de91a92a87f65d1905b35.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/shared/phone_basecolor.jpg"
-dest_files=["res://.godot/imported/phone_basecolor.jpg-1ba8c13bac334ea73dc3025453472417.ctex"]
+source_file="res://assets/textures/shared/gladius_basecolor.jpg"
+dest_files=["res://.godot/imported/gladius_basecolor.jpg-077ed441458de91a92a87f65d1905b35.ctex"]
 
 [params]
 

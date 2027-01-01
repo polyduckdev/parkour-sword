@@ -11,10 +11,11 @@ var sc := {}
 var all := {
 	"run": {"ev":[[0.0,"move_forward",1],[0.0,"sprint",1]], "at":[0.3,0.6,1.0,1.4,1.5,1.6,1.7,1.8,1.9,2.0,2.1,2.2]},
 	"flip": {"ev":[[0.0,"move_forward",1],[0.0,"sprint",1],[1.2,"flip",1],[1.68,"flip",0]], "at":[1.17,1.24,1.3,1.37,1.44,1.5,1.57,1.64,1.7,1.77,1.84,1.95]},
-	"vault": {"ev":[[0.0,"move_forward",1],[0.0,"hands",1]], "at":[1.9,2.1,2.2,2.3,2.4,2.5,2.6,2.7,2.8,2.95,3.1,3.3], "box":[Vector3(0,0.5,-12), Vector3(6,1,1)]},
+	"vault": {"ev":[[0.0,"move_forward",1],[0.0,"hands",1]], "side":true, "at":[2.2,2.28,2.34,2.4,2.45,2.5,2.55,2.6,2.65,2.7,2.8,3.0], "box":[Vector3(0,0.5,-12), Vector3(6,1,1)]},
 	"climb": {"ev":[[0.0,"move_forward",1],[1.45,"jump",1],[1.55,"jump",0],[1.45,"hands",1],[2.6,"jump",1],[2.7,"jump",0]], "at":[1.4,1.5,1.6,1.7,1.9,2.3,2.65,2.75,2.9,3.0,3.15,3.3], "box":[Vector3(0,1.25,-8.2), Vector3(6,2.5,3)]},
 	"fight": {"ev":[[0.2,"blade",1],[0.25,"blade",0],[0.65,"blade",1],[0.7,"blade",0],[1.1,"blade",1],[1.2,"blade",0],[2.0,"kick",1],[2.1,"kick",0]], "at":[0.15,0.3,0.4,0.5,0.7,0.85,0.95,1.15,1.35,1.5,2.15,2.25]},
 	"moves": {"ev":[[0.0,"move_forward",1],[0.0,"sprint",1],[1.0,"slide",1],[1.7,"slide",0],[2.0,"jump",1],[2.1,"jump",0],[2.1,"kick",1],[2.2,"kick",0],[2.6,"slide",1],[2.9,"slide",0]], "at":[1.1,1.3,1.5,1.8,2.1,2.25,2.4,2.55,2.75,2.9,3.05,3.3]},
+	"wallrun": {"ev":[[0.0,"move_forward",1],[0.0,"sprint",1],[1.2,"jump",1],[1.3,"jump",0],[1.3,"hands",1],[2.1,"jump",1],[2.2,"jump",0]], "at":[1.3,1.4,1.5,1.6,1.7,1.8,1.9,2.0,2.1,2.15,2.25,2.4], "box":[Vector3(-1.1,2.5,-16), Vector3(1,5,30)]},
 	"phone": {"ev":[], "at":[0.1,0.3,0.5,0.6,0.7,0.8,0.9,1.0,1.5,1.7,1.9,2.2], "phone":true},
 }
 func _initialize() -> void:
@@ -41,7 +42,7 @@ func _process(dt: float) -> bool:
 		if t > 0.0 and t < 0.05: player.set_phone(true)
 		if t > 1.4 and player.phone_state == Player.Ph.HOLD: player.set_phone(false)
 	var c := player.get_global_transform_interpolated().origin + Vector3(0, 0.95, 0)
-	cam.look_at_from_position(c + Vector3(2.9, 0.5, 1.3 if not sc.has("phone") else -2.6), c)
+	cam.look_at_from_position(c + Vector3(-2.9 if sc.has("side") else 2.9, 0.5, 1.3 if not sc.has("phone") else -2.6), c)
 	if n < sc.at.size() and t >= sc.at[n]:
 		_grab(n); n += 1
 	if n >= sc.at.size() and t > sc.at[-1] + 0.2:

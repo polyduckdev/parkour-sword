@@ -38,6 +38,7 @@ var _settle := Quaternion.IDENTITY
 var _last_air_q := Quaternion.IDENTITY
 var _was_air := false
 var _weapon_nodes := {}
+var _sheathed_nodes := {}
 var _hand: BoneAttachment3D
 var _sheath: BoneAttachment3D
 var _step_phase := 0.0
@@ -382,9 +383,13 @@ func _build_weapons() -> void:
 	for w: StringName in WEAPONS:
 		if ResourceLoader.exists(WEAPONS[w][0]):
 			var n := (load(WEAPONS[w][0]) as PackedScene).instantiate() as Node3D
-			_sheath.add_child(n)
+			_hand.add_child(n)
 			n.visible = false
 			_weapon_nodes[w] = n
+			var inside := _without_blade(n)
+			_sheath.add_child(inside)
+			inside.visible = false
+			_sheathed_nodes[w] = inside
 
 
 func _build_phone() -> void:
@@ -437,13 +442,34 @@ func _update_weapons() -> void:
 	for w: StringName in _weapon_nodes:
 		var n: Node3D = _weapon_nodes[w]
 		var current := w == player.weapon_name
-		var parent: Node = _hand if player.weapon_drawn else _sheath
-		if current and n.get_parent() != parent:
-			n.reparent(parent, false)
-			n.transform = Transform3D.IDENTITY
-			n.reset_physics_interpolation()
+		n.visible = current and player.weapon_drawn
 		# the knife has no place in the long scabbard, so it only shows while it is drawn
-		n.visible = current and (player.weapon_drawn or w != &"knife")
+		(_sheathed_nodes[w] as Node3D).visible = current and not player.weapon_drawn and w != &"knife"
+
+
+## Copy of a weapon whose blade ends at the scabbard mouth, so curved or wide blades never stick out of it.
+func _without_blade(src: Node3D) -> Node3D:
+	var out := Node3D.new()
+	for mi: MeshInstance3D in src.find_children("*", "MeshInstance3D", true, false) + ([src] if src is MeshInstance3D else []):
+		var cut := ArrayMesh.new()
+		for i in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(i)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			var keep := PackedInt32Array()
+			for t in range(0, idx.size(), 3):
+				if maxf(v[idx[t]].y, maxf(v[idx[t + 1]].y, v[idx[t + 2]].y)) < 0.155:
+					keep.append_array([idx[t], idx[t + 1], idx[t + 2]])
+			if keep.is_empty():
+				continue
+			arr[Mesh.ARRAY_INDEX] = keep
+			cut.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			cut.surface_set_material(cut.get_surface_count() - 1, mi.get_active_material(i))
+		var m := MeshInstance3D.new()
+		m.mesh = cut
+		m.transform = mi.transform if mi != src else Transform3D.IDENTITY
+		out.add_child(m)
+	return out
 
 
 func get_blade_tip() -> Variant:

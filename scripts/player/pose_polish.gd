@@ -30,6 +30,7 @@ var _prev_vel := Vector3.ZERO
 var _chest := -1
 var _head := -1
 var _sheath := -1
+var _arms: Array = []
 var _sheath_dir := Vector3.ZERO
 
 
@@ -50,6 +51,7 @@ func setup(p: Player) -> void:
 	_head = ClothSim.find_bone(sk, "Head")
 	_sheath = ClothSim.find_bone(sk, "Sheath.L")
 	for s: String in ["L", "R"]:
+		_arms.append({"up": ClothSim.find_bone(sk, "UpperArm." + s), "low": ClothSim.find_bone(sk, "LowerArm." + s), "foot": ClothSim.find_bone(sk, "Hand." + s), "side": 1.0 if s == "L" else -1.0, "w": 0.0})
 		_legs.append({"up": ClothSim.find_bone(sk, "UpperLeg." + s), "low": ClothSim.find_bone(sk, "LowerLeg." + s), "foot": ClothSim.find_bone(sk, "Foot." + s), "locked": false, "pos": Vector3.ZERO, "w": 0.0, "err": Vector3.ZERO, "fwd": 0.0})
 
 
@@ -91,6 +93,7 @@ func _process_modification_with_delta(dt: float) -> void:
 	_inertialize(sk, dt)
 	_secondary(sk, dt)
 	_feet(sk, dt)
+	_hands(sk, dt)
 	_scabbard(sk, dt)
 
 
@@ -187,6 +190,27 @@ func _two_bone(sk: Skeleton3D, l: Dictionary, target: Vector3, foot_basis: Basis
 	low.basis = Basis(Quaternion(shin, (a + dir * d - low.origin).normalized())) * low.basis
 	sk.set_bone_global_pose(l.low, low)
 	sk.set_bone_global_pose(l.foot, Transform3D(foot_basis, sk.get_bone_global_pose(l.foot).origin))
+
+
+## Hands land on the real obstacle in a vault, whatever its height.
+func _hands(sk: Skeleton3D, dt: float) -> void:
+	var xf := sk.get_global_transform_interpolated()
+	var inv := xf.affine_inverse()
+	for a: Dictionary in _arms:
+		var want := 0.0
+		if player.state == Player.St.VAULT and player.move_kind != &"vault_onto" and (a.side > 0.0 or player.move_kind == &"vault_kong"):
+			var k := player._move_time / player._move_dur
+			want = 1.0 if k > 0.14 and k < 0.52 else 0.0
+		a.w = move_toward(a.w, want, dt * 9.0)
+		if a.w <= 0.001:
+			continue
+		var hand := sk.get_bone_global_pose(a.foot)
+		var left := Vector3.UP.cross(player.heading)
+		var target := player.vault_plant + left * (0.24 * float(a.side)) + Vector3(0, 0.055, 0)
+		var goal := inv * target
+		# never further than the arm reaches, so the shoulder is not torn
+		var w: float = smoothstep(0.0, 1.0, a.w)
+		_two_bone(sk, a, hand.origin.lerp(goal, w), hand.basis)
 
 
 ## The scabbard hangs loosely: it swings with the body's acceleration and lifts before its tip touches the ground.
