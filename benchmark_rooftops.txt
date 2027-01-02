@@ -1,0 +1,11 @@
+Parkour Sword benchmark, 2027-01-02 00:23:57
+GPU: llvmpipe (LLVM 22.1.2, 256 bits) (Unknown), 1.4.354
+CPU: AMD EPYC 7763 64-Core Processor, 4 threads
+Resolution: 320 x 180, render scale 100 %   Level: rooftops, loaded in 1.6 s
+
+Quality   average   1% low  minimum    GPU ms    CPU ms triangles    draws
+Low           5.5      2.4      2.4    171.50    288.08      367k      737
+
+Video memory: 682 MB (textures 495 MB)
+For 144 FPS: no level reached it here; Low with Render scale 70 % comes closest
+Never under 60 FPS: no level reached it here; Low with Dynamic resolution 60 FPS comes closest
