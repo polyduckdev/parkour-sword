@@ -1,0 +1,32 @@
+::error::FAILED menu_test (exit 1)
+FAIL  phone: Esc during closing opens it again
+FAIL  sound, phone: phone_lid_open after 40 frames, lid 0.38 open
+ERROR: Condition "!success" is true. Returning: ERR_FILE_CORRUPT
+ERROR: Error loading image: '/home/runner/.local/share/godot/app_userdata/Parkour Sword/menu_test_3028/game/half.png'.
+ERROR: Failed to load image. Error 16
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+ok    last choice wins after running through the list
+ok    new files appear when the settings are opened
+ok    deleted file -> default, choice is kept
+ok    48 megapixels do not stop the game (0 ms)
+ok    48 megapixel photo is shown after 262 ms
+ok    closing the game while loading
+ok    EXIF orientation 1 -> upright
+ok    EXIF orientation 6 -> upright
+ok    EXIF orientation 8 -> upright
+ok    EXIF orientation 3 -> upright
+menu test: 2 failures
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ok game_test 2s
+ok flip_grab_test 11s
+ok zone_test 13s
+ok move_test 1s
+ok combo_test 1s
+ok box_slide_test 314s
+ok rooftop_test 26s
+ok rooftop_fuzz 47s
+ok fuzz_test:1 47s
+ok fuzz_test:3 48s
