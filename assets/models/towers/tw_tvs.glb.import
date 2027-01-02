@@ -3,6 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://dvwvacrh4qqwv"
 path="res://.godot/imported/tw_tvs.glb-2404997c03be7b410ef5c0e7907f924a.scn"
 
 [deps]
@@ -150,10 +151,12 @@ _subresources={
 },
 "tw_darksteel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_darksteel.tres",
 "use_external/path": "res://assets/materials/tower/tw_darksteel.tres"
 },
 "tw_deck": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_deck.tres",
 "use_external/path": "res://assets/materials/tower/tw_deck.tres"
 },
 "tw_denim": {
@@ -198,6 +201,7 @@ _subresources={
 },
 "tw_grey": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_grey.tres",
 "use_external/path": "res://assets/materials/tower/tw_grey.tres"
 },
 "tw_helipad": {
@@ -254,6 +258,7 @@ _subresources={
 },
 "tw_screen": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_screen.tres",
 "use_external/path": "res://assets/materials/tower/tw_screen.tres"
 },
 "tw_sheet": {
@@ -262,6 +267,7 @@ _subresources={
 },
 "tw_steel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_steel.tres",
 "use_external/path": "res://assets/materials/tower/tw_steel.tres"
 },
 "tw_tape": {
@@ -274,6 +280,7 @@ _subresources={
 },
 "tw_teal": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_teal.tres",
 "use_external/path": "res://assets/materials/tower/tw_teal.tres"
 },
 "tw_tubelight": {

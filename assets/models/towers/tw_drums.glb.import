@@ -147,6 +147,7 @@ _subresources={
 },
 "tw_darkcloth": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_darkcloth.tres",
 "use_external/path": "res://assets/materials/tower/tw_darkcloth.tres"
 },
 "tw_darksteel": {
@@ -179,6 +180,7 @@ _subresources={
 },
 "tw_gold": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_gold.tres",
 "use_external/path": "res://assets/materials/tower/tw_gold.tres"
 },
 "tw_grating": {
@@ -231,6 +233,7 @@ _subresources={
 },
 "tw_red": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_red.tres",
 "use_external/path": "res://assets/materials/tower/tw_red.tres"
 },
 "tw_red_cloth": {
@@ -263,6 +266,7 @@ _subresources={
 },
 "tw_steel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_steel.tres",
 "use_external/path": "res://assets/materials/tower/tw_steel.tres"
 },
 "tw_tape": {
@@ -283,6 +287,7 @@ _subresources={
 },
 "tw_white": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_white.tres",
 "use_external/path": "res://assets/materials/tower/tw_white.tres"
 },
 "tw_yellow": {

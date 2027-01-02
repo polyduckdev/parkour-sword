@@ -139,6 +139,7 @@ _subresources={
 },
 "tw_concrete": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_concrete.tres",
 "use_external/path": "res://assets/materials/tower/tw_concrete.tres"
 },
 "tw_curtain": {
@@ -191,6 +192,7 @@ _subresources={
 },
 "tw_gravel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_gravel.tres",
 "use_external/path": "res://assets/materials/tower/tw_gravel.tres"
 },
 "tw_green": {
@@ -259,6 +261,7 @@ _subresources={
 },
 "tw_sheet": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_sheet.tres",
 "use_external/path": "res://assets/materials/tower/tw_sheet.tres"
 },
 "tw_steel": {
@@ -287,6 +290,7 @@ _subresources={
 },
 "tw_yellow": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_yellow.tres",
 "use_external/path": "res://assets/materials/tower/tw_yellow.tres"
 }
 }

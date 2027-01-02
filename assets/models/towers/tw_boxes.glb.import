@@ -3,6 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://d1h8vhj2mrmwq"
 path="res://.godot/imported/tw_boxes.glb-baeb6c04d8fa78cf0860a2f2919553d4.scn"
 
 [deps]
@@ -58,6 +59,7 @@ _subresources={
 },
 "tw_cardboard": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_cardboard.tres",
 "use_external/path": "res://assets/materials/tower/tw_cardboard.tres"
 },
 "tw_cassette": {
@@ -266,6 +268,7 @@ _subresources={
 },
 "tw_tape": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_tape.tres",
 "use_external/path": "res://assets/materials/tower/tw_tape.tres"
 },
 "tw_tarp": {

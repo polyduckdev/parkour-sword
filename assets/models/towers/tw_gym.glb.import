@@ -3,6 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://5fup0lmj5f22"
 path="res://.godot/imported/tw_gym.glb-150ef7005345d5ff60aaff5addcb0e59.scn"
 
 [deps]
@@ -146,14 +147,17 @@ _subresources={
 },
 "tw_darkcloth": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_darkcloth.tres",
 "use_external/path": "res://assets/materials/tower/tw_darkcloth.tres"
 },
 "tw_darksteel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_darksteel.tres",
 "use_external/path": "res://assets/materials/tower/tw_darksteel.tres"
 },
 "tw_deck": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_deck.tres",
 "use_external/path": "res://assets/materials/tower/tw_deck.tres"
 },
 "tw_denim": {
@@ -230,6 +234,7 @@ _subresources={
 },
 "tw_red": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_red.tres",
 "use_external/path": "res://assets/materials/tower/tw_red.tres"
 },
 "tw_red_cloth": {
@@ -246,6 +251,7 @@ _subresources={
 },
 "tw_rust": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_rust.tres",
 "use_external/path": "res://assets/materials/tower/tw_rust.tres"
 },
 "tw_rust_blue": {
@@ -262,6 +268,7 @@ _subresources={
 },
 "tw_steel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_steel.tres",
 "use_external/path": "res://assets/materials/tower/tw_steel.tres"
 },
 "tw_tape": {

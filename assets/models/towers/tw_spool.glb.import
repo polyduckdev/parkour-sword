@@ -3,6 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://dk6g63myl1cau"
 path="res://.godot/imported/tw_spool.glb-4a167d7fec30f7c1471f3ce6af94a598.scn"
 
 [deps]
@@ -54,10 +55,12 @@ _subresources={
 },
 "tw_bottle": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_bottle.tres",
 "use_external/path": "res://assets/materials/tower/tw_bottle.tres"
 },
 "tw_cardboard": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_cardboard.tres",
 "use_external/path": "res://assets/materials/tower/tw_cardboard.tres"
 },
 "tw_cassette": {
@@ -154,6 +157,7 @@ _subresources={
 },
 "tw_deck": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_deck.tres",
 "use_external/path": "res://assets/materials/tower/tw_deck.tres"
 },
 "tw_denim": {
@@ -198,6 +202,7 @@ _subresources={
 },
 "tw_grey": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_grey.tres",
 "use_external/path": "res://assets/materials/tower/tw_grey.tres"
 },
 "tw_helipad": {
@@ -226,6 +231,7 @@ _subresources={
 },
 "tw_ply": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_ply.tres",
 "use_external/path": "res://assets/materials/tower/tw_ply.tres"
 },
 "tw_red": {
@@ -262,6 +268,7 @@ _subresources={
 },
 "tw_steel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_steel.tres",
 "use_external/path": "res://assets/materials/tower/tw_steel.tres"
 },
 "tw_tape": {

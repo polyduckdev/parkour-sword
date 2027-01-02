@@ -59,6 +59,7 @@ _subresources={
 },
 "tw_cardboard": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_cardboard.tres",
 "use_external/path": "res://assets/materials/tower/tw_cardboard.tres"
 },
 "tw_cassette": {
@@ -151,6 +152,7 @@ _subresources={
 },
 "tw_darksteel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_darksteel.tres",
 "use_external/path": "res://assets/materials/tower/tw_darksteel.tres"
 },
 "tw_deck": {
@@ -251,6 +253,7 @@ _subresources={
 },
 "tw_rust_blue": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_rust_blue.tres",
 "use_external/path": "res://assets/materials/tower/tw_rust_blue.tres"
 },
 "tw_screen": {

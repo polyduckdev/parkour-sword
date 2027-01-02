@@ -3,6 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://5hffpld8l61a"
 path="res://.godot/imported/tw_trash.glb-d6403776018eb91e2242ded6d458dcae.scn"
 
 [deps]
@@ -42,6 +43,7 @@ _subresources={
 "materials": {
 "tw_bag": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_bag.tres",
 "use_external/path": "res://assets/materials/tower/tw_bag.tres"
 },
 "tw_bedsheet": {
@@ -58,6 +60,7 @@ _subresources={
 },
 "tw_cardboard": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_cardboard.tres",
 "use_external/path": "res://assets/materials/tower/tw_cardboard.tres"
 },
 "tw_cassette": {
@@ -230,6 +233,7 @@ _subresources={
 },
 "tw_red": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_red.tres",
 "use_external/path": "res://assets/materials/tower/tw_red.tres"
 },
 "tw_red_cloth": {
@@ -262,6 +266,7 @@ _subresources={
 },
 "tw_steel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_steel.tres",
 "use_external/path": "res://assets/materials/tower/tw_steel.tres"
 },
 "tw_tape": {

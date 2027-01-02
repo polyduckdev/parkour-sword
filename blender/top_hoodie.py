@@ -198,8 +198,16 @@ def body_weights(X, A):
     M /= M.sum(1, keepdims=True); return of.hip_rule({b: M[:, j] for j, b in enumerate(k)}, X)
 
 
+def slim(S):
+    """Loose, but not fat: takes the simulated cloth in at waist, chest and upper arms; neckline, shoulders and cuffs stay."""
+    P = S.copy(); ax = np.abs(P[:, 0]); z = P[:, 2]; arm = ss(.255, .34, ax); t = (1 - arm) * ss(1.43, 1.24, z); kx = np.interp(z, [HEM, HEM_TOP, 1.00, 1.15, 1.30], [.90, .88, .80, .80, .86]); ky = np.interp(z, [HEM, HEM_TOP, 1.00, 1.15, 1.30], [.93, .91, .82, .82, .86])
+    P[:, 0] *= 1 - t * (1 - kx); P[:, 1] = .004 + (P[:, 1] - .004) * (1 - t * (1 - ky))
+    k = arm * ss(CUFF_IN - .005, CUFF_IN - .11, ax) * .27; P[:, 1] *= 1 - k; P[:, 2] = 1.462 + (P[:, 2] - 1.462) * (1 - k)
+    V, Fb = shoulders(); T, = triangulate(V, Fb); return of.push_out(P, None, V, T, .010, 2)
+
+
 def hoodie_main():
-    d = np.load(CACHE); n = int(d["b_n"]); S = d["b_sim"].astype(float); F1, F, R, pan = d["b_F1"], d["b_F"], d["b_rest0"].astype(float), d["b_pan"]; S = relax(S, adjacency(len(S), F1), 2, .5, (d["b_start"][:, 2] < HEM_TOP) | (np.abs(d["b_start"][:, 0]) > CUFF_IN)); X = S[:n].copy()
+    d = np.load(CACHE); n = int(d["b_n"]); S = d["b_sim"].astype(float); F1, F, R, pan = d["b_F1"], d["b_F"], d["b_rest0"].astype(float), d["b_pan"]; S = relax(S, adjacency(len(S), F1), 2, .5, (d["b_start"][:, 2] < HEM_TOP) | (np.abs(d["b_start"][:, 0]) > CUFF_IN)); S = slim(S); X = S[:n].copy()
     ax = {P_SLL: (-1, 0, 0), P_SLR: (1, 0, 0), P_CUFL: (-1, 0, 0), P_CUFR: (1, 0, 0)}; GC = unwrap(R, F, pan, d["b_cut"], lambda p: ax.get(int(p), (0, 0, 1))); A = adjacency(n, F); g = G(X, F, GC, pan, normalise(body_weights(X, A)), "hoodie"); g.hi = S; g.rest = d["b_start"][:n].astype(float); return g
 
 
@@ -213,8 +221,16 @@ def hood_weights(X, h):
     d = d.reshape(HM, HN + 1); d[:, [0, HN]] = 0; d[HM - 1] = 0; d = d.reshape(-1); hw = ss(.020, .125, d); nk = np.clip(ss(0, .055, d) - hw, 0, 1) * .85; W = {k_: v * (1 - hw - nk) for k_, v in W.items()}; W["Head"] = W.get("Head", 0) + hw; W["Neck"] = W.get("Neck", 0) + nk; return normalise(W)
 
 
+def slim_hood(S, A, edge):
+    """The simulated hood stood far off the back of the head; this lays it closer to the skull. Opening (edge) and neck seam stay."""
+    P = S.copy(); y, z = P[:, 1], P[:, 2]; up = ss(1.470, 1.545, z); bk = ss(-.10, .06, y) * up
+    P[:, 1] = np.where(y > -.03, -.03 + (y + .03) * (1 - bk * .33), y); P[:, 0] *= 1 - bk * .12; P[:, 2] = np.where(z > 1.66, 1.66 + (z - 1.66) * (1 - bk * .07), z)
+    V, F = head_collider(); T, = triangulate(V, F); Q = of.push_out(P, None, V, T, .012, 2); m = (ss(.02, .30, bk))[:, None]; P = P * (1 - m) + Q * m
+    R = relax(P, A, 6, .5, edge); return P * (1 - m) + R * m
+
+
 def hood_parts(h):
-    d = np.load(CACHE); S = d["d_sim"].astype(float); F1, F, X0 = d["d_F1"], d["d_F"], d["d_rest"].astype(float); n = len(X0); S = relax(S, adjacency(len(S), F1), 2, .5); X = S[:n].copy(); W = hood_weights(X, h); rows = np.repeat(np.arange(HM), HN + 1); cols = np.tile(np.arange(HN + 1), HM); fc = cols[F].min(1); fr = rows[F].min(1)
+    d = np.load(CACHE); S = d["d_sim"].astype(float); F1, F, X0 = d["d_F1"], d["d_F"], d["d_rest"].astype(float); n = len(X0); S = relax(S, adjacency(len(S), F1), 2, .5); S = slim_hood(S, adjacency(len(S), F1), np.isin(np.arange(len(S)), np.concatenate(of.boundary_loops(F1)))); X = S[:n].copy(); W = hood_weights(X, h); rows = np.repeat(np.arange(HM), HN + 1); cols = np.tile(np.arange(HN + 1), HM); fc = cols[F].min(1); fr = rows[F].min(1)
     pan = np.where(fc < HN // 2, 21, 22); GC = unwrap(X0, F, pan, [], lambda p: (0, 0, 1)); Pg = X.reshape(HM, HN + 1, 3); ed = np.concatenate([np.zeros((1, HN + 1)), np.cumsum(np.linalg.norm(np.diff(Pg, axis=0), axis=2), 0)]).reshape(-1) * 1000
     nl = neckline(h); keep = [(i, j) for i in range(HM) for j in (0, HN)] + [(HM - 1, j) for j in range(1, HN)]
     for i, j in keep: X[i * (HN + 1) + j] = nl(seam_q(i, j))[0] + [0, -.007 * ss(.12, 0, i / (HM - 1)) * (j == 0), 0]

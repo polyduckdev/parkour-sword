@@ -155,6 +155,7 @@ _subresources={
 },
 "tw_deck": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_deck.tres",
 "use_external/path": "res://assets/materials/tower/tw_deck.tres"
 },
 "tw_denim": {
@@ -167,6 +168,7 @@ _subresources={
 },
 "tw_fabric": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_fabric.tres",
 "use_external/path": "res://assets/materials/tower/tw_fabric.tres"
 },
 "tw_fur": {
@@ -235,6 +237,7 @@ _subresources={
 },
 "tw_red_cloth": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_red_cloth.tres",
 "use_external/path": "res://assets/materials/tower/tw_red_cloth.tres"
 },
 "tw_render": {
@@ -267,6 +270,7 @@ _subresources={
 },
 "tw_tape": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_tape.tres",
 "use_external/path": "res://assets/materials/tower/tw_tape.tres"
 },
 "tw_tarp": {

@@ -151,6 +151,7 @@ _subresources={
 },
 "tw_darksteel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_darksteel.tres",
 "use_external/path": "res://assets/materials/tower/tw_darksteel.tres"
 },
 "tw_deck": {
@@ -235,6 +236,7 @@ _subresources={
 },
 "tw_red_cloth": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_red_cloth.tres",
 "use_external/path": "res://assets/materials/tower/tw_red_cloth.tres"
 },
 "tw_render": {
@@ -283,6 +285,7 @@ _subresources={
 },
 "tw_white": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_white.tres",
 "use_external/path": "res://assets/materials/tower/tw_white.tres"
 },
 "tw_yellow": {

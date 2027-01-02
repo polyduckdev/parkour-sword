@@ -3,6 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://beaunto6ds12e"
 path="res://.godot/imported/tw_pigeons.glb-a8d3a0ec2f79a14abd0de847ebe9c759.scn"
 
 [deps]
@@ -150,6 +151,7 @@ _subresources={
 },
 "tw_darksteel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_darksteel.tres",
 "use_external/path": "res://assets/materials/tower/tw_darksteel.tres"
 },
 "tw_deck": {
@@ -198,6 +200,7 @@ _subresources={
 },
 "tw_grey": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_grey.tres",
 "use_external/path": "res://assets/materials/tower/tw_grey.tres"
 },
 "tw_helipad": {
@@ -218,10 +221,12 @@ _subresources={
 },
 "tw_pigeon": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_pigeon.tres",
 "use_external/path": "res://assets/materials/tower/tw_pigeon.tres"
 },
 "tw_pigeonneck": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_pigeonneck.tres",
 "use_external/path": "res://assets/materials/tower/tw_pigeonneck.tres"
 },
 "tw_ply": {
@@ -230,6 +235,7 @@ _subresources={
 },
 "tw_red": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_red.tres",
 "use_external/path": "res://assets/materials/tower/tw_red.tres"
 },
 "tw_red_cloth": {

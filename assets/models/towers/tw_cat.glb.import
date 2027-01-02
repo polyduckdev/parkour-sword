@@ -67,10 +67,12 @@ _subresources={
 },
 "tw_cat": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_cat.tres",
 "use_external/path": "res://assets/materials/tower/tw_cat.tres"
 },
 "tw_cateye": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_cateye.tres",
 "use_external/path": "res://assets/materials/tower/tw_cateye.tres"
 },
 "tw_chain": {

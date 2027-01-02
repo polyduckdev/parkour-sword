@@ -79,6 +79,7 @@ _subresources={
 },
 "tw_charwood": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_charwood.tres",
 "use_external/path": "res://assets/materials/tower/tw_charwood.tres"
 },
 "tw_checker": {
@@ -163,6 +164,7 @@ _subresources={
 },
 "tw_ember": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_ember.tres",
 "use_external/path": "res://assets/materials/tower/tw_ember.tres"
 },
 "tw_fabric": {
@@ -247,6 +249,7 @@ _subresources={
 },
 "tw_rust": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_rust.tres",
 "use_external/path": "res://assets/materials/tower/tw_rust.tres"
 },
 "tw_rust_blue": {

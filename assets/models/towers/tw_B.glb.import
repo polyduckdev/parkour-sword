@@ -51,6 +51,7 @@ _subresources={
 },
 "tw_bitumen": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_bitumen.tres",
 "use_external/path": "res://assets/materials/tower/tw_bitumen.tres"
 },
 "tw_bottle": {
@@ -63,6 +64,7 @@ _subresources={
 },
 "tw_cassette": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_cassette.tres",
 "use_external/path": "res://assets/materials/tower/tw_cassette.tres"
 },
 "tw_cat": {
@@ -139,10 +141,12 @@ _subresources={
 },
 "tw_concrete": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_concrete.tres",
 "use_external/path": "res://assets/materials/tower/tw_concrete.tres"
 },
 "tw_curtain": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_curtain.tres",
 "use_external/path": "res://assets/materials/tower/tw_curtain.tres"
 },
 "tw_darkcloth": {
@@ -151,6 +155,7 @@ _subresources={
 },
 "tw_darksteel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_darksteel.tres",
 "use_external/path": "res://assets/materials/tower/tw_darksteel.tres"
 },
 "tw_deck": {
@@ -175,6 +180,7 @@ _subresources={
 },
 "tw_glass": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_glass.tres",
 "use_external/path": "res://assets/materials/tower/tw_glass.tres"
 },
 "tw_gold": {
@@ -191,6 +197,7 @@ _subresources={
 },
 "tw_gravel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_gravel.tres",
 "use_external/path": "res://assets/materials/tower/tw_gravel.tres"
 },
 "tw_green": {
@@ -215,6 +222,7 @@ _subresources={
 },
 "tw_paver": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_paver.tres",
 "use_external/path": "res://assets/materials/tower/tw_paver.tres"
 },
 "tw_pigeon": {
@@ -243,6 +251,7 @@ _subresources={
 },
 "tw_roofglass": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_roofglass.tres",
 "use_external/path": "res://assets/materials/tower/tw_roofglass.tres"
 },
 "tw_rust": {
@@ -259,10 +268,12 @@ _subresources={
 },
 "tw_sheet": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_sheet.tres",
 "use_external/path": "res://assets/materials/tower/tw_sheet.tres"
 },
 "tw_steel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_steel.tres",
 "use_external/path": "res://assets/materials/tower/tw_steel.tres"
 },
 "tw_tape": {
@@ -287,6 +298,7 @@ _subresources={
 },
 "tw_yellow": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_yellow.tres",
 "use_external/path": "res://assets/materials/tower/tw_yellow.tres"
 }
 }

@@ -800,7 +800,7 @@ func _check_air_contacts() -> bool:
 	if _try_air_step(move_dir, hs):
 		return true
 	# ledge grab / pop-up with the hands
-	if hands_held and _grab_lock <= 0.0 and velocity.y < 3.6 and not flip_active:
+	if hands_held and _grab_lock <= 0.0 and velocity.y < 3.6 and _flip_upright():
 		var led := _probe_ledge(move_dir, 0.62, 2.45)
 		if led.is_empty() and hs < 2.0:
 			led = _probe_ledge(heading, 0.62, 2.45)
@@ -817,6 +817,7 @@ func _check_air_contacts() -> bool:
 			if h >= 1.25 and h <= 2.3:
 				if h + _feet_clearance() < HANG_DROP + 0.08:
 					# too low to hang from: pull straight up
+					_end_flip()
 					_start_climb(led, true)
 					return true
 				if velocity.y < -7.5:
@@ -835,6 +836,7 @@ func _check_air_contacts() -> bool:
 						return true
 					heading = was_heading
 				if h > AIR_STEP_MAX:
+					_end_flip()
 					_start_climb(led, true)
 					return true
 	# wall kick (tic-tac / vertical wall step) on jump
@@ -847,7 +849,7 @@ func _check_air_contacts() -> bool:
 				_wall_kick(n)
 				return false
 	# wall run with the hands button
-	if hands_held and _wallrun_lock <= 0.0 and hs >= 4.0 and velocity.y > -4.5 and not flip_active and _air_time > 0.08:
+	if hands_held and _wallrun_lock <= 0.0 and hs >= 4.0 and velocity.y > -4.5 and _flip_upright() and _air_time > 0.08:
 		var right := move_dir.cross(Vector3.UP)
 		for side: float in [1.0, -1.0]:
 			var wl2 := _ray(get_com_position(), get_com_position() + (right * side + move_dir * 0.25).normalized() * 1.1)
@@ -868,9 +870,27 @@ func _check_air_contacts() -> bool:
 			# legs still pulled up over an edge: there has to be room for them along the wall
 			if not _fits(global_position + n2 * 0.03, 1.76):
 				continue
+			_end_flip()
 			_enter_wallrun(n2, tang)
 			return true
 	return false
+
+
+## Hands and feet can reach for things: no flip, or a flip that has come round and is nearly upright again.
+func _flip_upright() -> bool:
+	if not flip_active:
+		return true
+	var turns := absf(flip_angle) / TAU
+	return turns > 0.6 and absf(turns - roundf(turns)) < 0.22
+
+
+func _end_flip() -> void:
+	flip_active = false
+	flip_angle = 0.0
+	spin_speed = 0.0
+	twist_angle = 0.0
+	twist_vel = 0.0
+	tuck = 0.0
 
 
 func _wall_kick(n: Vector3) -> void:
@@ -1428,11 +1448,10 @@ func _enter_hang(led: Dictionary) -> void:
 	_move_from = global_position
 	_move_to = target
 	_set_state(St.HANG)
-	flip_active = false
-	twist_angle = 0.0
-	tuck = 0.0
+	var from_flip := flip_active
+	_end_flip()
 	weapon_drawn = false
-	trick_event.emit("Cat grab", Q_INFO)
+	trick_event.emit("Flip to cat" if from_flip else "Cat grab", Q_CLEAN if from_flip else Q_INFO)
 	_sfx(&"grab")
 
 var _hang_rise := 0.0

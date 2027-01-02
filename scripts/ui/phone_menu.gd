@@ -118,12 +118,16 @@ const COL_HI_TEXT: Color = Color(0.01, 0.05, 0.12)
 ## Pause the SceneTree while the PAUSE page is open (after the phone is up and the camera is
 ## in). The start page never pauses. Turn off to let the world run behind the phone.
 @export var pause_world: bool = true
-@export var fly_in_time: float = 0.28
-@export var fly_out_time: float = 0.3
-## The world runs this long after Esc, so that the arm gets the phone up, then it stops.
-const PAUSE_AFTER: float = 0.22
+@export var fly_in_time: float = 0.5
+@export var fly_out_time: float = 0.6
+## The camera starts towards the phone when he has it out of the pocket: progress of the movement, 0..1.
+const FLY_AT: float = 0.42
+## The world runs this long after the phone is up, so that the hand comes to rest, then it stops.
+const PAUSE_AFTER: float = 0.25
+## Closing: he can move again when the phone is in the pocket: progress of that movement, 0..1.
+const POCKET_AT: float = 0.7
 ## Shutting the phone: after this time the player has the controls back.
-const PUT_AWAY_TIME: float = 0.2
+const PUT_AWAY_TIME: float = 0.63
 
 var state: State = State.CLOSED
 
@@ -156,6 +160,8 @@ var _mail_count: Label = null
 var _numbers: Array[Label] = []
 var _sections: PackedInt32Array = []  # first row of every group
 var _slide_tween: Tween = null
+var _rising: bool = false           # he is taking the phone out
+var _rise_time: float = 0.0
 var _preview: MenuPreview = null
 var _rig_woken: bool = false
 var _new_tricks: PackedStringArray = []
@@ -360,19 +366,46 @@ func _take_phone(instant: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if instant and _player.has_method(&"set_phone_immediately"):
 		_player.call(&"set_phone_immediately")
-	elif _phone_state() == -1:
-		_player.call(&"set_phone", true)
-	else:
+	elif _phone_state() != _ph("HOLD"):
+		# the whole movement: hand into the pocket, phone out, lid flicked open; the camera follows (_update_rise)
 		if &"weapon_drawn" in _player:
 			_player.set(&"weapon_drawn", false)
 		var visual: Variant = _player.get(&"visual")
 		if visual is Object and is_instance_valid(visual) and (&"_one_shot_left" in visual):
 			visual.set(&"_one_shot_left", 0.0)  # the end of a landing or a get-up would keep the arm busy
-		_set_phone_state("HOLD", 0.0)
-	if not instant:
-		_sound_with_lid(&"lid_open")
+		_player.call(&"set_phone", true)
+		_rising = true
+		_rise_time = 0.0
+		return
+	_phone_is_up(instant)
+
+
+func _phone_is_up(instant: bool) -> void:
 	_focus_camera(0.0 if instant else fly_in_time)
 	_pause_in = PAUSE_AFTER if _root_page == &"pause" and pause_world else -1.0
+
+
+## While he takes the phone out: lid sound with the lid, camera flight once the phone is in sight, pause when he holds it.
+func _update_rise(real_dt: float) -> void:
+	if not _rising:
+		return
+	_rise_time += real_dt
+	var now: int = _phone_state()
+	var at: float = float(UiKit.prop(_player, &"phone_time", 0.0)) / _phone_length()
+	var held: bool = now == _ph("HOLD")
+	if (held or (now == _ph("OUT") and at > FLY_AT)) and _rig != null and is_instance_valid(_rig) and not bool(_rig.call(&"is_focused")):
+		_focus_camera(fly_in_time)
+		_sound_with_lid(&"lid_open")
+	if held or now == -1 or _rise_time > 2.5:
+		_rising = false
+		if now != -1 and not held:
+			_player.call(&"set_phone_immediately")  # something kept him busy: do not leave the player without a menu
+			_focus_camera(fly_in_time)
+		_pause_in = PAUSE_AFTER if _root_page == &"pause" and pause_world else -1.0
+
+
+func _phone_length() -> float:
+	return float((_player.get_script() as Script).get_script_constant_map().get("PHONE_TIME", 0.9))
 
 
 func _sharp(on: bool) -> void:
@@ -386,14 +419,21 @@ func _put_phone_away(at_once: bool) -> void:
 	_sound_with_lid(&"lid_close")
 	if _phone_state() == -1:
 		_player.call(&"set_phone", false)
+	elif _phone_state() == _ph("WAIT"):
+		_player.call(&"set_phone", false)
 	elif _phone_state() != _ph("AWAY"):
-		_set_phone_state("IN", 0.75 if at_once else 0.18)
+		var early: bool = _phone_state() == _ph("OUT") and float(_player.get(&"phone_time")) < 0.5 * _phone_length()
+		if _phone_state() != _ph("IN"):
+			_player.call(&"set_phone", false)
+		if at_once or early:
+			_set_phone_state("IN", 0.75)
+	_rising = false
 
 
 ## at = progress of that state, 0..1
 func _set_phone_state(phase: String, at: float) -> void:
 	_player.set(&"phone_state", _ph(phase))
-	_player.set(&"phone_time", at * float((_player.get_script() as Script).get_script_constant_map().get("PHONE_TIME", 0.9)))
+	_player.set(&"phone_time", at * _phone_length())
 
 
 # ---------------------------------------------------------------------------------------
@@ -504,10 +544,14 @@ func _process(delta: float) -> void:
 			# at least three frames: the press that closed the menu must not reach the player
 			_timer += real_dt
 			_step += 1
-			if _step > 3 and (_full or _panel or _cut or _timer >= PUT_AWAY_TIME):
+			if _step > 3 and (_full or _panel or _cut or _pocketed() or _timer > 1.5):
 				_finish_close()
 		State.OPEN:
 			_update_open(real_dt)
+
+
+func _pocketed() -> bool:
+	return _phone_state() != _ph("IN") or float(_player.get(&"phone_time")) >= POCKET_AT * _phone_length()
 
 
 func _on_phone_closed() -> void:
@@ -547,6 +591,7 @@ func _update_open(real_dt: float) -> void:
 	if not _full_forced and _wants_full() != _full:
 		_switch_display()
 		return
+	_update_rise(real_dt)
 	if _pause_in > 0.0:
 		_pause_in -= real_dt
 		if _pause_in <= 0.0:
@@ -761,8 +806,8 @@ func _update_lid_sound(real_dt: float) -> void:
 	var opening: bool = _lid_sound == &"lid_open"
 	var visual: Variant = _player.get(&"visual") if _player != null and is_instance_valid(_player) else null
 	var lid: float = float(UiKit.prop(visual, &"_lid_open", 0.5)) if visual is Object and is_instance_valid(visual) else 0.5
-	# not later than a quarter of a second, even if this phone has no lid that can be asked
-	if _lid_wait > 0.25 or (lid > 0.93 if opening else lid < 0.07):
+	# not later than half a second, even if this phone has no lid that can be asked
+	if _lid_wait > 0.5 or (lid > 0.93 if opening else lid < 0.07):
 		_sound(_lid_sound)
 		_lid_sound = &""
 

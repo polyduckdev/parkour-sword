@@ -3,6 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://bt153rr2cgh5q"
 path="res://.godot/imported/tw_shelter.glb-a76e0002fb5325be262eb3160c311728.scn"
 
 [deps]
@@ -46,6 +47,7 @@ _subresources={
 },
 "tw_bedsheet": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_bedsheet.tres",
 "use_external/path": "res://assets/materials/tower/tw_bedsheet.tres"
 },
 "tw_bitumen": {
@@ -146,6 +148,7 @@ _subresources={
 },
 "tw_darkcloth": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_darkcloth.tres",
 "use_external/path": "res://assets/materials/tower/tw_darkcloth.tres"
 },
 "tw_darksteel": {
@@ -154,6 +157,7 @@ _subresources={
 },
 "tw_deck": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_deck.tres",
 "use_external/path": "res://assets/materials/tower/tw_deck.tres"
 },
 "tw_denim": {
@@ -162,6 +166,7 @@ _subresources={
 },
 "tw_ember": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_ember.tres",
 "use_external/path": "res://assets/materials/tower/tw_ember.tres"
 },
 "tw_fabric": {
@@ -234,6 +239,7 @@ _subresources={
 },
 "tw_red_cloth": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_red_cloth.tres",
 "use_external/path": "res://assets/materials/tower/tw_red_cloth.tres"
 },
 "tw_render": {
@@ -270,6 +276,7 @@ _subresources={
 },
 "tw_tarp": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_tarp.tres",
 "use_external/path": "res://assets/materials/tower/tw_tarp.tres"
 },
 "tw_teal": {
@@ -282,6 +289,7 @@ _subresources={
 },
 "tw_white": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_white.tres",
 "use_external/path": "res://assets/materials/tower/tw_white.tres"
 },
 "tw_yellow": {

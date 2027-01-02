@@ -123,7 +123,7 @@ var shown_for := {}
 
 ## Open, and the camera has arrived.
 func opened() -> bool:
-	return menu.state == menu.State.OPEN and menu._pause_in <= 0.0 and menu._settle_in <= 0.0 and rig._focus_raw == rig._focus_goal
+	return menu.state == menu.State.OPEN and menu._pause_in <= 0.0 and not menu._rising and menu._settle_in <= 0.0 and rig._focus_raw == rig._focus_goal
 
 
 func go(page: StringName) -> void:
@@ -341,7 +341,7 @@ func _test_game(full: bool) -> void:
 	await key(KEY_SPACE)
 	var n := 0
 	while not closed(): n += 1; await frames(1)
-	check(n <= 14, tag + "Play: controls are back after %d frames" % n)
+	check(n <= (14 if full else 42), tag + "Play: controls are back after %d frames" % n)
 	await frames(30)
 	check(not paused and not menu._full_layer.visible and player.phone_state == player.Ph.AWAY and not rig.is_focused(), tag + "game runs, camera is back")
 	check(player.state_name != &"air" and player.velocity.y < 1.0, tag + "the key for Play does not make him jump")
@@ -357,7 +357,7 @@ func _test_game(full: bool) -> void:
 	check(focused() == 1, tag + "selection moves while the phone comes up")
 	n = 4
 	while not opened(): n += 1; await frames(1)
-	check(n <= 20, tag + "camera arrived %d frames after Esc" % n)
+	check(n <= (20 if full else 110), tag + "camera arrived %d frames after Esc" % n)
 	check(paused, tag + "world is stopped")
 	if full:
 		check(player.phone_state == player.Ph.AWAY and not rig.is_focused(), tag + "no phone, no camera flight")

@@ -3,6 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://b8x67w2jkfimo"
 path="res://.godot/imported/tw_cart.glb-59b1d17fc508810bafb400d9d2882a30.scn"
 
 [deps]
@@ -42,6 +43,7 @@ _subresources={
 "materials": {
 "tw_bag": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_bag.tres",
 "use_external/path": "res://assets/materials/tower/tw_bag.tres"
 },
 "tw_bedsheet": {
@@ -150,6 +152,7 @@ _subresources={
 },
 "tw_darksteel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_darksteel.tres",
 "use_external/path": "res://assets/materials/tower/tw_darksteel.tres"
 },
 "tw_deck": {
@@ -230,6 +233,7 @@ _subresources={
 },
 "tw_red": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_red.tres",
 "use_external/path": "res://assets/materials/tower/tw_red.tres"
 },
 "tw_red_cloth": {
@@ -262,6 +266,7 @@ _subresources={
 },
 "tw_steel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_steel.tres",
 "use_external/path": "res://assets/materials/tower/tw_steel.tres"
 },
 "tw_tape": {

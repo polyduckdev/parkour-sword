@@ -87,50 +87,62 @@ _subresources={
 },
 "tw_city_band": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_city_band.tres",
 "use_external/path": "res://assets/materials/tower/tw_city_band.tres"
 },
 "tw_city_brick": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_city_brick.tres",
 "use_external/path": "res://assets/materials/tower/tw_city_brick.tres"
 },
 "tw_city_car": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_city_car.tres",
 "use_external/path": "res://assets/materials/tower/tw_city_car.tres"
 },
 "tw_city_flat": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_city_flat.tres",
 "use_external/path": "res://assets/materials/tower/tw_city_flat.tres"
 },
 "tw_city_glass": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_city_glass.tres",
 "use_external/path": "res://assets/materials/tower/tw_city_glass.tres"
 },
 "tw_city_green": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_city_green.tres",
 "use_external/path": "res://assets/materials/tower/tw_city_green.tres"
 },
 "tw_city_grid": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_city_grid.tres",
 "use_external/path": "res://assets/materials/tower/tw_city_grid.tres"
 },
 "tw_city_line": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_city_line.tres",
 "use_external/path": "res://assets/materials/tower/tw_city_line.tres"
 },
 "tw_city_metal": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_city_metal.tres",
 "use_external/path": "res://assets/materials/tower/tw_city_metal.tres"
 },
 "tw_city_plain": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_city_plain.tres",
 "use_external/path": "res://assets/materials/tower/tw_city_plain.tres"
 },
 "tw_city_road": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_city_road.tres",
 "use_external/path": "res://assets/materials/tower/tw_city_road.tres"
 },
 "tw_city_roof": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_city_roof.tres",
 "use_external/path": "res://assets/materials/tower/tw_city_roof.tres"
 },
 "tw_cloth": {

@@ -155,6 +155,7 @@ _subresources={
 },
 "tw_deck": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_deck.tres",
 "use_external/path": "res://assets/materials/tower/tw_deck.tres"
 },
 "tw_denim": {
@@ -171,6 +172,7 @@ _subresources={
 },
 "tw_fur": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_fur.tres",
 "use_external/path": "res://assets/materials/tower/tw_fur.tres"
 },
 "tw_glass": {
@@ -263,6 +265,7 @@ _subresources={
 },
 "tw_steel": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/tower/tw_steel.tres",
 "use_external/path": "res://assets/materials/tower/tw_steel.tres"
 },
 "tw_tape": {
