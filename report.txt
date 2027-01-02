@@ -1,0 +1,6 @@
+view                               shimmer mean  99.9 %   dots
+player_hoodie_near_q2                      4.57    89.0  471.0
+player_hoodie_q2                           4.51    85.0  614.5
+test_map_floor_q2                          6.59    81.0  560.3
+test_map_house_q2                          5.70    85.0  298.1
+test_map_inside_q2                         8.24    68.0  212.0
