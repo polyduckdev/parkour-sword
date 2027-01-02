@@ -1,0 +1,7 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+Vulkan 1.4.354 - Forward+ - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+city_n       tris 154122  draws 157  objects 157
+city_e       tris 112156  draws 121  objects 121
+down         tris 280158  draws 284  objects 284
+over_east    tris 378231  draws 494  objects 683
