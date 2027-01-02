@@ -62,13 +62,13 @@ func _physics_process(dt: float) -> bool:
 	if not p.global_position.is_finite() or not p.velocity.is_finite(): _issue("nan"); quit(1)
 	if p.global_position.y < -0.4: _issue("below floor")
 	if p.velocity.length() > 22.0: _issue("too fast")
-	if p.state_time > 6.0 and not p.state in [Player.St.GROUND, Player.St.HANG]: _issue("endless " + p.state_name)
+	if p.state_time > 6.0 and not p.state in [Player.St.GROUND, Player.St.HANG, Player.St.BOXSLIDE]: _issue("endless " + p.state_name)
 	if p.state == Player.St.AIR and p.state_time > 1.5 and p.velocity.length() < 0.3: _issue("stuck in air")
 	if p.state == Player.St.GROUND and p.wish_mag > 0.8 and p.hspeed < 0.05 and p.state_time > 1.0:
 		pass
 	var q := PhysicsShapeQueryParameters3D.new(); var c := CapsuleShape3D.new(); c.radius = 0.2; c.height = 0.5; q.shape = c; q.collision_mask = 1
 	q.transform.origin = p.global_position + Vector3(0, p._cap_y, 0)
-	inside = inside + 1 if not p.state in [Player.St.VAULT, Player.St.CLIMB] and not p.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty() else 0
+	inside = inside + 1 if p.state != Player.St.CLIMB and not p.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty() else 0
 	if t < next_warp - (4.0 if OS.get_cmdline_user_args().size() > 1 else 11.0) and recent.size() < 2: inside = 0   # the test itself dropped him into a block
 	if inside > 90: _issue("inside geometry"); inside = 0
 	var cl := (p.visual as PlayerVisual).cloth

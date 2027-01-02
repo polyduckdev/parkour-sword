@@ -1,0 +1,23 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+path.s3tc="res://.godot/imported/litter.png-a29e42eb3c24fcf1b8d1e3557d220574.s3tc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/textures/decals/litter.png"
+dest_files=["res://.godot/imported/litter.png-a29e42eb3c24fcf1b8d1e3557d220574.s3tc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/normal_map=2
+mipmaps/generate=true
+detect_3d/compress_to=0
+roughness/mode=1

@@ -20,8 +20,16 @@ const STICK_PITCH_SPEED: float = 2.1
 
 ## Display order + metadata for the settings page.
 ## kind: "float" (slider), "bool" (toggle) or "enum" (index into "options").
-## fmt: how the value label of a float is written.
+## An enum with "options_from" gets its options at runtime from that method of this node; it stores
+## the option's text instead of an index ("" = the first option). Use get_options / get_option /
+## set_option to read and change any enum by index.
+## fmt: how the value label of a float is written.  hint: small line below the setting.
 const META: Array[Dictionary] = [
+	{"section": "Menu"},
+	{"key": &"normal_menu", "label": "Normal menu", "kind": "bool", "default": false,
+		"hint": "Large see-through menu instead of the phone"},
+	{"key": &"phone_wallpaper", "label": "Phone wallpaper", "kind": "enum", "options_from": &"wallpaper_options", "default": "",
+		"hint": "Put pictures in the folder \"wallpapers\""},
 	{"section": "Controls"},
 	{"key": &"mouse_sensitivity", "label": "Mouse sensitivity", "kind": "float", "min": 0.1, "max": 3.0, "step": 0.05, "fmt": "x", "default": 1.0},
 	{"key": &"stick_sensitivity", "label": "Stick sensitivity", "kind": "float", "min": 0.2, "max": 3.0, "step": 0.05, "fmt": "x", "default": 1.0},
@@ -37,11 +45,19 @@ const META: Array[Dictionary] = [
 	{"section": "Video"},
 	{"key": &"fullscreen", "label": "Fullscreen", "kind": "bool", "default": false},
 	{"key": &"vsync", "label": "V-Sync", "kind": "bool", "default": true},
+	{"key": &"natural_light", "label": "Natural light", "kind": "bool", "default": true},
+	{"key": &"max_fps", "label": "Max FPS", "kind": "enum", "options": ["30", "60", "90", "120", "144", "165", "240", "Unlimited"], "min": 0, "max": 7, "step": 1, "default": 4,
+		"hint": "V-Sync limits to the rate of the monitor as well"},
 	{"key": &"graphics_quality", "label": "Graphics quality", "kind": "enum", "options": ["Low", "Medium", "High", "Ultra"], "min": 0, "max": 3, "step": 1, "default": 2},
 	{"key": &"render_scale", "label": "Render scale", "kind": "float", "min": 0.5, "max": 1.0, "step": 0.05, "fmt": "%", "default": 1.0},
+	{"key": &"dynamic_resolution", "label": "Dynamic resolution", "kind": "enum", "options": ["Off", "60 FPS", "90 FPS", "120 FPS", "144 FPS"], "min": 0, "max": 4, "step": 1, "default": 1,
+		"hint": "Lowers the resolution only while the game would be slower than this"},
 	{"key": &"show_fps", "label": "Show FPS", "kind": "bool", "default": false},
+	{"section": "Player"},
+	{"key": &"player_model", "label": "Character", "kind": "enum", "options": ["Hoodie", "Knight"], "min": 0, "max": 1, "step": 1, "default": 0},
+	{"key": &"weapon", "label": "Weapon", "kind": "enum", "options_from": &"weapon_options", "default": ""},
+	{"key": &"sword_carry", "label": "Sword carried", "kind": "enum", "options": ["Floating", "On the hip"], "min": 0, "max": 1, "step": 1, "default": 0},
 	{"section": "HUD"},
-	{"key": &"show_speedometer", "label": "Speedometer", "kind": "bool", "default": true},
 	{"key": &"show_trick_log", "label": "Trick log", "kind": "bool", "default": true},
 ]
 
@@ -52,6 +68,23 @@ const STICK_ACTIONS: PackedStringArray = [
 ]
 
 const SAVE_DELAY: float = 0.35
+
+const Wallpapers := preload("res://scripts/ui/wallpapers.gd")
+
+## true = large transparent fullscreen menu, false = menu on the flip phone
+var normal_menu: bool = false:
+	set(v):
+		if v != normal_menu:
+			normal_menu = v
+			_touch(&"normal_menu")
+
+## File name of the picture, "" = default. Kept even while the file is missing.
+var phone_wallpaper: String = "":
+	set(v):
+		v = v.get_file()
+		if v != phone_wallpaper:
+			phone_wallpaper = v
+			_touch(&"phone_wallpaper")
 
 var mouse_sensitivity: float = 1.0:
 	set(v):
@@ -124,12 +157,42 @@ var fullscreen: bool = false:
 			_apply_window()
 			_touch(&"fullscreen")
 
+## 0 = hoodie, 1 = knight
+var player_model: int = 0:
+	set(v):
+		v = clampi(v, 0, 1)
+		if v != player_model:
+			player_model = v
+			_touch(&"player_model")
+
+## Name of the weapon as in PlayerVisual.WEAPONS, "" = the first one. Applied by the menu.
+var weapon: String = "":
+	set(v):
+		if v != weapon:
+			weapon = v
+			_touch(&"weapon")
+
+## 0 = the sword floats behind the back, 1 = on the hip
+var sword_carry: int = 0:
+	set(v):
+		v = clampi(v, 0, 1)
+		if v != sword_carry:
+			sword_carry = v
+			_touch(&"sword_carry")
+
 var vsync: bool = true:
 	set(v):
 		if v != vsync:
 			vsync = v
 			_apply_vsync()
 			_touch(&"vsync")
+
+## film-like highlights and adapting exposure; applied by scripts/core/camera_look.gd
+var natural_light: bool = true:
+	set(v):
+		if v != natural_light:
+			natural_light = v
+			_touch(&"natural_light")
 
 ## 0 Low, 1 Medium, 2 High, 3 Ultra; applied by scripts/core/graphics.gd
 var graphics_quality: int = 2:
@@ -146,23 +209,38 @@ var render_scale: float = 1.0:
 			render_scale = v
 			_touch(&"render_scale")
 
+## Index into MAX_FPS, applied by scripts/core/graphics.gd
+const MAX_FPS: PackedInt32Array = [30, 60, 90, 120, 144, 165, 240, 0]
+var max_fps: int = 4:
+	set(v):
+		v = clampi(v, 0, MAX_FPS.size() - 1)
+		if v != max_fps:
+			max_fps = v
+			_touch(&"max_fps")
+
+## Index into DYNAMIC_FPS: the frame rate that the automatic resolution defends, 0 = off
+const DYNAMIC_FPS: PackedInt32Array = [0, 60, 90, 120, 144]
+var dynamic_resolution: int = 1:
+	set(v):
+		v = clampi(v, 0, DYNAMIC_FPS.size() - 1)
+		if v != dynamic_resolution:
+			dynamic_resolution = v
+			_touch(&"dynamic_resolution")
+
 var show_fps: bool = false:
 	set(v):
 		if v != show_fps:
 			show_fps = v
 			_touch(&"show_fps")
 
-var show_speedometer: bool = true:
-	set(v):
-		if v != show_speedometer:
-			show_speedometer = v
-			_touch(&"show_speedometer")
-
 var show_trick_log: bool = true:
 	set(v):
 		if v != show_trick_log:
 			show_trick_log = v
 			_touch(&"show_trick_log")
+
+## Where the settings are kept. Tests point this to a file of their own.
+var file_path: String = PATH
 
 var _loading: bool = false
 var _ready_done: bool = false
@@ -217,7 +295,10 @@ func set_value(key: StringName, value: Variant) -> void:
 	if m.is_empty():
 		push_warning("Settings: unknown key '%s'" % key)
 		return
-	if String(m["kind"]) == "bool":
+	if m.has("options_from"):
+		if value is String or value is StringName:
+			set(key, String(value))
+	elif String(m["kind"]) == "bool":
 		set(key, bool(value))
 	else:
 		_set_number(m, float(value))
@@ -230,6 +311,44 @@ func _set_number(m: Dictionary, f: float) -> void:
 		set(m["key"], roundi(clampf(f, m["min"], m["max"])))
 	else:
 		set(m["key"], f)
+
+
+## Labels of an enum setting.
+func get_options(key: StringName) -> PackedStringArray:
+	var m: Dictionary = _meta(key)
+	if m.has("options_from"):
+		return call(m["options_from"])
+	return PackedStringArray(m.get("options", []))
+
+
+## Index of the chosen option; 0 if the stored one does not exist (any more).
+func get_option(key: StringName) -> int:
+	if _meta(key).has("options_from"):
+		return maxi(get_options(key).find(String(get(key)), 1), 0)
+	return int(get(key))
+
+
+func set_option(key: StringName, index: int) -> void:
+	var options: PackedStringArray = get_options(key)
+	if options.is_empty():
+		return
+	index = clampi(index, 0, options.size() - 1)
+	if _meta(key).has("options_from"):
+		set(key, "" if index == 0 else options[index])
+	else:
+		set(key, index)
+
+
+func weapon_options() -> PackedStringArray:
+	var player: Node = get_tree().get_first_node_in_group(&"player") if is_inside_tree() else null
+	var visual: Variant = player.get(&"visual") if player != null else null
+	if visual is Object and is_instance_valid(visual) and visual.has_method(&"available_weapons"):
+		return PackedStringArray(visual.call(&"available_weapons"))
+	return PackedStringArray(["sword"])
+
+
+func wallpaper_options() -> PackedStringArray:
+	return PackedStringArray(["Default"]) + Wallpapers.names()
 
 
 func get_default(key: StringName) -> Variant:
@@ -252,7 +371,7 @@ func apply() -> void:
 	_apply_deadzone()
 
 
-func load_settings(path: String = PATH) -> void:
+func load_settings(path: String = file_path) -> void:
 	var cfg := ConfigFile.new()
 	var err: Error = cfg.load(path)
 	if err != OK:
@@ -266,7 +385,10 @@ func load_settings(path: String = PATH) -> void:
 			continue
 		var v: Variant = cfg.get_value(SECTION, String(key))
 		var t: int = typeof(v)
-		if String(m["kind"]) == "bool":
+		if m.has("options_from"):
+			if t == TYPE_STRING or t == TYPE_STRING_NAME:
+				set(key, String(v))
+		elif String(m["kind"]) == "bool":
 			if t == TYPE_BOOL or t == TYPE_INT or t == TYPE_FLOAT:
 				set(key, bool(v))
 		elif t == TYPE_FLOAT or t == TYPE_INT:
@@ -275,7 +397,7 @@ func load_settings(path: String = PATH) -> void:
 	_dirty = false
 
 
-func save_now(path: String = PATH) -> bool:
+func save_now(path: String = file_path) -> bool:
 	var cfg := ConfigFile.new()
 	for m: Dictionary in META:
 		if m.has("key"):

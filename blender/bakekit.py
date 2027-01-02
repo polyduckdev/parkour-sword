@@ -110,7 +110,7 @@ def _noise_warp(nt, vec, amount):
 
 
 def proc_material(name, kind, col, rough=None):
-    """Procedural material. kind: cloth | leather | steel | brass | skin."""
+    """Procedural material. kind: cloth | leather | glove | steel | brass | skin."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     m.use_backface_culling = True
@@ -151,6 +151,19 @@ def proc_material(name, kind, col, rough=None):
         c = _mix(nt, wear, c, _scale_col(nt, base, 2.2))
         r = _math(nt, "SUBTRACT", _math(nt, "MULTIPLY_ADD", cav, -0.22, 0.78 if rough is None else rough + 0.2), _math(nt, "MULTIPLY", wear, 0.12))
         bump = (1.0, 0.0022)
+    elif kind == "glove":                       # fine, even goat leather for close-ups (needs about 0.3 mm per texel)
+        pore = _ramp(nt, _voronoi(nt, _noise_warp(nt, P, 0.0012), 620.0, "DISTANCE_TO_EDGE"), 0.0, 0.16)
+        fold = _ramp(nt, _voronoi(nt, _noise_warp(nt, P, 0.006), 95.0, "DISTANCE_TO_EDGE"), 0.0, 0.030)
+        big = _noise(nt, P, 26.0, 4.0)
+        h = _math(nt, "ADD", _math(nt, "MULTIPLY", pore, 0.16), _math(nt, "MULTIPLY", fold, 0.14))
+        f = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY_ADD", big, 0.40, 0.78), _math(nt, "MULTIPLY_ADD", pore, 0.16, 0.84))
+        f = _math(nt, "MULTIPLY", f, _math(nt, "MULTIPLY_ADD", fold, 0.14, 0.86))
+        c = _scale_col(nt, base, _math(nt, "MULTIPLY", f, _math(nt, "MULTIPLY_ADD", ao, 0.65, 0.35)))
+        wear = _math(nt, "MULTIPLY", edge, 0.18)
+        c = _mix(nt, wear, c, _scale_col(nt, base, 1.7))
+        r = _math(nt, "SUBTRACT", _math(nt, "MULTIPLY_ADD", big, 0.14, 0.62), _math(nt, "MULTIPLY", pore, 0.08))
+        cav = fold
+        bump = (1.0, 0.0011)
     elif kind in ("steel", "brass"):
         metal = 1.0
         brushed = _noise(nt, _coords(nt, (30, 30, 700)), 1.0, 3.0)

@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/roof/rt_tarp_color.jpg" id="0"]
+[ext_resource type="Texture2D" path="res://assets/textures/roof/rt_tarp_normal.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/roof/rt_tarp_orm.jpg" id="2"]
+
+[resource]
+resource_name = "tw_bag"
+albedo_color = Color(0.07, 0.07, 0.08, 1)
+albedo_texture = ExtResource("0")
+normal_enabled = true
+normal_texture = ExtResource("1")
+uv1_scale = Vector3(1.66667, 1.66667, 1)
+texture_filter = 5
+metallic = 0
+roughness = 0.34

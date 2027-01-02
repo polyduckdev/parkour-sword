@@ -4,7 +4,7 @@ import sys, os
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy, rig_spec
 from mathutils import Vector
-OUT = os.path.join(HERE, "..", "assets", "models", "player.glb")
+OUT = os.environ.get("PLAYER_OUT") or os.path.join(HERE, "..", "assets", "models", "player.glb")   # PLAYER_OUT: test export elsewhere
 
 def proxy(arm):
     import bmesh
@@ -61,5 +61,5 @@ def main():
     bpy.ops.export_scene.gltf(**kw)
     if hasattr(animations, "postprocess_glb"): animations.postprocess_glb(OUT)
     print("player.glb", os.path.getsize(OUT) / 1e6, "MB", "bones", len(arm.data.bones), "clips", len(arm.animation_data.nla_tracks))
-    if "--proxy" not in sys.argv: bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "player.blend"), compress=True)
+    if "--proxy" not in sys.argv and not os.environ.get("PLAYER_OUT"): bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "player.blend"), compress=True)
 main()

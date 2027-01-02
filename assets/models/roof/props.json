@@ -1,0 +1,2350 @@
+{
+ "convention": "origin = footprint centre on the ground, front = +Z, metres, sizes x=width y=height z=depth. Collision: -convcolonly boxes inside the glb. 'bounds' = visible min/max incl. small attachments; 'top' = height of the standable collision top.",
+ "props": [
+  {
+   "name": "hvac_s",
+   "file": "res://assets/models/roof/hvac_s.glb",
+   "size_m": {
+    "x": 1.2,
+    "y": 1.0,
+    "z": 0.9
+   },
+   "use": "vault / step up; fan on top",
+   "top": 1.0,
+   "tris": 2332,
+   "bounds": [
+    [
+     -0.64,
+     0,
+     -0.47
+    ],
+    [
+     0.69,
+     1.0,
+     0.49
+    ]
+   ]
+  },
+  {
+   "name": "hvac_m",
+   "file": "res://assets/models/roof/hvac_m.glb",
+   "size_m": {
+    "x": 2.0,
+    "y": 1.5,
+    "z": 1.2
+   },
+   "use": "climb or jump on, stand on top (flat walkable top)",
+   "top": 1.5,
+   "tris": 4044,
+   "bounds": [
+    [
+     -1.04,
+     0,
+     -0.63
+    ],
+    [
+     1.19,
+     1.5,
+     0.64
+    ]
+   ]
+  },
+  {
+   "name": "hvac_l",
+   "file": "res://assets/models/roof/hvac_l.glb",
+   "size_m": {
+    "x": 3.2,
+    "y": 2.2,
+    "z": 1.8
+   },
+   "use": "mantle platform, landmark; flat top, fans on top lie inside a flush grille",
+   "top": 2.2,
+   "tris": 5320,
+   "bounds": [
+    [
+     -1.65,
+     0,
+     -0.92
+    ],
+    [
+     1.86,
+     2.21,
+     0.95
+    ]
+   ]
+  },
+  {
+   "name": "duct_low_2",
+   "file": "res://assets/models/roof/duct_low_2.glb",
+   "size_m": {
+    "x": 2.0,
+    "y": 0.5,
+    "z": 0.6
+   },
+   "use": "hurdle, runs along X, butt-joins with others",
+   "top": 0.5,
+   "tris": 1070,
+   "bounds": [
+    [
+     -1,
+     0,
+     -0.3
+    ],
+    [
+     1.01,
+     0.5,
+     0.32
+    ]
+   ]
+  },
+  {
+   "name": "duct_low_4",
+   "file": "res://assets/models/roof/duct_low_4.glb",
+   "size_m": {
+    "x": 4.0,
+    "y": 0.5,
+    "z": 0.6
+   },
+   "use": "hurdle / balance line along X",
+   "top": 0.5,
+   "tris": 1682,
+   "bounds": [
+    [
+     -2,
+     0,
+     -0.3
+    ],
+    [
+     2.01,
+     0.5,
+     0.32
+    ]
+   ]
+  },
+  {
+   "name": "duct_low_corner",
+   "file": "res://assets/models/roof/duct_low_corner.glb",
+   "size_m": {
+    "x": 1.0,
+    "y": 0.5,
+    "z": 1.0
+   },
+   "use": "joins -X end to +Z end; duct axis at z=0 on the -X side and x=0 on the +Z side",
+   "top": 0.5,
+   "tris": 1212,
+   "bounds": [
+    [
+     -0.5,
+     0,
+     -0.3
+    ],
+    [
+     0.3,
+     0.5,
+     0.5
+    ]
+   ]
+  },
+  {
+   "name": "duct_high_2",
+   "file": "res://assets/models/roof/duct_high_2.glb",
+   "size_m": {
+    "x": 2.0,
+    "y": 1.0,
+    "z": 0.8
+   },
+   "use": "vault, run on top",
+   "top": 1.0,
+   "tris": 1118,
+   "bounds": [
+    [
+     -1,
+     0,
+     -0.4
+    ],
+    [
+     1.01,
+     1.0,
+     0.42
+    ]
+   ]
+  },
+  {
+   "name": "duct_high_4",
+   "file": "res://assets/models/roof/duct_high_4.glb",
+   "size_m": {
+    "x": 4.0,
+    "y": 1.0,
+    "z": 0.8
+   },
+   "use": "vault, run on top",
+   "top": 1.0,
+   "tris": 1794,
+   "bounds": [
+    [
+     -2,
+     0,
+     -0.4
+    ],
+    [
+     2.01,
+     1.0,
+     0.42
+    ]
+   ]
+  },
+  {
+   "name": "duct_high_corner",
+   "file": "res://assets/models/roof/duct_high_corner.glb",
+   "size_m": {
+    "x": 1.4,
+    "y": 1.0,
+    "z": 1.4
+   },
+   "use": "joins -X end to +Z end",
+   "top": 1.0,
+   "tris": 1248,
+   "bounds": [
+    [
+     -0.7,
+     0,
+     -0.4
+    ],
+    [
+     0.4,
+     1.0,
+     0.7
+    ]
+   ]
+  },
+  {
+   "name": "duct_riser",
+   "file": "res://assets/models/roof/duct_riser.glb",
+   "size_m": {
+    "x": 1.5,
+    "y": 2.0,
+    "z": 0.8
+   },
+   "use": "comes out of the roof, goes up and bends to -X mouth; 1.0 m step is not provided",
+   "top": 2.0,
+   "tris": 1490,
+   "bounds": [
+    [
+     -0.76,
+     0,
+     -0.42
+    ],
+    [
+     0.79,
+     2.0,
+     0.42
+    ]
+   ]
+  },
+  {
+   "name": "duct_slide_2",
+   "file": "res://assets/models/roof/duct_slide_2.glb",
+   "size_m": {
+    "x": 2.0,
+    "y": 1.65,
+    "z": 0.8
+   },
+   "use": "mounted on legs: SLIDE UNDER (clearance 1.05), run on top; slide direction Z",
+   "clearance": 1.05,
+   "top": 1.65,
+   "tris": 1646,
+   "bounds": [
+    [
+     -1,
+     0,
+     -0.43
+    ],
+    [
+     1.01,
+     1.65,
+     0.43
+    ]
+   ]
+  },
+  {
+   "name": "duct_slide_4",
+   "file": "res://assets/models/roof/duct_slide_4.glb",
+   "size_m": {
+    "x": 4.0,
+    "y": 1.65,
+    "z": 0.8
+   },
+   "use": "mounted on legs: slide under (clearance 1.05)",
+   "clearance": 1.05,
+   "top": 1.65,
+   "tris": 2546,
+   "bounds": [
+    [
+     -2,
+     0,
+     -0.43
+    ],
+    [
+     2.01,
+     1.65,
+     0.43
+    ]
+   ]
+  },
+  {
+   "name": "duct_bridge_6",
+   "file": "res://assets/models/roof/duct_bridge_6.glb",
+   "size_m": {
+    "x": 6.0,
+    "y": 0.9,
+    "z": 1.2
+   },
+   "use": "air duct bridge between buildings along X, flat walkable top; y=0 is the underside, place ends on the two roof edges",
+   "top": 0.9,
+   "tris": 2224,
+   "bounds": [
+    [
+     -3.0,
+     0,
+     -0.61
+    ],
+    [
+     3.01,
+     0.91,
+     0.61
+    ]
+   ]
+  },
+  {
+   "name": "vent_mushroom",
+   "file": "res://assets/models/roof/vent_mushroom.glb",
+   "size_m": {
+    "x": 0.7,
+    "y": 0.75,
+    "z": 0.7
+   },
+   "use": "small obstacle",
+   "tris": 894,
+   "bounds": [
+    [
+     -0.35,
+     0,
+     -0.35
+    ],
+    [
+     0.35,
+     0.75,
+     0.35
+    ]
+   ]
+  },
+  {
+   "name": "vent_turbine",
+   "file": "res://assets/models/roof/vent_turbine.glb",
+   "size_m": {
+    "x": 0.6,
+    "y": 0.95,
+    "z": 0.6
+   },
+   "use": "small obstacle, turbine head; node 'rotor' can be spun around Y",
+   "tris": 1450,
+   "bounds": [
+    [
+     -0.3,
+     0,
+     -0.3
+    ],
+    [
+     0.3,
+     0.89,
+     0.3
+    ]
+   ]
+  },
+  {
+   "name": "vent_pipe",
+   "file": "res://assets/models/roof/vent_pipe.glb",
+   "size_m": {
+    "x": 0.3,
+    "y": 0.9,
+    "z": 0.3
+   },
+   "use": "small pipe vent",
+   "tris": 542,
+   "bounds": [
+    [
+     -0.15,
+     0,
+     -0.15
+    ],
+    [
+     0.15,
+     0.89,
+     0.15
+    ]
+   ]
+  },
+  {
+   "name": "chimney",
+   "file": "res://assets/models/roof/chimney.glb",
+   "size_m": {
+    "x": 1.6,
+    "y": 2.6,
+    "z": 0.8
+   },
+   "use": "brick stack, wall-run stub / landmark, stand on top",
+   "top": 2.25,
+   "tris": 1644,
+   "bounds": [
+    [
+     -0.8,
+     0,
+     -0.4
+    ],
+    [
+     0.8,
+     2.58,
+     0.4
+    ]
+   ]
+  },
+  {
+   "name": "water_tank",
+   "file": "res://assets/models/roof/water_tank.glb",
+   "size_m": {
+    "x": 2.8,
+    "y": 5.6,
+    "z": 2.9
+   },
+   "use": "wooden tank on steel legs: run through below (clearance 2.2), landmark",
+   "clearance": 2.2,
+   "tris": 6054,
+   "bounds": [
+    [
+     -1.4,
+     0,
+     -1.4
+    ],
+    [
+     1.4,
+     5.63,
+     1.49
+    ]
+   ]
+  },
+  {
+   "name": "solar_row_2",
+   "file": "res://assets/models/roof/solar_row_2.glb",
+   "size_m": {
+    "x": 2.2,
+    "y": 1.18,
+    "z": 1.54
+   },
+   "use": "2 tilted modules, faces +Z; slide-proof ramp 30 deg",
+   "tris": 976,
+   "bounds": [
+    [
+     -1.1,
+     0,
+     -0.71
+    ],
+    [
+     1.1,
+     1.18,
+     0.82
+    ]
+   ]
+  },
+  {
+   "name": "solar_row_4",
+   "file": "res://assets/models/roof/solar_row_4.glb",
+   "size_m": {
+    "x": 4.4,
+    "y": 1.18,
+    "z": 1.54
+   },
+   "use": "4 tilted modules, faces +Z",
+   "tris": 1464,
+   "bounds": [
+    [
+     -2.17,
+     0,
+     -0.71
+    ],
+    [
+     2.17,
+     1.18,
+     0.82
+    ]
+   ]
+  },
+  {
+   "name": "sat_dish",
+   "file": "res://assets/models/roof/sat_dish.glb",
+   "size_m": {
+    "x": 1.1,
+    "y": 1.5,
+    "z": 1.1
+   },
+   "use": "decoration, faces +Z",
+   "tris": 896,
+   "bounds": [
+    [
+     -0.48,
+     0,
+     -0.51
+    ],
+    [
+     0.5,
+     1.49,
+     0.6
+    ]
+   ]
+  },
+  {
+   "name": "antenna_mast",
+   "file": "res://assets/models/roof/antenna_mast.glb",
+   "size_m": {
+    "x": 1.4,
+    "y": 6.0,
+    "z": 1.4
+   },
+   "use": "landmark, thin collision",
+   "tris": 2130,
+   "bounds": [
+    [
+     -0.62,
+     0,
+     -0.58
+    ],
+    [
+     0.76,
+     5.98,
+     0.78
+    ]
+   ]
+  },
+  {
+   "name": "elec_cabinet",
+   "file": "res://assets/models/roof/elec_cabinet.glb",
+   "size_m": {
+    "x": 1.2,
+    "y": 1.6,
+    "z": 0.5
+   },
+   "use": "stand against a wall / free, doors to +Z",
+   "top": 1.6,
+   "tris": 1162,
+   "bounds": [
+    [
+     -0.6,
+     0,
+     -0.28
+    ],
+    [
+     0.6,
+     1.6,
+     0.27
+    ]
+   ]
+  },
+  {
+   "name": "cable_tray_2",
+   "file": "res://assets/models/roof/cable_tray_2.glb",
+   "size_m": {
+    "x": 2.0,
+    "y": 0.25,
+    "z": 0.4
+   },
+   "use": "low step-over, along X",
+   "tris": 972,
+   "bounds": [
+    [
+     -1.0,
+     0,
+     -0.2
+    ],
+    [
+     1.0,
+     0.24,
+     0.2
+    ]
+   ]
+  },
+  {
+   "name": "cable_tray_4",
+   "file": "res://assets/models/roof/cable_tray_4.glb",
+   "size_m": {
+    "x": 4.0,
+    "y": 0.25,
+    "z": 0.4
+   },
+   "use": "low step-over, along X",
+   "tris": 1836,
+   "bounds": [
+    [
+     -2.0,
+     0,
+     -0.2
+    ],
+    [
+     2.0,
+     0.24,
+     0.2
+    ]
+   ]
+  },
+  {
+   "name": "pipe_run_2",
+   "file": "res://assets/models/roof/pipe_run_2.glb",
+   "size_m": {
+    "x": 2.0,
+    "y": 0.45,
+    "z": 0.5
+   },
+   "use": "2 insulated pipes on supports along X",
+   "tris": 1272,
+   "bounds": [
+    [
+     -1,
+     0,
+     -0.24
+    ],
+    [
+     1,
+     0.46,
+     0.24
+    ]
+   ]
+  },
+  {
+   "name": "pipe_run_4",
+   "file": "res://assets/models/roof/pipe_run_4.glb",
+   "size_m": {
+    "x": 4.0,
+    "y": 0.45,
+    "z": 0.5
+   },
+   "use": "2 insulated pipes on supports along X",
+   "tris": 1672,
+   "bounds": [
+    [
+     -2,
+     0,
+     -0.24
+    ],
+    [
+     2,
+     0.46,
+     0.24
+    ]
+   ]
+  },
+  {
+   "name": "pipe_corner",
+   "file": "res://assets/models/roof/pipe_corner.glb",
+   "size_m": {
+    "x": 0.8,
+    "y": 0.36,
+    "z": 0.8
+   },
+   "use": "joins -X end to +Z end",
+   "tris": 744,
+   "bounds": [
+    [
+     -0.41,
+     0,
+     -0.24
+    ],
+    [
+     0.24,
+     0.32,
+     0.41
+    ]
+   ]
+  },
+  {
+   "name": "pallet",
+   "file": "res://assets/models/roof/pallet.glb",
+   "size_m": {
+    "x": 1.2,
+    "y": 0.145,
+    "z": 0.8
+   },
+   "use": "flat step",
+   "tris": 880,
+   "bounds": [
+    [
+     -0.6,
+     0,
+     -0.42
+    ],
+    [
+     0.6,
+     0.14,
+     0.42
+    ]
+   ]
+  },
+  {
+   "name": "pallet_stack",
+   "file": "res://assets/models/roof/pallet_stack.glb",
+   "size_m": {
+    "x": 1.2,
+    "y": 0.725,
+    "z": 0.8
+   },
+   "use": "5 pallets, vault",
+   "top": 0.725,
+   "tris": 4400,
+   "bounds": [
+    [
+     -0.62,
+     0,
+     -0.44
+    ],
+    [
+     0.62,
+     0.72,
+     0.44
+    ]
+   ]
+  },
+  {
+   "name": "pallet_bricks",
+   "file": "res://assets/models/roof/pallet_bricks.glb",
+   "size_m": {
+    "x": 1.2,
+    "y": 1.0,
+    "z": 0.8
+   },
+   "use": "bricks on pallet, vault / step",
+   "top": 1.0,
+   "tris": 4564,
+   "bounds": [
+    [
+     -0.6,
+     0,
+     -0.42
+    ],
+    [
+     0.6,
+     1.0,
+     0.42
+    ]
+   ]
+  },
+  {
+   "name": "crate_s",
+   "file": "res://assets/models/roof/crate_s.glb",
+   "size_m": {
+    "x": 0.6,
+    "y": 0.6,
+    "z": 0.6
+   },
+   "use": "step",
+   "top": 0.6,
+   "tris": 1248,
+   "bounds": [
+    [
+     -0.3,
+     0,
+     -0.3
+    ],
+    [
+     0.3,
+     0.6,
+     0.3
+    ]
+   ]
+  },
+  {
+   "name": "crate_l",
+   "file": "res://assets/models/roof/crate_l.glb",
+   "size_m": {
+    "x": 1.0,
+    "y": 1.0,
+    "z": 1.0
+   },
+   "use": "vault / stand",
+   "top": 1.0,
+   "tris": 1636,
+   "bounds": [
+    [
+     -0.5,
+     0,
+     -0.5
+    ],
+    [
+     0.5,
+     1,
+     0.5
+    ]
+   ]
+  },
+  {
+   "name": "material_stack",
+   "file": "res://assets/models/roof/material_stack.glb",
+   "size_m": {
+    "x": 2.4,
+    "y": 0.77,
+    "z": 1.15
+   },
+   "use": "timber, boards and cement bags, vault / step",
+   "top": 0.76,
+   "tris": 3252,
+   "bounds": [
+    [
+     -1.21,
+     0,
+     -0.56
+    ],
+    [
+     1.19,
+     0.77,
+     0.59
+    ]
+   ]
+  },
+  {
+   "name": "scaffold_bar",
+   "file": "res://assets/models/roof/scaffold_bar.glb",
+   "size_m": {
+    "x": 3.4,
+    "y": 3.0,
+    "z": 1.2
+   },
+   "use": "SWING BAR: free bar 3.0 m between post axes (x +-1.5) at y=2.7, swing direction Z; collision posts only (same geometry as swing_bar.glb)",
+   "bar_height": 2.7,
+   "tris": 2564,
+   "bounds": [
+    [
+     -1.7,
+     0,
+     -0.62
+    ],
+    [
+     1.7,
+     3.01,
+     0.62
+    ]
+   ]
+  },
+  {
+   "name": "scaffold_tower",
+   "file": "res://assets/models/roof/scaffold_tower.glb",
+   "size_m": {
+    "x": 2.6,
+    "y": 5.1,
+    "z": 1.0
+   },
+   "use": "platforms at y=2.0 and y=4.0 (2.4 x 0.8 m), guard rail on top; multi level use",
+   "platforms": [
+    2.0,
+    4.0
+   ],
+   "tris": 3336,
+   "bounds": [
+    [
+     -1.27,
+     0,
+     -0.52
+    ],
+    [
+     1.27,
+     5.07,
+     0.52
+    ]
+   ]
+  },
+  {
+   "name": "railing_2",
+   "file": "res://assets/models/roof/railing_2.glb",
+   "size_m": {
+    "x": 2.0,
+    "y": 1.1,
+    "z": 0.06
+   },
+   "use": "parapet railing, along X, butt-joins",
+   "tris": 432,
+   "bounds": [
+    [
+     -1,
+     0,
+     -0.06
+    ],
+    [
+     1,
+     1.1,
+     0.06
+    ]
+   ]
+  },
+  {
+   "name": "railing_1",
+   "file": "res://assets/models/roof/railing_1.glb",
+   "size_m": {
+    "x": 1.0,
+    "y": 1.1,
+    "z": 0.06
+   },
+   "use": "parapet railing, along X",
+   "tris": 336,
+   "bounds": [
+    [
+     -0.5,
+     0,
+     -0.06
+    ],
+    [
+     0.5,
+     1.1,
+     0.06
+    ]
+   ]
+  },
+  {
+   "name": "railing_corner",
+   "file": "res://assets/models/roof/railing_corner.glb",
+   "size_m": {
+    "x": 0.5,
+    "y": 1.1,
+    "z": 0.5
+   },
+   "use": "joins -X side to +Z side; corner post at origin, legs 0.5 m",
+   "tris": 684,
+   "bounds": [
+    [
+     -0.5,
+     0,
+     -0.06
+    ],
+    [
+     0.06,
+     1.1,
+     0.5
+    ]
+   ]
+  },
+  {
+   "name": "railing_gate",
+   "file": "res://assets/models/roof/railing_gate.glb",
+   "size_m": {
+    "x": 1.0,
+    "y": 1.1,
+    "z": 0.06
+   },
+   "use": "gate in a railing line",
+   "tris": 790,
+   "bounds": [
+    [
+     -0.5,
+     0,
+     -0.06
+    ],
+    [
+     0.5,
+     1.1,
+     0.07
+    ]
+   ]
+  },
+  {
+   "name": "ladder_3",
+   "file": "res://assets/models/roof/ladder_3.glb",
+   "size_m": {
+    "x": 0.5,
+    "y": 4.1,
+    "z": 0.3
+   },
+   "use": "for a 3 m wall: wall plane at z=-0.20, climb side +Z, grab rails 1.1 m above the edge",
+   "climb": 3.0,
+   "tris": 1460,
+   "bounds": [
+    [
+     -0.34,
+     0,
+     -0.47
+    ],
+    [
+     0.34,
+     4.12,
+     0.03
+    ]
+   ]
+  },
+  {
+   "name": "ladder_4",
+   "file": "res://assets/models/roof/ladder_4.glb",
+   "size_m": {
+    "x": 0.5,
+    "y": 5.1,
+    "z": 0.3
+   },
+   "use": "for a 4 m wall",
+   "climb": 4.0,
+   "tris": 1760,
+   "bounds": [
+    [
+     -0.34,
+     0,
+     -0.47
+    ],
+    [
+     0.34,
+     5.12,
+     0.03
+    ]
+   ]
+  },
+  {
+   "name": "ladder_6",
+   "file": "res://assets/models/roof/ladder_6.glb",
+   "size_m": {
+    "x": 0.5,
+    "y": 7.1,
+    "z": 0.3
+   },
+   "use": "for a 6 m wall",
+   "climb": 6.0,
+   "tris": 2204,
+   "bounds": [
+    [
+     -0.34,
+     0,
+     -0.47
+    ],
+    [
+     0.34,
+     7.12,
+     0.03
+    ]
+   ]
+  },
+  {
+   "name": "roof_door",
+   "file": "res://assets/models/roof/roof_door.glb",
+   "size_m": {
+    "x": 1.16,
+    "y": 2.2,
+    "z": 0.16
+   },
+   "use": "steel door with frame and lamp to mount on your own wall: wall plane z=-0.08",
+   "tris": 630,
+   "bounds": [
+    [
+     -0.58,
+     0,
+     -0.08
+    ],
+    [
+     0.58,
+     2.15,
+     0.13
+    ]
+   ]
+  },
+  {
+   "name": "door_house",
+   "file": "res://assets/models/roof/door_house.glb",
+   "size_m": {
+    "x": 2.8,
+    "y": 2.7,
+    "z": 2.4
+   },
+   "use": "roof access house with door to +Z, flat top is a platform",
+   "top": 2.7,
+   "tris": 2414,
+   "bounds": [
+    [
+     -1.51,
+     0,
+     -1.2
+    ],
+    [
+     1.55,
+     2.72,
+     1.46
+    ]
+   ]
+  },
+  {
+   "name": "skylight_dome",
+   "file": "res://assets/models/roof/skylight_dome.glb",
+   "size_m": {
+    "x": 1.4,
+    "y": 0.75,
+    "z": 1.4
+   },
+   "use": "acrylic dome on kerb, obstacle",
+   "tris": 928,
+   "bounds": [
+    [
+     -0.7,
+     0,
+     -0.7
+    ],
+    [
+     0.7,
+     0.74,
+     0.7
+    ]
+   ]
+  },
+  {
+   "name": "garden_box",
+   "file": "res://assets/models/roof/garden_box.glb",
+   "size_m": {
+    "x": 2.0,
+    "y": 1.15,
+    "z": 0.7
+   },
+   "use": "raised bed with plants (box 0.55 high), vault",
+   "top": 0.55,
+   "tris": 2052,
+   "bounds": [
+    [
+     -1.1,
+     0,
+     -0.38
+    ],
+    [
+     1.02,
+     1.12,
+     0.38
+    ]
+   ]
+  },
+  {
+   "name": "planter",
+   "file": "res://assets/models/roof/planter.glb",
+   "size_m": {
+    "x": 0.6,
+    "y": 1.5,
+    "z": 0.6
+   },
+   "use": "square tub with shrub",
+   "tris": 184,
+   "bounds": [
+    [
+     -0.35,
+     0,
+     -0.39
+    ],
+    [
+     0.36,
+     1.44,
+     0.36
+    ]
+   ]
+  },
+  {
+   "name": "deck_bench",
+   "file": "res://assets/models/roof/deck_bench.glb",
+   "size_m": {
+    "x": 2.4,
+    "y": 0.45,
+    "z": 0.9
+   },
+   "use": "flat wooden deck bench, step",
+   "top": 0.45,
+   "tris": 1676,
+   "bounds": [
+    [
+     -1.2,
+     0,
+     -0.45
+    ],
+    [
+     1.2,
+     0.45,
+     0.45
+    ]
+   ]
+  },
+  {
+   "name": "bench_back",
+   "file": "res://assets/models/roof/bench_back.glb",
+   "size_m": {
+    "x": 1.8,
+    "y": 0.85,
+    "z": 0.6
+   },
+   "use": "wooden bench with back rest, sits to +Z",
+   "top": 0.45,
+   "tris": 660,
+   "bounds": [
+    [
+     -0.9,
+     -0.0,
+     -0.29
+    ],
+    [
+     0.9,
+     0.85,
+     0.29
+    ]
+   ]
+  },
+  {
+   "name": "table",
+   "file": "res://assets/models/roof/table.glb",
+   "size_m": {
+    "x": 1.4,
+    "y": 0.75,
+    "z": 0.8
+   },
+   "use": "wooden terrace table, slide across",
+   "top": 0.75,
+   "tris": 950,
+   "bounds": [
+    [
+     -0.7,
+     0,
+     -0.4
+    ],
+    [
+     0.7,
+     1.04,
+     0.4
+    ]
+   ]
+  },
+  {
+   "name": "chair",
+   "file": "res://assets/models/roof/chair.glb",
+   "size_m": {
+    "x": 0.45,
+    "y": 0.82,
+    "z": 0.5
+   },
+   "use": "folding chair, open, faces +Z",
+   "tris": 556,
+   "bounds": [
+    [
+     -0.22,
+     0.0,
+     -0.24
+    ],
+    [
+     0.22,
+     0.83,
+     0.24
+    ]
+   ]
+  },
+  {
+   "name": "chair_folded",
+   "file": "res://assets/models/roof/chair_folded.glb",
+   "size_m": {
+    "x": 0.45,
+    "y": 0.95,
+    "z": 0.18
+   },
+   "use": "folding chair leaning against a wall at z=-0.09",
+   "tris": 484,
+   "bounds": [
+    [
+     -0.22,
+     0.01,
+     -0.06
+    ],
+    [
+     0.22,
+     0.94,
+     0.05
+    ]
+   ]
+  },
+  {
+   "name": "light_pole",
+   "file": "res://assets/models/roof/light_pole.glb",
+   "size_m": {
+    "x": 0.4,
+    "y": 2.8,
+    "z": 0.4
+   },
+   "use": "pole in a concrete tub for string lights, hook at y=2.7",
+   "tris": 502,
+   "bounds": [
+    [
+     -0.2,
+     -0.0,
+     -0.2
+    ],
+    [
+     0.2,
+     2.8,
+     0.21
+    ]
+   ]
+  },
+  {
+   "name": "string_lights_4",
+   "file": "res://assets/models/roof/string_lights_4.glb",
+   "size_m": {
+    "x": 4.0,
+    "y": 0.5,
+    "z": 0.1
+   },
+   "use": "bulb string between x=-2 and x=+2; origin = hook height (hangs down 0.45), mount at y=2.7 (no collision)",
+   "tris": 1256,
+   "bounds": [
+    [
+     -2.0,
+     -0.44,
+     -0.03
+    ],
+    [
+     2.0,
+     0.0,
+     0.03
+    ]
+   ]
+  },
+  {
+   "name": "ac_condenser",
+   "file": "res://assets/models/roof/ac_condenser.glb",
+   "size_m": {
+    "x": 0.85,
+    "y": 0.75,
+    "z": 0.4
+   },
+   "use": "wall unit on brackets: wall plane z=-0.20, origin = lower end of brackets; small ledge",
+   "top": 0.75,
+   "tris": 1326,
+   "bounds": [
+    [
+     -0.41,
+     0,
+     -0.2
+    ],
+    [
+     0.49,
+     0.73,
+     0.22
+    ]
+   ]
+  },
+  {
+   "name": "billboard",
+   "file": "res://assets/models/roof/billboard.glb",
+   "size_m": {
+    "x": 6.0,
+    "y": 5.0,
+    "z": 1.6
+   },
+   "use": "abstract picture to +Z, truss frame behind; lower edge at y=1.5 (run through below), top edge 5.0 with catwalk in front at y=1.35",
+   "clearance": 1.3,
+   "tris": 2942,
+   "bounds": [
+    [
+     -3,
+     0,
+     -0.85
+    ],
+    [
+     3,
+     5,
+     1.15
+    ]
+   ]
+  },
+  {
+   "name": "tarp_pile",
+   "file": "res://assets/models/roof/tarp_pile.glb",
+   "size_m": {
+    "x": 1.8,
+    "y": 0.95,
+    "z": 1.4
+   },
+   "use": "tarpaulin-covered pile, vault",
+   "top": 0.88,
+   "tris": 5084,
+   "bounds": [
+    [
+     -0.95,
+     0.0,
+     -0.72
+    ],
+    [
+     0.97,
+     0.92,
+     0.82
+    ]
+   ]
+  },
+  {
+   "name": "bucket",
+   "file": "res://assets/models/roof/bucket.glb",
+   "size_m": {
+    "x": 0.32,
+    "y": 0.34,
+    "z": 0.32
+   },
+   "use": "decoration",
+   "tris": 924,
+   "bounds": [
+    [
+     -0.16,
+     0,
+     -0.15
+    ],
+    [
+     0.16,
+     0.31,
+     0.15
+    ]
+   ]
+  },
+  {
+   "name": "paint_cans",
+   "file": "res://assets/models/roof/paint_cans.glb",
+   "size_m": {
+    "x": 0.7,
+    "y": 0.4,
+    "z": 0.5
+   },
+   "use": "group of cans with roller tray",
+   "tris": 2472,
+   "bounds": [
+    [
+     -0.3,
+     -0.0,
+     -0.23
+    ],
+    [
+     0.58,
+     0.4,
+     0.26
+    ]
+   ]
+  },
+  {
+   "name": "sandbags",
+   "file": "res://assets/models/roof/sandbags.glb",
+   "size_m": {
+    "x": 1.6,
+    "y": 0.55,
+    "z": 0.55
+   },
+   "use": "low barrier, hurdle",
+   "top": 0.55,
+   "tris": 3776,
+   "bounds": [
+    [
+     -0.83,
+     -0.02,
+     -0.31
+    ],
+    [
+     0.9,
+     0.55,
+     0.3
+    ]
+   ]
+  },
+  {
+   "name": "barrier",
+   "file": "res://assets/models/roof/barrier.glb",
+   "size_m": {
+    "x": 1.5,
+    "y": 1.0,
+    "z": 0.5
+   },
+   "use": "red/white warning barrier, hurdle",
+   "top": 1.0,
+   "tris": 456,
+   "bounds": [
+    [
+     -0.78,
+     0,
+     -0.25
+    ],
+    [
+     0.75,
+     1.08,
+     0.25
+    ]
+   ]
+  },
+  {
+   "name": "bmu_crane",
+   "file": "res://assets/models/roof/bmu_crane.glb",
+   "size_m": {
+    "x": 3.0,
+    "y": 5.2,
+    "z": 9.0
+   },
+   "use": "window-cleaning crane: carriage on rails, mast, jib reaching 6 m to +Z; origin = carriage centre; landmark. Carriage top 1.3 and counterweight are standable, the jib (top y=4.6, 0.5 m wide) is a balance beam",
+   "top": 1.3,
+   "jib_top": 4.6,
+   "jib_reach_z": 7.0,
+   "tris": 5962,
+   "bounds": [
+    [
+     -1.5,
+     0.05,
+     -2.02
+    ],
+    [
+     1.5,
+     5.16,
+     7.06
+    ]
+   ]
+  },
+  {
+   "name": "bmu_gondola",
+   "file": "res://assets/models/roof/bmu_gondola.glb",
+   "size_m": {
+    "x": 3.0,
+    "y": 2.2,
+    "z": 0.8
+   },
+   "use": "gondola cradle, floor at y=0.15, rails 1.1 m, ropes 2.2 m up; hang it over the facade under the jib",
+   "floor": 0.15,
+   "tris": 2322,
+   "bounds": [
+    [
+     -1.5,
+     0.11,
+     -0.5
+    ],
+    [
+     1.5,
+     2.2,
+     0.39
+    ]
+   ]
+  },
+  {
+   "name": "bmu_rail_4",
+   "file": "res://assets/models/roof/bmu_rail_4.glb",
+   "size_m": {
+    "x": 4.0,
+    "y": 0.2,
+    "z": 1.6
+   },
+   "use": "twin rail for the crane, along X, low step-over",
+   "tris": 1216,
+   "bounds": [
+    [
+     -2,
+     0,
+     -0.8
+    ],
+    [
+     2,
+     0.19,
+     0.8
+    ]
+   ]
+  },
+  {
+   "name": "chiller",
+   "file": "res://assets/models/roof/chiller.glb",
+   "size_m": {
+    "x": 4.0,
+    "y": 2.4,
+    "z": 2.2
+   },
+   "use": "large roof chiller: V-coils, 2 x 3 fans on top, flat walkable top",
+   "top": 2.4,
+   "tris": 6102,
+   "bounds": [
+    [
+     -2,
+     0,
+     -1.32
+    ],
+    [
+     2,
+     2.4,
+     1.1
+    ]
+   ]
+  },
+  {
+   "name": "cooling_tower",
+   "file": "res://assets/models/roof/cooling_tower.glb",
+   "size_m": {
+    "x": 3.0,
+    "y": 3.6,
+    "z": 3.0
+   },
+   "use": "large cooling tower with fan stack, louvred sides; standable deck at 3.0",
+   "top": 3.0,
+   "tris": 5828,
+   "bounds": [
+    [
+     -1.58,
+     0,
+     -1.53
+    ],
+    [
+     1.84,
+     3.58,
+     1.53
+    ]
+   ]
+  },
+  {
+   "name": "louvre_screen_2",
+   "file": "res://assets/models/roof/louvre_screen_2.glb",
+   "size_m": {
+    "x": 2.0,
+    "y": 2.5,
+    "z": 0.25
+   },
+   "use": "plant screen of horizontal blades on posts, along X, butt-joins; wall-run surface",
+   "top": 2.5,
+   "tris": 1132,
+   "bounds": [
+    [
+     -1,
+     0,
+     -0.13
+    ],
+    [
+     1,
+     2.5,
+     0.11
+    ]
+   ]
+  },
+  {
+   "name": "louvre_screen_corner",
+   "file": "res://assets/models/roof/louvre_screen_corner.glb",
+   "size_m": {
+    "x": 0.25,
+    "y": 2.5,
+    "z": 0.25
+   },
+   "use": "corner post for the screens",
+   "tris": 104,
+   "bounds": [
+    [
+     -0.13,
+     0,
+     -0.13
+    ],
+    [
+     0.13,
+     2.51,
+     0.13
+    ]
+   ]
+  },
+  {
+   "name": "stairs_150",
+   "file": "res://assets/models/roof/stairs_150.glb",
+   "size_m": {
+    "x": 1.2,
+    "y": 2.6,
+    "z": 2.6
+   },
+   "use": "steel service stair, rise 1.5 m, climbs towards -Z, upper landing edge at z=-1.3, handrails; collision = ramp",
+   "rise": 1.5,
+   "tris": 2104,
+   "bounds": [
+    [
+     -0.57,
+     0,
+     -1.3
+    ],
+    [
+     0.57,
+     2.55,
+     1.08
+    ]
+   ]
+  },
+  {
+   "name": "stairs_300",
+   "file": "res://assets/models/roof/stairs_300.glb",
+   "size_m": {
+    "x": 1.2,
+    "y": 4.1,
+    "z": 4.9
+   },
+   "use": "steel service stair, rise 3.0 m, climbs towards -Z, upper edge at z=-2.45, handrails; collision = ramp",
+   "rise": 3.0,
+   "tris": 3064,
+   "bounds": [
+    [
+     -0.61,
+     0,
+     -2.45
+    ],
+    [
+     0.61,
+     4.05,
+     2.09
+    ]
+   ]
+  },
+  {
+   "name": "balustrade_2",
+   "file": "res://assets/models/roof/balustrade_2.glb",
+   "size_m": {
+    "x": 2.0,
+    "y": 1.1,
+    "z": 0.12
+   },
+   "use": "glass balustrade in a base shoe with steel cap rail, along X, butt-joins",
+   "top": 1.1,
+   "tris": 268,
+   "bounds": [
+    [
+     -1,
+     0,
+     -0.06
+    ],
+    [
+     1,
+     1.1,
+     0.06
+    ]
+   ]
+  },
+  {
+   "name": "balustrade_1",
+   "file": "res://assets/models/roof/balustrade_1.glb",
+   "size_m": {
+    "x": 1.0,
+    "y": 1.1,
+    "z": 0.12
+   },
+   "use": "glass balustrade, 1 m",
+   "top": 1.1,
+   "tris": 184,
+   "bounds": [
+    [
+     -0.5,
+     0,
+     -0.06
+    ],
+    [
+     0.5,
+     1.1,
+     0.06
+    ]
+   ]
+  },
+  {
+   "name": "balustrade_corner",
+   "file": "res://assets/models/roof/balustrade_corner.glb",
+   "size_m": {
+    "x": 0.12,
+    "y": 1.1,
+    "z": 0.12
+   },
+   "use": "corner piece",
+   "tris": 192,
+   "bounds": [
+    [
+     -0.06,
+     0,
+     -0.06
+    ],
+    [
+     0.06,
+     1.1,
+     0.06
+    ]
+   ]
+  },
+  {
+   "name": "helipad_light",
+   "file": "res://assets/models/roof/helipad_light.glb",
+   "size_m": {
+    "x": 0.3,
+    "y": 0.25,
+    "z": 0.3
+   },
+   "use": "green perimeter light, place every 3 m round the pad (no collision)",
+   "tris": 490,
+   "bounds": [
+    [
+     -0.15,
+     0,
+     -0.15
+    ],
+    [
+     0.35,
+     0.23,
+     0.15
+    ]
+   ]
+  },
+  {
+   "name": "helipad_flood",
+   "file": "res://assets/models/roof/helipad_flood.glb",
+   "size_m": {
+    "x": 0.5,
+    "y": 0.4,
+    "z": 0.35
+   },
+   "use": "low flood light, faces +Z",
+   "tris": 272,
+   "bounds": [
+    [
+     -0.22,
+     0,
+     -0.18
+    ],
+    [
+     0.22,
+     0.37,
+     0.17
+    ]
+   ]
+  },
+  {
+   "name": "windsock",
+   "file": "res://assets/models/roof/windsock.glb",
+   "size_m": {
+    "x": 1.6,
+    "y": 4.2,
+    "z": 0.6
+   },
+   "use": "wind sock on a pole, sock points to +X",
+   "tris": 884,
+   "bounds": [
+    [
+     -0.22,
+     0,
+     -0.23
+    ],
+    [
+     1.38,
+     4.21,
+     0.23
+    ]
+   ]
+  },
+  {
+   "name": "aviation_light",
+   "file": "res://assets/models/roof/aviation_light.glb",
+   "size_m": {
+    "x": 0.35,
+    "y": 0.6,
+    "z": 0.35
+   },
+   "use": "red obstruction light; node 'glow' can blink",
+   "tris": 1042,
+   "bounds": [
+    [
+     -0.12,
+     0,
+     -0.2
+    ],
+    [
+     0.21,
+     0.6,
+     0.12
+    ]
+   ]
+  },
+  {
+   "name": "antenna_cluster",
+   "file": "res://assets/models/roof/antenna_cluster.glb",
+   "size_m": {
+    "x": 2.0,
+    "y": 4.5,
+    "z": 2.0
+   },
+   "use": "mobile-radio frame: 6 panel antennas, dishes, cable tray, ballast blocks",
+   "tris": 2608,
+   "bounds": [
+    [
+     -1.01,
+     0,
+     -1
+    ],
+    [
+     1.01,
+     4.65,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "sofa",
+   "file": "res://assets/models/roof/sofa.glb",
+   "size_m": {
+    "x": 2.1,
+    "y": 0.9,
+    "z": 0.9
+   },
+   "use": "worn two-seat sofa, sits to +Z, vault over the back",
+   "top": 0.44,
+   "tris": 10112,
+   "bounds": [
+    [
+     -1.06,
+     0,
+     -0.45
+    ],
+    [
+     1.07,
+     0.9,
+     0.46
+    ]
+   ]
+  },
+  {
+   "name": "boombox",
+   "file": "res://assets/models/roof/boombox.glb",
+   "size_m": {
+    "x": 0.68,
+    "y": 0.37,
+    "z": 0.18
+   },
+   "use": "radio cassette player, front +Z; aerial up to 0.72; sound source",
+   "tris": 1586,
+   "bounds": [
+    [
+     -0.35,
+     0,
+     -0.08
+    ],
+    [
+     0.52,
+     0.72,
+     0.09
+    ]
+   ]
+  },
+  {
+   "name": "oil_drum",
+   "file": "res://assets/models/roof/oil_drum.glb",
+   "size_m": {
+    "x": 0.6,
+    "y": 0.88,
+    "z": 0.6
+   },
+   "use": "closed 200 l drum, step",
+   "top": 0.88,
+   "tris": 1528,
+   "bounds": [
+    [
+     -0.3,
+     0,
+     -0.3
+    ],
+    [
+     0.3,
+     0.88,
+     0.3
+    ]
+   ]
+  },
+  {
+   "name": "oil_drum_fire",
+   "file": "res://assets/models/roof/oil_drum_fire.glb",
+   "size_m": {
+    "x": 0.6,
+    "y": 0.88,
+    "z": 0.6
+   },
+   "use": "open fire barrel with charred wood; put flames / light at y=0.9",
+   "top": 0.88,
+   "tris": 2724,
+   "bounds": [
+    [
+     -0.3,
+     0,
+     -0.3
+    ],
+    [
+     0.3,
+     0.88,
+     0.3
+    ]
+   ]
+  },
+  {
+   "name": "spray_cans",
+   "file": "res://assets/models/roof/spray_cans.glb",
+   "size_m": {
+    "x": 0.48,
+    "y": 0.21,
+    "z": 0.28
+   },
+   "use": "group of spray cans, two lying, loose caps (no collision)",
+   "tris": 3972,
+   "bounds": [
+    [
+     -0.2,
+     0,
+     -0.1
+    ],
+    [
+     0.28,
+     0.21,
+     0.17
+    ]
+   ]
+  },
+  {
+   "name": "spray_can",
+   "file": "res://assets/models/roof/spray_can.glb",
+   "size_m": {
+    "x": 0.07,
+    "y": 0.21,
+    "z": 0.07
+   },
+   "use": "single can (no collision), pick-up / throwable",
+   "tris": 678,
+   "bounds": [
+    [
+     -0.03,
+     0,
+     -0.03
+    ],
+    [
+     0.03,
+     0.21,
+     0.03
+    ]
+   ]
+  },
+  {
+   "name": "sneakers_cable",
+   "file": "res://assets/models/roof/sneakers_cable.glb",
+   "size_m": {
+    "x": 6.1,
+    "y": 1.1,
+    "z": 0.2
+   },
+   "use": "pair of canvas shoes on a 6 m cable along X; origin = height of both cable ends, hangs down 1.1 (no collision)",
+   "tris": 3472,
+   "bounds": [
+    [
+     -3.04,
+     -1.08,
+     -0.09
+    ],
+    [
+     3.04,
+     0.02,
+     0.08
+    ]
+   ]
+  },
+  {
+   "name": "fence_panel",
+   "file": "res://assets/models/roof/fence_panel.glb",
+   "size_m": {
+    "x": 2.4,
+    "y": 2.05,
+    "z": 0.15
+   },
+   "use": "chain-link fence, along X, butt-joins; climb / wall-run surface",
+   "top": 2.05,
+   "tris": 2740,
+   "bounds": [
+    [
+     -1.25,
+     0,
+     -0.08
+    ],
+    [
+     1.25,
+     2.07,
+     0.08
+    ]
+   ]
+  },
+  {
+   "name": "fence_hole",
+   "file": "res://assets/models/roof/fence_hole.glb",
+   "size_m": {
+    "x": 2.4,
+    "y": 2.05,
+    "z": 0.3
+   },
+   "use": "fence panel with a cut hole 1.0 m wide, 1.1 m high: crawl or slide through",
+   "top": 2.05,
+   "clearance": 1.1,
+   "tris": 1710,
+   "bounds": [
+    [
+     -1.25,
+     0,
+     -0.08
+    ],
+    [
+     1.25,
+     2.07,
+     0.19
+    ]
+   ]
+  },
+  {
+   "name": "fence_corner",
+   "file": "res://assets/models/roof/fence_corner.glb",
+   "size_m": {
+    "x": 1.2,
+    "y": 2.05,
+    "z": 1.2
+   },
+   "use": "corner post at the origin, legs 1.2 m to -X and +Z",
+   "top": 2.05,
+   "tris": 1142,
+   "bounds": [
+    [
+     -1.2,
+     0,
+     -0.08
+    ],
+    [
+     0.08,
+     2.07,
+     1.2
+    ]
+   ]
+  },
+  {
+   "name": "skate_rail",
+   "file": "res://assets/models/roof/skate_rail.glb",
+   "size_m": {
+    "x": 3.0,
+    "y": 0.45,
+    "z": 0.5
+   },
+   "use": "square grind rail along X, balance line",
+   "top": 0.45,
+   "tris": 604,
+   "bounds": [
+    [
+     -1.51,
+     0,
+     -0.25
+    ],
+    [
+     1.51,
+     0.45,
+     0.25
+    ]
+   ]
+  },
+  {
+   "name": "skate_ledge",
+   "file": "res://assets/models/roof/skate_ledge.glb",
+   "size_m": {
+    "x": 2.4,
+    "y": 0.42,
+    "z": 0.61
+   },
+   "use": "grind box with steel edges along X",
+   "top": 0.42,
+   "tris": 1304,
+   "bounds": [
+    [
+     -1.21,
+     0,
+     -0.31
+    ],
+    [
+     1.21,
+     0.42,
+     0.31
+    ]
+   ]
+  },
+  {
+   "name": "quarter_pipe",
+   "file": "res://assets/models/roof/quarter_pipe.glb",
+   "size_m": {
+    "x": 2.4,
+    "y": 1.01,
+    "z": 2.26
+   },
+   "use": "small quarter pipe, radius 1.7; ride up towards -Z, deck 0.5 m at the back; convex collision pieces follow the curve",
+   "top": 1.01,
+   "tris": 2616,
+   "bounds": [
+    [
+     -1.21,
+     0,
+     -1.02
+    ],
+    [
+     1.21,
+     1.03,
+     1.24
+    ]
+   ]
+  },
+  {
+   "name": "mattress",
+   "file": "res://assets/models/roof/mattress.glb",
+   "size_m": {
+    "x": 1.9,
+    "y": 0.27,
+    "z": 0.9
+   },
+   "use": "old mattress along X, one corner lifted; soft landing spot",
+   "top": 0.15,
+   "tris": 5662,
+   "bounds": [
+    [
+     -0.96,
+     0.0,
+     -0.47
+    ],
+    [
+     0.96,
+     0.27,
+     0.47
+    ]
+   ]
+  },
+  {
+   "name": "tyre_stack",
+   "file": "res://assets/models/roof/tyre_stack.glb",
+   "size_m": {
+    "x": 0.7,
+    "y": 0.87,
+    "z": 0.7
+   },
+   "use": "four tyres, vault / step",
+   "top": 0.85,
+   "tris": 6400,
+   "bounds": [
+    [
+     -0.34,
+     -0.0,
+     -0.36
+    ],
+    [
+     0.36,
+     0.87,
+     0.34
+    ]
+   ]
+  },
+  {
+   "name": "tyre",
+   "file": "res://assets/models/roof/tyre.glb",
+   "size_m": {
+    "x": 0.66,
+    "y": 0.22,
+    "z": 0.66
+   },
+   "use": "single tyre, flat",
+   "top": 0.215,
+   "tris": 1600,
+   "bounds": [
+    [
+     -0.33,
+     0.0,
+     -0.33
+    ],
+    [
+     0.33,
+     0.22,
+     0.33
+    ]
+   ]
+  },
+  {
+   "name": "beer_crate",
+   "file": "res://assets/models/roof/beer_crate.glb",
+   "size_m": {
+    "x": 0.41,
+    "y": 0.27,
+    "z": 0.31
+   },
+   "use": "bottle crate, half full, no brand",
+   "top": 0.27,
+   "tris": 4592,
+   "bounds": [
+    [
+     -0.2,
+     0,
+     -0.15
+    ],
+    [
+     0.2,
+     0.27,
+     0.15
+    ]
+   ]
+  },
+  {
+   "name": "beer_crates",
+   "file": "res://assets/models/roof/beer_crates.glb",
+   "size_m": {
+    "x": 0.89,
+    "y": 0.54,
+    "z": 0.48
+   },
+   "use": "two stacked crates, one upside down as a seat, loose bottles, no brand",
+   "top": 0.54,
+   "tris": 11168,
+   "bounds": [
+    [
+     -0.43,
+     -0.0,
+     -0.18
+    ],
+    [
+     0.46,
+     0.54,
+     0.3
+    ]
+   ]
+  },
+  {
+   "name": "skyline",
+   "file": "res://assets/models/roof/skyline.glb",
+   "size_m": {
+    "x": 10000,
+    "y": 277,
+    "z": 10000
+   },
+   "use": "city: detailed blocks 75-1550 m from the origin, low outskirts to 3.4 km, ground disc to 5 km; y=0 = STREET, put it at y = -(roof height) with the centre of your podium at the origin; the centre block x +-67.5, z +-47 is free; no collision. Camera far must be >= 4000, otherwise it is cut. Use together with street.glb and INSTEAD of tw_city.glb",
+   "tris_note": "25 parts for culling",
+   "tris": 131267,
+   "bounds": [
+    [
+     -5000,
+     -0.25,
+     -5000
+    ],
+    [
+     5000,
+     277.3,
+     5000
+    ]
+   ]
+  },
+  {
+   "name": "street",
+   "file": "res://assets/models/roof/street.glb",
+   "size_m": {
+    "x": 703,
+    "y": 12,
+    "z": 662
+   },
+   "use": "street level for the same origin and block grid as skyline: roads with markings, pavements, two parks, cars, buses, trees, lamps, people; centre block is paved; no collision",
+   "tris": 87868,
+   "bounds": [
+    [
+     -350.92,
+     0,
+     -331.11
+    ],
+    [
+     351.38,
+     12.03,
+     330.7
+    ]
+   ]
+  }
+ ]
+}
