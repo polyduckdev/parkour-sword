@@ -1,0 +1,23 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+path.s3tc="res://.godot/imported/court.png-9aad796e261b4462d7875ca4139c865a.s3tc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/textures/graffiti/court.png"
+dest_files=["res://.godot/imported/court.png-9aad796e261b4462d7875ca4139c865a.s3tc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/normal_map=2
+mipmaps/generate=true
+detect_3d/compress_to=0
+roughness/mode=1

@@ -1,0 +1,731 @@
+{
+"mirror": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/%s/%s.wav",
+"files": {
+"14186": {
+"split": "dev",
+"title": "38.wav",
+"author": "adcbicycle",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"50724": {
+"split": "dev",
+"title": "Footsteps Metallic Muffled Louder.wav",
+"author": "RutgerMuller",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"59992": {
+"split": "dev",
+"title": "Swosh Sword Swing",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"59994": {
+"split": "dev",
+"title": "swosh-07.flac",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"59995": {
+"split": "dev",
+"title": "swosh-08.flac - \"stick cutting air\"",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60001": {
+"split": "dev",
+"title": "Air Cutting 14",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60002": {
+"split": "dev",
+"title": "Swoosh 15 Windy",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60003": {
+"split": "dev",
+"title": "Loud Swosh 16",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60004": {
+"split": "dev",
+"title": "Fast Sword Swing Sound",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60005": {
+"split": "dev",
+"title": "Sharp Swosh 18",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60007": {
+"split": "dev",
+"title": "Swipe Whoosh",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60009": {
+"split": "dev",
+"title": "swosh-22.flac",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60011": {
+"split": "dev",
+"title": "whoosh 24",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60013": {
+"split": "dev",
+"title": "Clean Whoosh Sound",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60016": {
+"split": "dev",
+"title": "windy movement 29",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60017": {
+"split": "dev",
+"title": "swosh-30.flac",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60022": {
+"split": "dev",
+"title": "swosh-35.flac",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60023": {
+"split": "dev",
+"title": "swosh windy 36.flac",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60024": {
+"split": "dev",
+"title": "swosh swinging sword 37.flac",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60027": {
+"split": "dev",
+"title": "Slow Swosh 40",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60029": {
+"split": "dev",
+"title": "swosh-42.flac",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"60030": {
+"split": "dev",
+"title": "Swosh / Whoosh / Air Cut",
+"author": "qubodup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"75536": {
+"split": "dev",
+"title": "swish Bamboo pole w insect net 04.wav",
+"author": "ra_gun",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"75540": {
+"split": "dev",
+"title": "swish Bamboo pole w insect net 08.wav",
+"author": "ra_gun",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"75541": {
+"split": "dev",
+"title": "swish Bamboo pole w insect net 09.wav",
+"author": "ra_gun",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"75543": {
+"split": "dev",
+"title": "swish Bamboo pole w insect net 11.wav",
+"author": "ra_gun",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"94714": {
+"split": "eval",
+"title": "Rubbing.wav",
+"author": "mr101986",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"127555": {
+"split": "dev",
+"title": "Leather.wav",
+"author": "romulofs",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"144890": {
+"split": "dev",
+"title": "Crack_of_branch.wav",
+"author": "Adam_N",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"144945": {
+"split": "dev",
+"title": "Crack_of_branch_2.wav",
+"author": "Adam_N",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"164472": {
+"split": "dev",
+"title": "Crack of branch 3.wav",
+"author": "Adam_N",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"166171": {
+"split": "dev",
+"title": "City Ambience",
+"author": "Drillfire414",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"180328": {
+"split": "dev",
+"title": "Soft Wind Blowing.mp3",
+"author": "Aeonemi",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"187136": {
+"split": "dev",
+"title": "BodyFall.wav",
+"author": "000600",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"202909": {
+"split": "dev",
+"title": "Flat Button Clicks",
+"author": "Phil25",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"208689": {
+"split": "dev",
+"title": "jacket zipping and rustling",
+"author": "Ownederd",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"212146": {
+"split": "dev",
+"title": "120307_ManhattanWide01.wav",
+"author": "blaukreuz",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"235929": {
+"split": "dev",
+"title": "dogfall01.wav",
+"author": "KFerentchak",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"245204": {
+"split": "eval",
+"title": "Machette drawn from a sheath",
+"author": "Mafon2",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"250842": {
+"split": "eval",
+"title": "Leaves_Sarah Orio.wav",
+"author": "sarah_orio",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"259559": {
+"split": "dev",
+"title": "knife stabs.wav",
+"author": "nicktermer",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"259697": {
+"split": "dev",
+"title": "footsteps over dry leaves .WAV",
+"author": "jesusXXX",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"264653": {
+"split": "dev",
+"title": "Bundeswehr Bag, Light, Heavy Movement, PROCESSED, 24bit96kHz_003.wav",
+"author": "Michael Klier",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"269484": {
+"split": "dev",
+"title": "Chopping",
+"author": "editor_adp",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"273108": {
+"split": "dev",
+"title": "paving_12c_squeakysportshoes_run.wav",
+"author": "sturmankin",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"273113": {
+"split": "dev",
+"title": "paving_10c_startassneakers_run.wav",
+"author": "sturmankin",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"273115": {
+"split": "dev",
+"title": "paving_11c_sneakers_run.wav",
+"author": "sturmankin",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"273384": {
+"split": "dev",
+"title": "wood_10b_startassneakers_shuffle.wav",
+"author": "sturmankin",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"273401": {
+"split": "dev",
+"title": "wood_13c_sportshoes_run.wav",
+"author": "sturmankin",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"273406": {
+"split": "dev",
+"title": "wood_11c_sneakers_run.wav",
+"author": "sturmankin",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"273407": {
+"split": "dev",
+"title": "wood_10c_startassneakers_run.wav",
+"author": "sturmankin",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"280205": {
+"split": "dev",
+"title": "flapping cloth.wav",
+"author": "memuse",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"319104": {
+"split": "eval",
+"title": "Grunts.wav",
+"author": "AbuNijmeh",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"320733": {
+"split": "eval",
+"title": "Chopping Kindling.wav",
+"author": "PapercutterJohn",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"326782": {
+"split": "dev",
+"title": "Sword_Clash (12).wav",
+"author": "JohnBuhr",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"326795": {
+"split": "dev",
+"title": "Sword_Clash (46).wav",
+"author": "JohnBuhr",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"326800": {
+"split": "dev",
+"title": "Sword_Clash (50).wav",
+"author": "JohnBuhr",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"326802": {
+"split": "dev",
+"title": "Sword_Clash (52).wav",
+"author": "JohnBuhr",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"326838": {
+"split": "dev",
+"title": "Sword_Clash (22).wav",
+"author": "JohnBuhr",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"326841": {
+"split": "dev",
+"title": "Sword_Clash (2).wav",
+"author": "JohnBuhr",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"326848": {
+"split": "dev",
+"title": "Sword_Clash (40).wav",
+"author": "JohnBuhr",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"326850": {
+"split": "dev",
+"title": "Sword_Clash (39).wav",
+"author": "JohnBuhr",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"326851": {
+"split": "dev",
+"title": "Sword_Clash (38).wav",
+"author": "JohnBuhr",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"336982": {
+"split": "dev",
+"title": "Blade-12.wav",
+"author": "shnur_",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"336983": {
+"split": "dev",
+"title": "Blade-11.wav",
+"author": "shnur_",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"340510": {
+"split": "dev",
+"title": "Steel_Disk_Scraping_Concrete_Fast_2.wav",
+"author": "mickyman5000",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"340522": {
+"split": "dev",
+"title": "Metallic_Scraping_Broad_Strokes.wav",
+"author": "mickyman5000",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"345464": {
+"split": "dev",
+"title": "Male_Medium_Breathing_01",
+"author": "Artmasterrich",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"346692": {
+"split": "dev",
+"title": "Body fall_04.wav",
+"author": "Adam_N",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"346693": {
+"split": "dev",
+"title": "Body fall_03.wav",
+"author": "Adam_N",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"346694": {
+"split": "dev",
+"title": "Body fall_02.wav",
+"author": "Adam_N",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"346695": {
+"split": "dev",
+"title": "Body fall_01.wav",
+"author": "Adam_N",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"348243": {
+"split": "dev",
+"title": "PUNCH-BOXING-02.wav",
+"author": "newagesoup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"348244": {
+"split": "dev",
+"title": "PUNCH-BOXING-01.wav",
+"author": "newagesoup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"349263": {
+"split": "dev",
+"title": "Clatter wood_04.wav",
+"author": "Adam_N",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"349264": {
+"split": "dev",
+"title": "Clatter wood_03.wav",
+"author": "Adam_N",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"349265": {
+"split": "dev",
+"title": "Clatter wood_02.wav",
+"author": "Adam_N",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"349266": {
+"split": "dev",
+"title": "Clatter wood_01.wav",
+"author": "Adam_N",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"350578": {
+"split": "dev",
+"title": "Calm Wind",
+"author": "Equality_X12",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"366897": {
+"split": "eval",
+"title": "Flashlight clicking.wav",
+"author": "Marissrar",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"369079": {
+"split": "dev",
+"title": "VSH-06-fist-slam-concrete wall-dry.wav",
+"author": "newagesoup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"369081": {
+"split": "dev",
+"title": "VSH-10-fist-thump-metal pipe-short.wav",
+"author": "newagesoup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"369084": {
+"split": "dev",
+"title": "VSH-43-fist-kick-short.wav",
+"author": "newagesoup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"369088": {
+"split": "dev",
+"title": "VSH-30-hand-slap-metal pipe-short.wav",
+"author": "newagesoup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"369104": {
+"split": "dev",
+"title": "VSH-44-fist-kick-short.wav",
+"author": "newagesoup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"369111": {
+"split": "dev",
+"title": "VSH-12-fist-thump-metal pipe-short.wav",
+"author": "newagesoup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"369114": {
+"split": "dev",
+"title": "VSH-18-hand-slam-concrete wall-med.wav",
+"author": "newagesoup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"369115": {
+"split": "dev",
+"title": "VSH-17-hand-slam-concrete wall-short.wav",
+"author": "newagesoup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"369116": {
+"split": "dev",
+"title": "VSH-16-hand-slap-concrete wall-long.wav",
+"author": "newagesoup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"369117": {
+"split": "dev",
+"title": "VSH-15-hand-slap-concrete wall-short.wav",
+"author": "newagesoup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"369119": {
+"split": "dev",
+"title": "VSH-20-fist-thump-metal pipe-short.wav",
+"author": "newagesoup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"369132": {
+"split": "dev",
+"title": "VSH-32-hand-slap-metal pipe-short.wav",
+"author": "newagesoup",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"381656": {
+"split": "dev",
+"title": "oblékání a svlékání bundy - dressing and undressing jackets.wav",
+"author": "13FPanska_Prochazkova_Lucie",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"386222": {
+"split": "dev",
+"title": "Wood - Chopping 4",
+"author": "ldezem",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"389170": {
+"split": "eval",
+"title": "Fabric Flap.wav",
+"author": "akennedybrewer",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"389990": {
+"split": "eval",
+"title": "hand slaps wall- clap",
+"author": "morganveilleux",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"390769": {
+"split": "eval",
+"title": "FX_022_breath_landing.wav",
+"author": "d00121058",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"394338": {
+"split": "eval",
+"title": "Drawing a sword",
+"author": "Denys",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"394877": {
+"split": "dev",
+"title": "Single Clean Light Sword Whoosh",
+"author": "deleted_user_6479820",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"395264": {
+"split": "dev",
+"title": "Sword Movement Single 3",
+"author": "deleted_user_6479820",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"395265": {
+"split": "dev",
+"title": "Sword Movement Single 2",
+"author": "deleted_user_6479820",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"395266": {
+"split": "dev",
+"title": "Sword Movement Single 1",
+"author": "deleted_user_6479820",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"395336": {
+"split": "dev",
+"title": "Woosh 10",
+"author": "ihitokage",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"395339": {
+"split": "dev",
+"title": "Woosh 4",
+"author": "ihitokage",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"395341": {
+"split": "dev",
+"title": "Woosh 6",
+"author": "ihitokage",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"395353": {
+"split": "dev",
+"title": "Woosh 9",
+"author": "ihitokage",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"398778": {
+"split": "dev",
+"title": "footsteps - gravel 01.wav",
+"author": "Anthousai",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"400188": {
+"split": "dev",
+"title": "thud_me.wav",
+"author": "opriema",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"401346": {
+"split": "dev",
+"title": "SFX_Steps_Gravel_Run.wav",
+"author": "GiocoSound",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"405705": {
+"split": "dev",
+"title": "found matress hit.wav",
+"author": "apinasaundi",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"406233": {
+"split": "eval",
+"title": "Heavy Phone Up and Down_near_mono.wav",
+"author": "_stubb",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"411743": {
+"split": "eval",
+"title": "Knife Stab.wav",
+"author": "neilsher",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"413292": {
+"split": "dev",
+"title": "Fist Hitting Hand",
+"author": "Timmeh515",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"420061": {
+"split": "dev",
+"title": "sand paper.wav",
+"author": "14FPanskaPavlik_Filip",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"420117": {
+"split": "dev",
+"title": "14_sand_paper.wav",
+"author": "14F_Panska_Dittrichova_Diana",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"421134": {
+"split": "dev",
+"title": "Footstep_Metal_1.wav",
+"author": "GiocoSound",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"421141": {
+"split": "dev",
+"title": "Jump_Metal_1.wav",
+"author": "GiocoSound",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"421147": {
+"split": "dev",
+"title": "Footstep_Metal_Crouch_1.wav",
+"author": "GiocoSound",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"422649": {
+"split": "dev",
+"title": "SFX Player Action: Phone Put Down",
+"author": "trullilulli",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"422651": {
+"split": "dev",
+"title": "SFX Player Action: Phone Pick Up",
+"author": "trullilulli",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+},
+"422743": {
+"split": "dev",
+"title": "Footsteps_Gravel_1.wav",
+"author": "KieranKeegan",
+"license": "http://creativecommons.org/publicdomain/zero/1.0/"
+}
+}
+}

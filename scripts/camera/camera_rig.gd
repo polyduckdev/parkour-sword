@@ -169,6 +169,9 @@ var _focus_raw: float = 0.0      # linear progress 0..1
 var _focus_time: float = 0.5
 var _focus_xf: Transform3D = Transform3D.IDENTITY
 var _focus_have_xf: bool = false
+var _focus_via: Vector3 = Vector3.INF   # point the flight passes half way, from the player's feet
+var _focus_lens: float = 38.0
+var _skeleton: Skeleton3D = null
 var _normal_fov: float = 75.0
 
 # fov / shake
@@ -323,6 +326,8 @@ func focus_on(get_xform: Callable, size: Vector2, time: float) -> void:
 		_focus_size = size
 	_focus_time = maxf(time, 0.0) if is_finite(time) else 0.5
 	_focus_goal = 1.0
+	if _focus_raw <= 0.0:
+		_focus_via = Vector3.INF
 	_focus_have_xf = false
 	_recentering = false
 	_mouse_accum = Vector2.ZERO
@@ -516,7 +521,9 @@ func _update_follow(dt: float) -> void:
 			_follow.y = clampf(_follow.y, lo, hi)
 			_follow_vy = _player_velocity().y
 	else:
-		_follow.y = _damp_y(_follow.y, feet.y, follow_time_ground, dt)
+		# Getting onto an obstacle lifts the feet point faster than the body: follow that more softly.
+		var over_it: bool = StringName(UiKit.prop(_player, &"state_name", &"")) in [&"vault", &"boxslide"]
+		_follow.y = _damp_y(_follow.y, feet.y, follow_time_ground * (1.6 if over_it else 1.0), dt)
 	if not is_finite(_follow.y):
 		_follow.y = feet.y
 		_follow_vy = 0.0
@@ -896,16 +903,31 @@ func _apply(real_dt: float) -> void:
 			var vs: Vector2 = vp.get_visible_rect().size
 			if vs.y > 1.0:
 				aspect = maxf(vs.x / vs.y, 0.1)
-		var half_tan: float = tan(deg_to_rad(focus_fov) * 0.5)
-		var fill: float = clampf(focus_fill, 0.1, 1.0)
-		var dist: float = maxf(_focus_size.y * 0.5 / (half_tan * fill),
-				_focus_size.x * 0.5 / (half_tan * aspect * fill))
+		var body: Array = _body_capsules()
+		var dist: float = 0.1
+		# the narrow lens looks best; a wider one comes closer if something is in front of the screen
+		for lens: float in [focus_fov, 50.0, 64.0]:
+			_focus_lens = lens
+			dist = _focus_distance(lens, aspect)
+			if _free_line(_focus_xf.origin + _focus_xf.basis.z * dist, _focus_xf.origin + _focus_xf.basis.z * 0.02, body, 0.02):
+				break
 		var f_pos: Vector3 = _focus_xf.origin + _focus_xf.basis.z * dist
-		pos = pos.lerp(f_pos, w)
-		# arc around the shoulder instead of flying through the head
-		pos += _focus_xf.basis.x * sin(w * PI) * 0.75
-		orbit = Basis(orbit.get_rotation_quaternion().slerp(_focus_xf.basis.get_rotation_quaternion(), w))
-		fov = lerpf(fov, focus_fov, w)
+		var feet: Vector3 = _player.global_position if _player != null else _pivot - Vector3(0.0, 1.5, 0.0)
+		var best: Vector3 = _flight_via(pos, f_pos, feet, body)
+		if not _focus_via.is_finite():
+			_focus_via = best - feet
+		else:
+			_focus_via = _focus_via.lerp(best - feet, 1.0 - exp(-14.0 * real_dt))
+		pos = _flight(pos, feet + _focus_via, f_pos, w)
+		# he keeps the phone in view on the way; at the end this is exactly the view straight at the screen
+		var up: Vector3 = orbit.y.lerp(_focus_xf.basis.y, w)
+		var aim: Vector3 = _focus_xf.origin - pos
+		if aim.length() > 0.01 and aim.normalized().cross(up).length() > 0.01:
+			var at_phone := Basis.looking_at(aim, up)
+			orbit = Basis(orbit.get_rotation_quaternion().slerp(at_phone.get_rotation_quaternion(), smoothstep(0.0, 0.5, w)))
+		else:
+			orbit = Basis(orbit.get_rotation_quaternion().slerp(_focus_xf.basis.get_rotation_quaternion(), w))
+		fov = lerpf(fov, _focus_lens, w)
 		near = lerpf(near, clampf(dist * 0.25, 0.005, 0.05), w)
 
 	global_transform = Transform3D(Basis(Vector3.UP, yaw), _pivot)
@@ -913,3 +935,101 @@ func _apply(real_dt: float) -> void:
 		_camera.fov = clampf(fov, 1.0, 179.0)
 		_camera.near = near
 		_camera.global_transform = Transform3D(orbit, pos)
+
+
+# ---------------------------------------------------------------------------------------
+# Flight to the phone
+# ---------------------------------------------------------------------------------------
+
+## The normal view behind the player, also while the camera is at the phone: {transform, fov}.
+func get_normal_view() -> Dictionary:
+	return {"transform": Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0.0)), _cam_pos), "fov": clampf(_normal_fov, 1.0, 179.0)}
+
+
+## Distance at which the focused screen fills `focus_fill` of the view.
+func _focus_distance(lens: float, aspect: float) -> float:
+	var half_tan: float = tan(deg_to_rad(lens) * 0.5)
+	var fill: float = clampf(focus_fill, 0.1, 1.0)
+	return maxf(_focus_size.y * 0.5 / (half_tan * fill), _focus_size.x * 0.5 / (half_tan * aspect * fill))
+
+
+## Curve from `a` to `b` that passes `via` half way.
+static func _flight(a: Vector3, via: Vector3, b: Vector3, w: float) -> Vector3:
+	var c: Vector3 = via * 2.0 - (a + b) * 0.5
+	return a.lerp(c, w).lerp(c.lerp(b, w), w)
+
+
+## Where the flight passes the body: from above over the left shoulder (the phone is in the left hand)
+## if that way is free, otherwise the first free one of the other ways. Works on the real bones, so it
+## fits every character model.
+func _flight_via(from: Vector3, to: Vector3, feet: Vector3, body: Array) -> Vector3:
+	var face: Vector3 = _player_facing()
+	var left: Vector3 = Vector3.UP.cross(face)
+	var best: Vector3 = Vector3.INF
+	var best_room: float = -INF
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state if is_inside_tree() else null
+	var ways: PackedVector3Array = []
+	for o: Vector3 in [Vector3(0.38, 1.95, 0.0), Vector3(0.55, 2.0, 0.05), Vector3(0.6, 1.75, 0.1), Vector3(0.8, 1.6, 0.2),
+			Vector3(0.0, 2.35, 0.1), Vector3(-0.5, 2.0, 0.05), Vector3(-0.8, 1.6, 0.2), Vector3(0.5, 1.75, 0.8), Vector3(0.0, 1.9, 1.1)]:
+		ways.append(feet + left * o.x + Vector3.UP * o.y + face * o.z)
+	ways.append((from + to) * 0.5 + Vector3.UP * 0.35)  # he looks at the camera: nearly straight
+	for via: Vector3 in ways:
+		if space != null and _shape_pivot != null and _cast(space, _pivot, via, _shape_pivot) < 0.999:
+			continue  # a wall or a low ceiling
+		var room: float = INF
+		for i: int in range(1, 20):
+			var p: Vector3 = _flight(from, via, to, i / 20.0)
+			room = minf(room, _room(p, body))
+			if i >= 13 and not _free_line(p, to, body, 0.0):
+				room = minf(room, 0.0)
+		if room >= 0.07:
+			return via
+		if room > best_room:
+			best_room = room
+			best = via
+	return best if best.is_finite() else ways[0]
+
+
+## Head, neck, trunk and arms as [point, point, radius].
+func _body_capsules() -> Array:
+	if _skeleton == null or not is_instance_valid(_skeleton) or not _skeleton.is_inside_tree():
+		_skeleton = null
+		if _player != null:
+			for n: Node in _player.find_children("*", "Skeleton3D", true, false):
+				if not n.is_queued_for_deletion():
+					_skeleton = n as Skeleton3D
+	if _skeleton == null:
+		return []
+	var out: Array = []
+	for c: Array in [["Head", "", 0.17], ["Neck", "Head", 0.10], ["Spine", "Neck", 0.17], ["UpperArm.L", "LowerArm.L", 0.07], ["UpperArm.R", "LowerArm.R", 0.07], ["LowerArm.R", "Hand.R", 0.06]]:
+		var a: int = _bone(c[0])
+		var b: int = _bone(c[1]) if c[1] != "" else a
+		if a < 0 or b < 0:
+			continue
+		var xa: Transform3D = _skeleton.global_transform * _skeleton.get_bone_global_pose(a)
+		var pb: Vector3 = (_skeleton.global_transform * _skeleton.get_bone_global_pose(b)).origin
+		if c[1] == "":
+			pb = xa.origin + xa.basis.y.normalized() * 0.12  # the bone starts at the neck, the skull is above it
+		out.append([xa.origin, pb, c[2]])
+	return out
+
+
+func _bone(bone: String) -> int:
+	var i: int = _skeleton.find_bone(bone)
+	return i if i >= 0 else _skeleton.find_bone(bone.replace(".", "_"))
+
+
+## Distance of a point to the nearest part of the body, negative = inside.
+static func _room(p: Vector3, body: Array) -> float:
+	var d: float = INF
+	for c: Array in body:
+		d = minf(d, Geometry3D.get_closest_point_to_segment(p, c[0], c[1]).distance_to(p) - float(c[2]))
+	return d
+
+
+static func _free_line(a: Vector3, b: Vector3, body: Array, margin: float) -> bool:
+	for c: Array in body:
+		var q: PackedVector3Array = Geometry3D.get_closest_points_between_segments(a, b, c[0], c[1])
+		if q[0].distance_to(q[1]) < float(c[2]) + margin:
+			return false
+	return true

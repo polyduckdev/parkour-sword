@@ -25,10 +25,6 @@ var _root: Control = null
 var _scale: float = 1.0
 var _fit_size: Vector2 = Vector2.ZERO
 
-var _speed_box: Control = null
-var _state_label: Label = null
-var _speed_label: Label = null
-var _kmh_label: Label = null
 
 var _air_box: PanelContainer = null
 var _flip_bar: ProgressBar = null
@@ -129,7 +125,6 @@ func _process(delta: float) -> void:
 		_refit()
 	_find_nodes()
 	var real_dt: float = minf(delta / maxf(Engine.time_scale, 0.05), 0.1)
-	_update_speed()
 	_update_air(real_dt)
 	_update_health(real_dt)
 	_update_tricks(real_dt)
@@ -201,36 +196,7 @@ func _build() -> void:
 	_reticle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_reticle)
 
-	# --- speedometer, bottom centre ---
-	var speed_v := VBoxContainer.new()
-	speed_v.name = &"Speed"
-	speed_v.alignment = BoxContainer.ALIGNMENT_END
-	speed_v.add_theme_constant_override(&"separation", -6)
-	_pin(speed_v, 0.5, 1.0, 0.0, -34.0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BEGIN)
-	_root.add_child(speed_v)
-	_speed_box = speed_v
-	_state_label = UiKit.label("GROUND", 20, UiKit.ACCENT, true)
-	_state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	speed_v.add_child(_state_label)
-	var speed_h := HBoxContainer.new()
-	speed_h.alignment = BoxContainer.ALIGNMENT_CENTER
-	speed_h.add_theme_constant_override(&"separation", 10)
-	speed_v.add_child(speed_h)
-	_speed_label = UiKit.label("0.0", 76, UiKit.TEXT, true)
-	_speed_label.custom_minimum_size = Vector2(170.0, 0.0)
-	_speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_speed_label.add_theme_constant_override(&"outline_size", 8)
-	_speed_label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.5))
-	speed_h.add_child(_speed_label)
-	var unit: Label = UiKit.label("m/s", 28, UiKit.TEXT_DIM, true)
-	unit.size_flags_vertical = Control.SIZE_SHRINK_END
-	unit.custom_minimum_size = Vector2(64.0, 52.0)
-	speed_h.add_child(unit)
-	_kmh_label = UiKit.label("0 km/h", 24, UiKit.TEXT_DIM)
-	_kmh_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	speed_v.add_child(_kmh_label)
-
-	# --- air panel (flip timing, tuck, spin), above the speedometer ---
+	# --- air panel (flip timing, tuck, spin) ---
 	_air_box = PanelContainer.new()
 	_air_box.name = &"Air"
 	_air_box.add_theme_stylebox_override(&"panel", UiKit.panel_box(14))
@@ -415,8 +381,6 @@ func _on_setting_changed(_key: StringName) -> void:
 
 
 func _apply_settings() -> void:
-	if _speed_box != null:
-		_speed_box.visible = bool(UiKit.setting(&"show_speedometer", true))
 	if _trick_box != null:
 		_trick_box.visible = bool(UiKit.setting(&"show_trick_log", true))
 
@@ -429,19 +393,6 @@ func _device() -> StringName:
 # ---------------------------------------------------------------------------------------
 # Per-frame updates
 # ---------------------------------------------------------------------------------------
-
-func _update_speed() -> void:
-	var vel: Vector3 = UiKit.prop(_player, &"velocity", Vector3.ZERO)
-	var hs: float = UiKit.prop(_player, &"hspeed", Vector2(vel.x, vel.z).length())
-	if not is_finite(hs):
-		hs = 0.0
-	_speed_label.text = "%.1f" % hs
-	_kmh_label.text = "%d km/h" % roundi(hs * 3.6)
-	var st: StringName = UiKit.prop(_player, &"state_name", &"")
-	var st_text: String = String(st).to_upper()
-	if _state_label.text != st_text:
-		_state_label.text = st_text
-
 
 func _update_air(real_dt: float) -> void:
 	var airborne: bool = UiKit.prop(_player, &"airborne", false)
