@@ -1,0 +1,7 @@
+assets/models/player_hoodie.glb
+assets/textures/shared/Hoodie_color.jpg
+assets/textures/shared/Hoodie_color.jpg.import
+assets/textures/shared/Hoodie_normal.jpg
+assets/textures/shared/Hoodie_normal.jpg.import
+assets/textures/shared/Hoodie_orm.jpg
+assets/textures/shared/Hoodie_orm.jpg.import
