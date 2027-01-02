@@ -1,0 +1,454 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+ok    both settings are saved and loaded
+ok    missing picture counts as Default, name is kept
+ok    broken config value 5 is ignored
+ok    broken config value 1.5 is ignored
+ok    broken config value [] is ignored
+ok    broken config value <null> is ignored
+ok    broken config value true is ignored
+ok    only file names are stored
+ok    fixed options still work
+ok    fixed option by index
+      window (1280, 720), visible [P: (0.0, 0.0), S: (1600.0, 900.0)]
+ok    trick list: 79 tricks, every one the combo meter knows
+ok    counts of one trick: { "landed": 4, "clean": 3, "bails": 1, "streak": 0, "best_streak": 2 }
+ok    first landings are reported once, crashes are not landings: ["Back flip", "Barani", "Triple front flip 540", "720 spin"]
+ok    other messages are not tricks
+ok    best line
+ok    saved and loaded
+ok    read
+ok    damaged file is survived
+ok    damaged file is survived
+ok    damaged file is survived
+ok    phone: start menu opens
+ok    phone: dark while the arm swings up
+ok    phone: the first picture is level (15 frames, 0.02)
+ok    phone: right display at game start
+ok    phone: phone in hand only if needed
+ok    phone: camera at the phone only if needed
+ok    phone: world runs behind the start page
+ok    phone: HUD is hidden
+ok    phone: player stays put on the start page
+ok    phone: the screen fills 85% of the window height
+ok    phone: first row has the focus
+ok    phone: arrow key
+ok    phone: D key
+ok    phone: S key
+ok    phone: the grid ends at the bottom
+ok    phone: D-pad
+ok    phone: stick
+ok    phone: footer names the controller button
+ok    phone: nothing behind the start page
+ok    phone: number key
+ok    phone: up from the first row: last row
+ok    phone: and round again
+ok    phone: all settings pages in view
+ok    phone: settings_controls: 4 rows
+ok    phone: fits without scrolling
+ok    phone: click on a switch
+ok    phone: Enter on a switch
+ok    phone: held stick switches only once
+ok    phone: back in the settings
+ok    phone: settings_camera: 3 rows
+ok    phone: fits without scrolling
+ok    phone: right key on a slider
+ok    phone: D-pad on a slider
+ok    phone: click on the bar (100)
+ok    phone: view settings are live (100)
+ok    phone: and shown on the phone
+ok    phone: back in the settings
+ok    phone: settings_video: 5 rows
+ok    phone: fits without scrolling
+ok    phone: benchmark is an entry, not a setting
+ok    phone: benchmark asks first
+ok    phone: back to the graphics page
+ok    phone: back in the settings
+ok    phone: settings_screen: 4 rows
+ok    phone: fits without scrolling
+ok    phone: back in the settings
+ok    phone: settings_audio: 2 rows
+ok    phone: fits without scrolling
+ok    phone: back in the settings
+ok    phone: settings_menu: 3 rows
+ok    phone: back in the settings
+ok    phone: character is shown
+ok    phone: weapon is changed at once (longsword)
+ok    phone: and back
+ok    phone: a weapon swapped in the game is shown
+ok    phone: preview is gone
+ok    phone: every setting has a row (23)
+ok    phone: B goes back to the same key
+ok    phone: mouse moves the selection
+ok    phone: mouse click opens the controls
+ok    phone: controls page for the controller
+ok    phone: controls page follows the device
+ok    phone: right: next group
+ok    phone: left: previous group
+ok    phone: held stick runs to the end of the list
+ok    phone: position mark at the end of the list
+ok    phone: back with a click on the soft key
+ok    phone: page tricks
+ok    phone: page character
+ok    phone: page stats
+ok    phone: page controls
+ok    phone: page settings
+ok    phone: page quit
+ok    phone: Play: controls are back after 10 frames
+ok    phone: game runs, camera is back
+ok    phone: the key for Play does not make him jump
+ok    phone: player runs (4.8 m/s)
+ok    phone: menu takes input at once
+ok    phone: selection moves while the phone comes up
+ok    phone: camera arrived 14 frames after Esc
+ok    phone: world is stopped
+ok    phone: phone in the hand
+ok    phone: world stands still
+ok    phone: Esc resumes
+ok    phone: restart is the second entry
+ok    phone: restart is instant (5 frames)
+ok    phone: with a marker: back to the marker or to the start
+ok    phone: restart at the marker
+ok    phone: quit asks first
+ok    phone: start page from the quit page
+ok    phone: player waits on the start page
+ok    phone: the cursor that lies there does not take the selection
+ok    phone: Play again
+ok    phone: Esc during closing opens it again
+ok    phone: clean after hammering Esc
+ok    phone: HUD is back
+ok    fullscreen: start menu opens
+ok    fullscreen: no dark start
+ok    fullscreen: right display at game start
+ok    fullscreen: phone in hand only if needed
+ok    fullscreen: camera at the phone only if needed
+ok    fullscreen: world runs behind the start page
+ok    fullscreen: HUD is hidden
+ok    fullscreen: player stays put on the start page
+ok    fullscreen: no phone to be seen
+ok    fullscreen: first row has the focus
+ok    fullscreen: arrow key
+ok    fullscreen: D key
+ok    fullscreen: S key
+ok    fullscreen: the grid ends at the bottom
+ok    fullscreen: D-pad
+ok    fullscreen: stick
+ok    fullscreen: footer names the controller button
+ok    fullscreen: nothing behind the start page
+ok    fullscreen: number key
+ok    fullscreen: up from the first row: last row
+ok    fullscreen: and round again
+ok    fullscreen: all settings pages in view
+ok    fullscreen: settings_controls: 4 rows
+ok    fullscreen: click on a switch
+ok    fullscreen: Enter on a switch
+ok    fullscreen: held stick switches only once
+ok    fullscreen: back in the settings
+ok    fullscreen: settings_camera: 3 rows
+ok    fullscreen: right key on a slider
+ok    fullscreen: D-pad on a slider
+ok    fullscreen: click on the bar (100)
+ok    fullscreen: view settings are live (100)
+ok    fullscreen: back in the settings
+ok    fullscreen: settings_video: 5 rows
+ok    fullscreen: benchmark is an entry, not a setting
+ok    fullscreen: benchmark asks first
+ok    fullscreen: back to the graphics page
+ok    fullscreen: back in the settings
+ok    fullscreen: settings_screen: 4 rows
+ok    fullscreen: back in the settings
+ok    fullscreen: settings_audio: 2 rows
+ok    fullscreen: back in the settings
+ok    fullscreen: settings_menu: 3 rows
+ok    fullscreen: back in the settings
+ok    fullscreen: character is shown
+ok    fullscreen: weapon is changed at once (longsword)
+ok    fullscreen: and back
+ok    fullscreen: a weapon swapped in the game is shown
+ok    fullscreen: preview is gone
+ok    fullscreen: every setting has a row (23)
+ok    fullscreen: B goes back to the same key
+ok    fullscreen: mouse moves the selection
+ok    fullscreen: mouse click opens the controls
+ok    fullscreen: controls page for the controller
+ok    fullscreen: controls page follows the device
+ok    fullscreen: right: next group
+ok    fullscreen: left: previous group
+ok    fullscreen: held stick runs to the end of the list
+ok    fullscreen: back with a click on the soft key
+ok    fullscreen: page tricks
+ok    fullscreen: page character
+ok    fullscreen: page stats
+ok    fullscreen: page controls
+ok    fullscreen: page settings
+ok    fullscreen: page quit
+ok    fullscreen: Play: controls are back after 1 frames
+ok    fullscreen: game runs, camera is back
+ok    fullscreen: the key for Play does not make him jump
+ok    fullscreen: player runs (4.8 m/s)
+ok    fullscreen: menu takes input at once
+ok    fullscreen: selection moves while the phone comes up
+ok    fullscreen: camera arrived 4 frames after Esc
+ok    fullscreen: world is stopped
+ok    fullscreen: no phone, no camera flight
+ok    fullscreen: world stands still
+ok    fullscreen: Esc resumes
+ok    fullscreen: he keeps running after the pause (4.9 m/s)
+ok    fullscreen: restart is the second entry
+ok    fullscreen: restart is instant (5 frames)
+ok    fullscreen: with a marker: back to the marker or to the start
+ok    fullscreen: restart at the marker
+ok    fullscreen: quit asks first
+ok    fullscreen: start page from the quit page
+ok    fullscreen: player waits on the start page
+ok    fullscreen: the cursor that lies there does not take the selection
+ok    fullscreen: Play again
+ok    fullscreen: clean after hammering Esc
+ok    fullscreen: HUD is back
+ok    sound, phone: switched on at game start -> phone_boot
+ok    sound, phone: nothing behind the start page -> phone_error
+ok    sound, phone: move -> phone_move
+ok    sound, phone: mouse over another entry -> phone_move
+ok    sound, phone: open a page -> phone_page
+ok    sound, phone: back -> phone_back
+ok    sound, phone: slider -> phone_tick
+ok    sound, phone: end of the slider -> phone_error
+ok    sound, phone: switch -> phone_toggle
+ok    sound, phone: select -> phone_select
+ok    sound, phone: phone_lid_open after 7 frames, lid 1.00 open
+ok    sound, phone: once
+ok    sound, phone: phone_lid_close after 7 frames, lid 0.00 open
+ok    sound, phone: once
+ok    sound, fullscreen: switched on at game start -> phone_boot
+ok    sound, fullscreen: nothing behind the start page -> phone_error
+ok    sound, fullscreen: move -> phone_move
+ok    sound, fullscreen: mouse over another entry -> phone_move
+ok    sound, fullscreen: open a page -> phone_page
+ok    sound, fullscreen: back -> phone_back
+ok    sound, fullscreen: slider -> phone_tick
+ok    sound, fullscreen: end of the slider -> phone_error
+ok    sound, fullscreen: switch -> phone_toggle
+ok    sound, fullscreen: select -> phone_select
+ok    sound, fullscreen: phone_lid_open after 2 frames, lid 0.00 open
+ok    sound, fullscreen: once
+ok    sound, fullscreen: phone_lid_close after 2 frames, lid 0.00 open
+ok    sound, fullscreen: once
+ok    render scale 50 %: the phone is read at full resolution
+ok    not needed behind the fullscreen menu
+ok    phone again
+ok    the game runs at 50 %
+ok    switch (start): fullscreen menu is there at once
+ok    switch (start): same page and row
+ok    switch (start): phone goes into the pocket
+ok    switch (start): phone gone, camera back, world as before
+ok    switch (start): fullscreen menu gone
+ok    switch (start): phone is out again
+ok    switch (start): camera at the phone
+ok    switch (start): same page and row on the phone
+ok    switch (start): phone screen is on
+ok    switch (start): display fits the setting after quick toggling
+ok    switch (pause): fullscreen menu is there at once
+ok    switch (pause): same page and row
+ok    switch (pause): phone goes into the pocket
+ok    switch (pause): phone gone, camera back, world as before
+ok    switch (pause): fullscreen menu gone
+ok    switch (pause): phone is out again
+ok    switch (pause): camera at the phone
+ok    switch (pause): same page and row on the phone
+ok    switch (pause): phone screen is on
+ok    switch (pause): display fits the setting after quick toggling
+ok    switch, then close at once
+ok    nothing left over
+ok    without a phone the fullscreen menu opens
+ok    and stays
+ok    pause fits into (1280, 720)
+ok    tricks fits into (1280, 720)
+ok    character fits into (1280, 720)
+ok    stats fits into (1280, 720)
+ok    controls fits into (1280, 720)
+ok    settings fits into (1280, 720)
+ok    quit fits into (1280, 720)
+ok    settings_menu fits into (1280, 720)
+ok    settings_controls fits into (1280, 720)
+ok    settings_camera fits into (1280, 720)
+ok    settings_audio fits into (1280, 720)
+ok    settings_video fits into (1280, 720)
+ok    settings_screen fits into (1280, 720)
+ok    benchmark fits into (1280, 720)
+ok    mouse hits the right row at (1280, 720)
+ok    pause fits into (1920, 1080)
+ok    tricks fits into (1920, 1080)
+ok    character fits into (1920, 1080)
+ok    stats fits into (1920, 1080)
+ok    controls fits into (1920, 1080)
+ok    settings fits into (1920, 1080)
+ok    quit fits into (1920, 1080)
+ok    settings_menu fits into (1920, 1080)
+ok    settings_controls fits into (1920, 1080)
+ok    settings_camera fits into (1920, 1080)
+ok    settings_audio fits into (1920, 1080)
+ok    settings_video fits into (1920, 1080)
+ok    settings_screen fits into (1920, 1080)
+ok    benchmark fits into (1920, 1080)
+ok    mouse hits the right row at (1920, 1080)
+ok    pause fits into (3840, 2160)
+ok    tricks fits into (3840, 2160)
+ok    character fits into (3840, 2160)
+ok    stats fits into (3840, 2160)
+ok    controls fits into (3840, 2160)
+ok    settings fits into (3840, 2160)
+ok    quit fits into (3840, 2160)
+ok    settings_menu fits into (3840, 2160)
+ok    settings_controls fits into (3840, 2160)
+ok    settings_camera fits into (3840, 2160)
+ok    settings_audio fits into (3840, 2160)
+ok    settings_video fits into (3840, 2160)
+ok    settings_screen fits into (3840, 2160)
+ok    benchmark fits into (3840, 2160)
+ok    mouse hits the right row at (3840, 2160)
+ok    pause fits into (1024, 768)
+ok    tricks fits into (1024, 768)
+ok    character fits into (1024, 768)
+ok    stats fits into (1024, 768)
+ok    controls fits into (1024, 768)
+ok    settings fits into (1024, 768)
+ok    quit fits into (1024, 768)
+ok    settings_menu fits into (1024, 768)
+ok    settings_controls fits into (1024, 768)
+ok    settings_camera fits into (1024, 768)
+ok    settings_audio fits into (1024, 768)
+ok    settings_video fits into (1024, 768)
+ok    settings_screen fits into (1024, 768)
+ok    benchmark fits into (1024, 768)
+ok    mouse hits the right row at (1024, 768)
+ok    pause fits into (2560, 1080)
+ok    tricks fits into (2560, 1080)
+ok    character fits into (2560, 1080)
+ok    stats fits into (2560, 1080)
+ok    controls fits into (2560, 1080)
+ok    settings fits into (2560, 1080)
+ok    quit fits into (2560, 1080)
+ok    settings_menu fits into (2560, 1080)
+ok    settings_controls fits into (2560, 1080)
+ok    settings_camera fits into (2560, 1080)
+ok    settings_audio fits into (2560, 1080)
+ok    settings_video fits into (2560, 1080)
+ok    settings_screen fits into (2560, 1080)
+ok    benchmark fits into (2560, 1080)
+ok    mouse hits the right row at (2560, 1080)
+ok    pause fits into (800, 600)
+ok    tricks fits into (800, 600)
+ok    character fits into (800, 600)
+ok    stats fits into (800, 600)
+ok    controls fits into (800, 600)
+ok    settings fits into (800, 600)
+ok    quit fits into (800, 600)
+ok    settings_menu fits into (800, 600)
+ok    settings_controls fits into (800, 600)
+ok    settings_camera fits into (800, 600)
+ok    settings_audio fits into (800, 600)
+ok    settings_video fits into (800, 600)
+ok    settings_screen fits into (800, 600)
+ok    benchmark fits into (800, 600)
+ok    mouse hits the right row at (800, 600)
+ok    he is in the air
+ok    air: page is there at once, game stopped
+ok    air: he hangs still
+ok    air: mouse
+ok    air: click
+ok    air: switch to the fullscreen menu
+ok    air: and back
+ok    air: the jump goes on
+ok    strike: flat page, too
+ok    start page from there
+ok    and into the game
+ok    message for a new trick
+ok    badge on the home page
+ok    the list opens at the new trick
+ok    marked as new, badge cleared
+ok    a new trick does not widen the page (600)
+ok    nothing unread any more
+ok    stats
+ok    best line reaches the stats (520)
+ok    the phone stays in the picture on the way (30 of 30 frames)
+ok    model 0, from direction 0: 0.15 m clear of the body on the way, free view at the end
+ok    the phone stays in the picture on the way (30 of 30 frames)
+ok    model 0, from direction 1: 0.14 m clear of the body on the way, free view at the end
+ok    the phone stays in the picture on the way (30 of 30 frames)
+ok    model 0, from direction 2: 0.08 m clear of the body on the way, free view at the end
+ok    the phone stays in the picture on the way (30 of 30 frames)
+ok    model 0, from direction 3: 0.15 m clear of the body on the way, free view at the end
+ok    the phone stays in the picture on the way (30 of 30 frames)
+ok    model 1, from direction 0: 0.15 m clear of the body on the way, free view at the end
+ok    the phone stays in the picture on the way (30 of 30 frames)
+ok    model 1, from direction 1: 0.14 m clear of the body on the way, free view at the end
+ok    the phone stays in the picture on the way (30 of 30 frames)
+ok    model 1, from direction 2: 0.08 m clear of the body on the way, free view at the end
+ok    the phone stays in the picture on the way (30 of 30 frames)
+ok    model 1, from direction 3: 0.15 m clear of the body on the way, free view at the end
+ok    folder is created next to the game
+ok    readme in English and German
+ok    user folder if the game folder is not possible
+ok    13 pictures found
+ok    sorted naturally
+ok    the game folder wins
+ok    shows red.png
+ok    its name is in the row
+ok    shows green photo 10.JPG
+ok    its name is in the row
+ok    shows green photo 9.jpeg
+ok    its name is in the row
+ok    shows Ünï cödé 猫 & 100% [x] 'q'.webp
+ok    its name is in the row
+ok    shows tiny.bmp
+ok    its name is in the row
+ok    shows only user.png
+ok    its name is in the row
+ok    shows really a jpg.png
+ok    its name is in the row
+ok    shows llllllllllllllllllllllllllllllllllllllll
+ok    its name is in the row
+ok    bright pictures are darkened more (0.64 / 0.49)
+ok    empty.png -> default and a message: This picture can not be read.
+ok    text.jpg -> default and a message: This picture can not be read.
+WARNING: read beyond end of data
+     at: check_error (drivers/png/png_driver_common.cpp:57)
+     GDScript backtrace (most recent call first):
+         [0] _load_picture (res://scripts/ui/wallpapers.gd:209)
+         [1] _work (res://scripts/ui/wallpapers.gd:159)
+ERROR: Condition "!success" is true. Returning: ERR_FILE_CORRUPT
+   at: png_to_image (drivers/png/png_driver_common.cpp:120)
+   GDScript backtrace (most recent call first):
+       [0] _load_picture (res://scripts/ui/wallpapers.gd:209)
+       [1] _work (res://scripts/ui/wallpapers.gd:159)
+ERROR: Error loading image: '/home/runner/.local/share/godot/app_userdata/Parkour Sword/menu_test_2558/game/half.png'.
+   at: load_image (core/io/image_loader.cpp:102)
+   GDScript backtrace (most recent call first):
+       [0] _load_picture (res://scripts/ui/wallpapers.gd:209)
+       [1] _work (res://scripts/ui/wallpapers.gd:159)
+ERROR: Failed to load image. Error 16
+   at: load_from_file (core/io/image.cpp:2787)
+   GDScript backtrace (most recent call first):
+       [0] _load_picture (res://scripts/ui/wallpapers.gd:209)
+       [1] _work (res://scripts/ui/wallpapers.gd:159)
+ok    half.png -> default and a message: This picture can not be read.
+ok    bomb.png -> default and a message: This picture is too large.
+ok    missing file -> Default
+ok    right key: first picture
+ok    D-pad left: default
+ok    left of default: last picture
+ok    Enter steps on
+ok    click on the right arrow
+ok    click on the left arrow
+ok    last choice wins after running through the list
+ok    new files appear when the settings are opened
+ok    deleted file -> default, choice is kept
+ok    48 megapixels do not stop the game (7 ms)
+ok    48 megapixel photo is shown after 699 ms
+ok    closing the game while loading
+ok    EXIF orientation 1 -> upright
+ok    EXIF orientation 6 -> upright
+ok    EXIF orientation 8 -> upright
+ok    EXIF orientation 3 -> upright
+menu test: 0 failures
+exit 0

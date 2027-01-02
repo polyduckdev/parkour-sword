@@ -1,0 +1,56 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+ok   A > B gap 3 m, 1 m down                    end=(0.0, 0.34, -16.15) y=-0.09..0.42 | ->air
+ok   vault line B                               end=(17.06, -1.0, -23.0) y=-1.00..0.20 | ->vault Step vault[1] ->ground ->air ->ground ->vault Speed vault[1] ->boxslide ->air ->ground ->vault Speed vault[1] ->boxslide ->air ->ground ->vault Speed vault[1] ->boxslide ->air ->ground ->vault Speed vault[1] ->boxslide ->air ->vault Step vault[1] ->ground ->air ->ground Sketchy landing[2]
+ok   kong gap                                   end=(12.9, -1.0, -25.3) y=-1.00..0.17 | ->vault Kong vault[1] ->air ->ground
+ok   B > C edge 2.5 m                           end=(30.1, 1.5, -23.0) y=-1.07..1.70 | ->air ->hang Cat grab[0] ->climb ->ground
+ok   slide over 4 m                             end=(5.2, -1.0, -33.0) y=-1.00..-0.10 | ->vault ->boxslide Box slide[1] ->air ->ground
+ok   slide under 1.05 m                         end=(-0.45, -1.0, -33.0) y=-1.00..-1.00 | ->slide ->ground
+ok   1.5 m wall from a sprint                   end=(-9.98, -1.0, -30.82) y=-1.00..0.50 | ->vault High vault[1] ->boxslide ->air ->wallrun Wall run[0] ->air ->ground
+ok   whole line B west                          end=(-13.41, -0.85, -33.0) y=-1.00..0.50 | ->vault ->boxslide Box slide[1] ->air ->ground ->slide ->ground ->vault High vault[1] ->boxslide ->air ->ground ->wallup Wall sprint[1] ->air
+ok   stair B > G, 6 m                           end=(-30.73, 5.0, -27.38) y=-1.00..5.00 | 
+ok   steps 0.1-0.7 m                            end=(52.09, 1.5, -23.0) y=1.50..2.20 | ->air ->vault ->ground ->air ->vault Step up[0] ->ground ->air ->vault Step up[0] ->ground ->air ->ground
+ok   sky bridge C > J                           end=(62.58, 1.5, -23.05) y=1.50..1.55 | 
+ok   35 degree roof                             end=(35.24, 4.98, -33.97) y=1.50..4.98 | 
+ok   35 degree roof, over the ridge, 3.5 m down end=(35.23, 1.5, -35.13) y=1.50..4.98 | ->air ->ground Sketchy landing[2]
+ok   C > D gap 4.5 m                            end=(31.8, 1.5, -1.63) y=1.50..2.10 | ->air ->ground
+ok   drop stab                                  end=(31.5, -1.5, 0.88) y=-1.50..1.50 | ->air Death from above[1] ->finish ->ground
+ok   stomp chain                                end=(31.5, 1.41, 9.17) y=0.32..1.55 | ->air Head stomp[1] Stomp chain[1] Stomp chain[1]
+ok   heel drop                                  end=(31.5, -1.5, 4.08) y=-1.50..2.01 | ->air Heel drop[1] ->finish ->ground
+ok   three bars                                 end=(25.0, -0.5, 28.24) y=-1.50..0.43 | ->air ->swing Bar catch[0] ->air Lache[1] ->swing Bar catch[0] ->air Lache[1] ->swing Bar catch[0] ->air Lache[1] ->ground
+ok   D > A gap 4 m, 1.5 m up                    end=(-2.72, 0.0, 3.0) y=-1.53..0.00 | ->air ->vault ->boxslide Vault up[1] ->ground
+ok   D > E gap 2 m, 2 m up                      end=(1.69, 0.5, 23.7) y=-1.54..0.50 | ->air ->vault High vault[1] ->boxslide ->ground
+ok   wall run, wall on the right                end=(-24.34, 2.31, 26.89) y=0.50..3.53 | ->air ->wallrun Wall run[0] ->air
+ok   wall run, wall on the left                 end=(-24.34, 2.31, 25.61) y=0.50..3.53 | ->air ->wallrun Wall run[0] ->air
+ok   climb 2.0 m                                end=(-44.33, 1.75, 25.75) y=1.00..3.02 | ->air ->climb Pop-up[1] ->ground ->air
+ok   climb 2.5 m                                end=(9.7, 2.5, 10.2) y=0.00..2.52 | ->air ->hang Cat grab[0] ->climb ->ground
+ok   climb 3.0 m                                end=(-42.57, 3.88, -9.8) y=1.00..4.02 | ->air Wall step[0] ->hang Cat grab[0] ->climb ->ground ->air
+ok   sprint up and grab, 3 m                    end=(-0.4, 1.48, -32.67) y=-1.00..2.02 | ->wallup Wall sprint[1] ->hang Cat grab[0] ->climb ->ground ->air
+ok   sprint up the 4 m wall, kick off           end=(-29.0, 1.0, -7.99) y=1.00..2.86 | ->wallup Wall sprint[1] ->air Wall kick-off[0] ->ground
+ok   sprint up the 6 m wall, wall flip          end=(-34.9, 5.0, -25.15) y=5.00..6.95 | ->wallup Wall sprint[1] ->air Wall flip[0] ->ground Back flip[1]
+ok   tic-tac in the corner                      end=(-38.26, 4.0, -9.7) y=1.00..4.02 | ->air Tic-tac[0] ->hang Cat grab[0] ->climb ->ground
+ok   chimney 2 m                                end=(-42.41, 3.82, -9.12) y=1.00..4.00 | ->air ->ground ->air Tic-tac[0] Tic-tac[0] Tic-tac[0] Tic-tac[0] Tic-tac[0] Tic-tac[0] ->vault Step up[0] ->ground ->air
+ok   F2 > F1 gap 5 m                            end=(-27.97, 1.0, 4.95) y=0.93..1.51 | ->air ->ground ->air ->ground
+ok   F1 > A gap 4 m, 1 m down                   end=(-10.93, 0.0, -1.0) y=0.00..1.48 | ->air ->ground
+ok   A > F1 back                                end=(-36.1, 1.0, -1.0) y=-0.03..1.00 | ->air ->vault Step vault[1] ->ground
+ok   E > A gap 3.5 m                            end=(-2.0, 0.0, 8.599999) y=0.00..0.99 | ->air ->ground
+ok   A > E back                                 end=(-2.0, 0.5, 25.93) y=-0.28..0.50 | ->air ->vault ->boxslide Vault up[1] ->ground
+ok   balance beam E > A                         end=(-6.0, 0.0, 10.52) y=0.00..0.50 | ->air ->ground ->air ->ground
+ok   drop 4 m G > F1, roll                      end=(-26.0, 1.0, -0.94) y=1.00..5.00 | ->air ->roll Roll[1] ->ground
+ok   J > cradle > D                             end=(40.24, -1.5, 11.0) y=-1.50..1.99 | ->air ->ground ->air ->ground
+ok   helipad                                    end=(67.0, 2.7, -9.3) y=1.50..2.70 | 
+ok   shimmy round a corner                      end=(30.81, -0.45, -0.64) y=-1.50..-0.45 | ->air Wall step[0] ->hang Cat grab[0]
+ok   flips on the free roof                     end=(0.0, 0.0, -9.9) y=0.00..0.51 | ->air ->ground Front flip[2]
+ok   fall and come back                         end=(-13.67, 0.0, -1.0) y=-12.26..0.00 | ->air ->ground RESPAWN@3.6
+ok   whole round                                end=(0.28, 0.0, 4.96) y=-1.52..2.14 | ->air LEG1@3.4 ->ground LEG2@3.7 LEG3@5.0 ->air ->hang Cat grab[0] ->climb ->ground LEG4@8.2 ->air ->ground LEG5@12.5 ->air ->roll Roll[1] ->ground LEG6@15.0 ->air ->vault ->boxslide Vault up[1] LEG7@17.2 ->ground LEG8@19.6
+ok   marker and restart                         end=(0.0, 0.0, 6.0) y=-1.00..1.65 | Marker set[0] RESPAWN@3.0
+ok   secret 1                                   end=(-11.35, -0.12, -36.5) y=-0.12..5.05 | ->air ->ground
+ok   secret 2                                   end=(-16.0, 5.5, 22.53) y=5.50..5.50 | 
+ok   secret 3                                   end=(48.92, 5.38, 11.21) y=3.19..5.38 | 
+ok   secret 4                                   end=(-5.76, 0.0, 2.27) y=0.00..0.00 | The neighbours have complained[0]
+ok   secret 5                                   end=(52.57, -1.65, -22.95) y=-1.65..1.51 | ->climb ->hang Cat grab[0] ->air ->ground
+DONE 49 lines, fails=0
+WARNING: 16 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 8 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
