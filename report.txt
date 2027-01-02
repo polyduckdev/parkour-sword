@@ -1,0 +1,8 @@
+view                               shimmer mean  99.9 %   dots
+rooftops_bitumen_q2                        9.07    70.0  288.9
+rooftops_crew_q2                           6.31   108.0  321.4
+rooftops_deck_q2                          10.03   109.0 1098.1
+rooftops_duct_q2                           5.72    96.0  535.0
+rooftops_gravel_q2                         7.96   153.0 1182.5
+rooftops_panel_q2                          6.78   103.0  422.5
+rooftops_paver_q2                          7.99    92.0  370.4
