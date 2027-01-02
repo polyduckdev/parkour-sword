@@ -1,0 +1,5 @@
+view                               shimmer mean  99.9 %   dots
+rooftops_facade_q2                         7.25   107.0  701.6
+rooftops_glass_q2                          8.75   102.0  395.5
+rooftops_glass_q3                          8.77   104.0  400.8
+rooftops_heli_q2                           7.78    81.0  248.6
