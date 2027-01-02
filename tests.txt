@@ -1,0 +1,4 @@
+ok visual_test 1s
+ok ragdoll_test 12s
+ok quality_test 2s
+ok move_test 0s
