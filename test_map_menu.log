@@ -1,0 +1,74 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+Vulkan 1.4.354 - Forward+ - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+libpulse.so.0: cannot open shared object file: No such file or directory
+libpulse.so.0: cannot open shared object file: No such file or directory
+ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
+ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+   at: init_output_device (drivers/alsa/audio_driver_alsa.cpp:97)
+WARNING: All audio drivers failed, falling back to the dummy driver.
+     at: initialize (servers/audio/audio_server.cpp:258)
+
+frame 1  whole 0.041  player 0.041
+WARNING: PhoneMenu: get_phone_screen_transform() axes do not match the Screen mesh (+Z out, +Y up expected); using the mesh bounds instead.
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] _checked_screen_transform (res://scripts/ui/phone_menu.gd:872)
+         [1] _screen_transform (res://scripts/ui/phone_menu.gd:847)
+         [2] _update_cover (res://scripts/ui/phone_menu.gd:268)
+         [3] _process (res://scripts/ui/phone_menu.gd:501)
+frame 2  whole 0.041  player 0.041
+frame 3  whole 0.041  player 0.041
+frame 4  whole 0.041  player 0.041
+frame 5  whole 0.041  player 0.041
+frame 6  whole 0.041  player 0.041
+frame 7  whole 0.041  player 0.041
+frame 8  whole 0.041  player 0.041
+frame 9  whole 0.041  player 0.041
+frame 10  whole 0.041  player 0.041
+frame 11  whole 0.041  player 0.041
+frame 12  whole 0.041  player 0.041
+frame 18  whole 0.041  player 0.041
+frame 24  whole 0.433  player 0.198
+frame 30  whole 0.427  player 0.212
+frame 36  whole 0.432  player 0.209
+frame 42  whole 0.425  player 0.200
+frame 48  whole 0.429  player 0.200
+frame 54  whole 0.429  player 0.199
+frame 60  whole 0.432  player 0.201
+frame 66  whole 0.431  player 0.200
+frame 72  whole 0.429  player 0.204
+frame 78  whole 0.432  player 0.203
+frame 84  whole 0.432  player 0.204
+frame 90  whole 0.432  player 0.206
+frame 96  whole 0.432  player 0.208
+frame 102  whole 0.433  player 0.209
+frame 108  whole 0.432  player 0.211
+frame 114  whole 0.434  player 0.211
+frame 120  whole 0.435  player 0.211
+frame 126  whole 0.434  player 0.210
+frame 132  whole 0.429  player 0.201
+frame 138  whole 0.427  player 0.198
+frame 144  whole 0.427  player 0.198
+frame 150  whole 0.424  player 0.201
+frame 156  whole 0.424  player 0.200
+frame 162  whole 0.428  player 0.202
+frame 168  whole 0.427  player 0.205
+frame 174  whole 0.426  player 0.205
+frame 180  whole 0.427  player 0.205
+frame 186  whole 0.425  player 0.197
+frame 192  whole 0.425  player 0.193
+frame 198  whole 0.427  player 0.205
+frame 204  whole 0.428  player 0.205
+WARNING: 7 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
